@@ -1,5 +1,7 @@
 mod output;
 pub mod protocol;
+mod runtime;
+
 /// The command table, exported to the extension by the contracts tool.
 pub use commands::spec;
 use protocol::*;
