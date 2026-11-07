@@ -53,3 +53,77 @@ fn internal(argv: &[String]) -> Option<Result<()>> {
         _ => None,
     }
 }
+#[derive(Subcommand, Debug)]
+pub enum Cmd {
+    /// Register the native messaging host (Firefox connects to the CLI through it)
+    Install {
+        #[arg(long, value_name = "PATH")]
+        manifest_dir: Option<String>,
+        #[arg(long, value_name = "NAME")]
+        host_name: Option<String>,
+    },
+
+}
+
+fn valid_host(name: &str) -> bool {
+    !name.is_empty()
+        && name.split('.').all(|part| {
+            !part.is_empty()
+                && part
+                    .bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+        })
+}
+fn manifest_directory(p: &Parsed) -> Result<PathBuf> {
+    if let Some(v) = &p.local.manifest_dir {
+        return absolute(v);
+    }
+    let home = runtime::user_home()?;
+    Ok(if cfg!(target_os = "macos") {
+        home.join("Library/Application Support/Mozilla/NativeMessagingHosts")
+    } else {
+        home.join(".mozilla/native-messaging-hosts")
+    })
+}
+fn shell_quote(s: &str) -> String {
+    format!("'{}'", s.replace('\'', "'\\''"))
+}
+/// Refuses to replace a registration that is not this exact host.
+fn assert_replaceable(destination: &Path, manifest: &Value) -> Result<()> {
+    let Ok(m) = fs::symlink_metadata(destination) else {
+        return Ok(());
+    };
+    // Size first: our manifest is well under 64 KiB, so a larger file is not ours and is never read.
+    let same = m.is_file()
+        && m.uid() == uid()
+        && m.len() <= 64 * 1024
+        && serde_json::from_slice::<Value>(&fs::read(destination)?)
+            .ok()
+            .as_ref()
+            == Some(manifest);
+    if same {
+        Ok(())
+    } else {
+        Err(Error::new(
+            "host_conflict",
+            "Refusing to replace another native host registration",
+        ))
+    }
+}
+fn publish(path: &Path, text: &str, mode: u32) -> Result<()> {
+    if let Ok(metadata) = fs::symlink_metadata(path)
+        && (!metadata.is_file() || metadata.uid() != uid())
+    {
+        return Err(Error::new(
+            "host_conflict",
+            "Refusing unsafe native registration output",
+        ));
+    }
+    let path = path
+        .to_str()
+        .ok_or_else(|| Error::new("invalid_output", "Non-UTF8 registration path"))?;
+    let mut file = AtomicFile::new(path, true)?;
+    file.set_mode(mode)?;
+    file.write(text.as_bytes())?;
+    file.commit()
+}
