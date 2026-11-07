@@ -1,3 +1,5 @@
+/** Background entry: importing the modules registers their listeners, then native starts. */
+import {dispatch} from "@extension/commands/index";
 import "@extension/runtime/events";
 import "@extension/runtime/requests";
 import "@extension/runtime/ui";
