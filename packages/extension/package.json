@@ -1,0 +1,14 @@
+{
+  "name": "@agent-firefox/extension",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "vp build",
+    "test:e2e": "vpx tests/e2e/scenario.ts",
+    "contracts:generate": "vpx scripts/contracts.ts",
+    "contracts:check": "vpx scripts/contracts.ts --check"
+  },
+  "dependencies": {
+    "dom-accessibility-api": "0.7.1"
+  }
+}
