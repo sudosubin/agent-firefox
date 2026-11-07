@@ -1,0 +1,7 @@
+[toolchain]
+channel = "1.99.0"
+profile = "minimal"
+# llvm-tools ships libLLVM next to rust-objcopy, which rustc uses for the release
+# profile's strip on macOS. Without it stripping silently fails before Rust 1.101
+# (rust-lang/rust#164063).
+components = ["rustfmt", "clippy", "llvm-tools"]

@@ -1,0 +1,39 @@
+[package]
+name = "agent-firefox"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+license = "MIT"
+publish = false
+default-run = "agent-firefox"
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order", "raw_value"] }
+serde = { version = "1", features = ["derive"] }
+base64 = "0.22"
+clap = { version = "4", default-features = false, features = [
+  "std",
+  "derive",
+  "help",
+  "usage",
+  "error-context",
+  "suggestions",
+] }
+rustix = { version = "1", features = ["fs", "process"] }
+mime_guess = { version = "2", default-features = false }
+tokio = { version = "1", default-features = false, features = [
+  "rt",
+  "net",
+  "io-util",
+  "sync",
+  "time",
+  "signal",
+  "macros",
+  "io-std",
+] }
+tempfile = "3.27"
+uuid = { version = "1.29.3", features = ["v4"] }
+
+[dev-dependencies]
+tokio = { version = "1", default-features = false, features = ["test-util"] }
+jsonschema = { version = "0.61.2", default-features = false }
