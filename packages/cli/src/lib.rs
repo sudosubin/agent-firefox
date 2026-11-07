@@ -1,3 +1,4 @@
+mod native;
 mod output;
 pub mod protocol;
 mod runtime;
