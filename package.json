@@ -1,0 +1,25 @@
+{
+  "name": "agent-firefox-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "rust": "RUSTUP_TOOLCHAIN=$PWD/.pnpm/rust cargo",
+    "build": "pnpm build:cli && pnpm --filter @agent-firefox/extension build",
+    "build:cli": "pnpm rust build --release --locked --bin agent-firefox && mkdir -p packages/cli/dist && rm -f packages/cli/dist/agent-firefox && cp \"${CARGO_TARGET_DIR:-target}/release/agent-firefox\" packages/cli/dist/agent-firefox",
+    "check:ts": "vp check --deny-warnings",
+    "check:rust": "pnpm rust fmt --check && pnpm rust clippy --locked --all-targets --all-features -- -D warnings",
+    "test": "pnpm rust test --locked && vp test run",
+    "format": "vp fmt && pnpm rust fmt",
+    "prepare": "vp config --no-agent"
+  },
+  "devDependencies": {
+    "@types/firefox-webext-browser": "143.0.1",
+    "@types/node": "^26.0.0",
+    "vite-plus": "1.8.0"
+  },
+  "engines": {
+    "node": ">=26"
+  },
+  "packageManager": "pnpm@12.18.0"
+}

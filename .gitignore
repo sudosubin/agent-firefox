@@ -1,0 +1,7 @@
+node_modules/
+.pnpm/
+**/dist/
+**/target/
+.vite-hooks/_/
+*.log
+.direnv/

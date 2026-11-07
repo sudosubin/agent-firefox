@@ -1,0 +1,16 @@
+# JS workspace packages; Cargo members are discovered from the root Cargo.toml.
+# The Rust CLI has no package.json: its scripts live in the root package.json.
+packages:
+  - packages/*
+registry: https://registry.npmjs.org/
+cargo:
+  enabled: true
+# One pinned Rust toolchain, managed by pnpm from rust-toolchain.toml.
+runtimeOnFail: download
+overrides:
+  # This project uses tsrs and never requests Vite's optional TS compiler API.
+  "@voidzero-dev/vite-plus-core@8.3.8001>typescript:peer": "-"
+  vite@*: npm:@voidzero-dev/vite-plus-core@8.3.8001
+  vitest@*: 5.1.1
+allowBuilds:
+  esbuild: false

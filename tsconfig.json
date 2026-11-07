@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "paths": {
+      "@extension/*": ["./packages/extension/src/*"],
+      "@extension-scripts/*": ["./packages/extension/scripts/*"],
+      "@extension-tests/*": ["./packages/extension/tests/*"]
+    },
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "skipLibCheck": true,
+    "types": ["node", "firefox-webext-browser"],
+    "noEmit": true
+  },
+  "include": ["vite.config.ts", "packages/extension/**/*.ts"]
+}
