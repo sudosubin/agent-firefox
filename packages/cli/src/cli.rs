@@ -1,0 +1,175 @@
+//! Command-line surface: clap parses, this maps typed commands onto the wire `Args` DTO.
+use crate::commands::{Command, common::tab_target, spec, wire};
+use clap::{Args as Options, CommandFactory, FromArgMatches, Parser, error::ErrorKind};
+use serde::Serialize;
+use serde_json::Value;
+use std::env;
+
+const NOTES: &str = "\
+Tabs: native IDs (N or tN) or session labels. Agent-created tabs are collected in a
+  per-session tab group; ungrouping or moving them never changes ID access.
+Task close preserves existing/human-touched/shared tabs.";
+
+#[derive(Options, Debug, Default, PartialEq)]
+pub(crate) struct Global {
+    /// Run this command against a tab (N, tN or label) without changing selection
+    #[arg(long, global = true, value_name = "TAB")]
+    tab: Option<String>,
+    /// Print the JSON envelope
+    #[arg(long, global = true)]
+    json: bool,
+}
+
+/// Runs a command in the CLI (local files, composed browser commands) instead of one extension request.
+pub type Handler = fn(&Parsed) -> Result<Value>;
+fn nonempty(value: Option<String>) -> Option<String> {
+    value.filter(|s| !s.is_empty())
+}
+/// Reads a non-empty environment variable (tests pass one that reads none).
+type Env = fn(&str) -> Option<String>;
+fn env_value(name: &str) -> Option<String> {
+    nonempty(env::var(name).ok())
+}
+/// --json before any "--": known before parsing, so even a usage error prints JSON.
+pub fn json_requested(argv: &[String]) -> bool {
+    argv.iter()
+        .take_while(|s| s.as_str() != "--")
+        .any(|s| s == "--json")
+}
+/// First paragraph of clap's message on one line, e.g. the missing argument names.
+fn usage_error(error: clap::Error) -> Error {
+    let text = error.to_string();
+    let message = text
+        .lines()
+        .take_while(|line| !line.trim().is_empty())
+        .map(str::trim)
+        .collect::<Vec<_>>()
+        .join(" ");
+    invalid(message.trim_start_matches("error: "))
+}
+/// A typed command: one table command with its wire arguments, plus what the CLI needs to run it.
+pub(crate) struct Wire {
+    pub command: &'static str,
+    pub args: Args,
+    pub output: Option<String>,
+    pub name: Option<String>,
+    pub files: Vec<String>,
+    pub local: Local,
+    pub run: Option<Handler>,
+}
+pub(crate) fn parse_with_globals(argv: &[String]) -> Result<(Global, Parsed)> {
+    parse_in(argv, env_value)
+}
+fn parse_in(argv: &[String], env: Env) -> Result<(Global, Parsed)> {
+    let input = std::iter::once("agent-firefox").chain(argv.iter().map(String::as_str));
+    let matches = match with_command(|command| command.try_get_matches_from_mut(input)) {
+        Ok(m) => m,
+        Err(e) => {
+            return match e.kind() {
+                ErrorKind::DisplayHelp | ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand => {
+                    Ok((
+                        Global::default(),
+                        local_only("help", Some(e.to_string()), argv)?,
+                    ))
+                }
+                ErrorKind::DisplayVersion => {
+                    Ok((Global::default(), local_only("version", None, argv)?))
+                }
+                _ => Err(usage_error(e)),
+            };
+        }
+    };
+    let cli = Cli::from_arg_matches(&matches).map_err(usage_error)?;
+    let resolved = flags(&cli.global, env)?;
+    let Some(command) = cli.command else {
+        let help = with_command(|command| command.render_help().to_string());
+        let mut parsed = local_only("help", Some(help), argv)?;
+        parsed.flags = resolved;
+        return Ok((cli.global, parsed));
+    };
+    let w = wire(command)?;
+    Ok((cli.global, Parsed::from_wire(w, resolved)))
+}
+impl Parsed {
+    pub(crate) fn from_wire(w: Wire, flags: Flags) -> Self {
+        Parsed {
+            command: w.command.into(),
+            args: w.args,
+            flags,
+            output: w.output,
+            name: w.name,
+            files: w.files,
+            local: w.local,
+            run: w.run,
+        }
+    }
+}
+pub fn parse(argv: &[String]) -> Result<Parsed> {
+    parse_with_globals(argv).map(|(_, parsed)| parsed)
+}
+/// Parses tool operands; routing and policy come from the caller, so an MCP model cannot widen them.
+pub fn parse_operands(argv: &[String], flags: &Flags) -> Result<Parsed> {
+    let (global, mut parsed) = parse_with_globals(argv)?;
+    require(
+        global == Global::default(),
+        "Pass session/tab/timeout as tool fields; global options are not accepted in args",
+    )?;
+    parsed.flags = flags.clone();
+    Ok(parsed)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        commands::automation::words,
+        protocol::{dto::SafeInteger, success},
+    };
+    use serde_json::json;
+    fn p(args: &[&str]) -> Result<Parsed> {
+        parse_in(
+            &args.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
+            |_| None,
+        )
+        .map(|(_, parsed)| parsed)
+    }
+    /// Whole floats as integers, as JavaScript (and the extension) reads them.
+    fn js_numbers(value: &mut Value) {
+        match value {
+            Value::Number(n) if n.as_f64().is_some_and(|f| f.fract() == 0.0 && !n.is_i64()) => {
+                *value = json!(n.as_f64().unwrap() as i64);
+            }
+            Value::Array(items) => items.iter_mut().for_each(js_numbers),
+            Value::Object(map) => map.values_mut().for_each(js_numbers),
+            _ => {}
+        }
+    }
+    #[test]
+    fn clap_definition_is_consistent() {
+        Cli::command().debug_assert();
+    }
+}
+#[derive(Subcommand, Debug)]
+pub enum Cmd {
+    /// New background agent window
+    Window {
+        #[arg(value_parser = ["new"])]
+        op: String,
+        url: Option<String>,
+    },
+}
+
+#[derive(ValueEnum, Clone, Copy, Debug)]
+pub enum LoadState {
+    Load,
+    Domcontentloaded,
+}
+
+#[derive(ValueEnum, Clone, Copy, Debug)]
+pub enum WaitState {
+    Visible,
+    Hidden,
+    Attached,
+    Detached,
+}
+
