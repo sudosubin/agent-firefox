@@ -1,4 +1,5 @@
 mod host;
+mod ipc;
 mod native;
 mod output;
 pub mod protocol;
