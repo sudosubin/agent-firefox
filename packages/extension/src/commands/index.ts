@@ -6,3 +6,5 @@ import type {
   Output,
   SessionContext,
 } from "@extension/commands/registry";
+import {normalizeUrl} from "@extension/runtime/navigation";
+import {handlers as navigate} from "@extension/commands/navigate/index";

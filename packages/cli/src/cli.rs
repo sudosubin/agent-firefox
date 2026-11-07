@@ -151,6 +151,11 @@ mod tests {
 }
 #[derive(Subcommand, Debug)]
 pub enum Cmd {
+    /// Navigate the selected tab (or a new background tab)
+    ///
+    /// HTTP(S) only. Without a selected tab, opens a background tab.
+    #[command(visible_aliases = ["goto", "navigate"])]
+    Open { url: String },
     /// New background agent window
     Window {
         #[arg(value_parser = ["new"])]

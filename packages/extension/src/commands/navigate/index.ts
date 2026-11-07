@@ -1,0 +1,17 @@
+import {AgentError, type Rpc} from "@extension/protocol/index";
+import {normalizeUrl} from "@extension/runtime/navigation";
+import {sleep} from "@extension/runtime/time";
+export const handlers: Handlers = {
+  open: {
+    checkUrl: "argument",
+    // Without a selected tab, open creates the session's first task tab.
+    session: ({session, args, rpc}) => {
+      if (rpc.tab !== undefined || session.selected !== undefined) return undefined;
+      assertControl(session);
+      const url = normalizeUrl(args.url!);
+      assertAllowed(session, url);
+      return newTab(session, url, undefined, rpc);
+    },
+    tab: (ctx) => move(ctx, "open", normalizeUrl(ctx.args.url!)),
+  },
+};
