@@ -1,3 +1,5 @@
+/** Content-side commands by group (same names as the CLI groups). */
+import {handlers as act} from "@extension/content/commands/act";
 import {handlers as automation} from "@extension/content/commands/automation";
 import {handlers as capture} from "@extension/content/commands/capture";
 import {handlers as navigate} from "@extension/content/commands/navigate";
@@ -63,6 +65,40 @@ export const handlers: ContentHandlers = {
   }),
   read: () => readPage(),
   highlight: onElement((_ctx, _args, element) => highlight(element)),
+};
+interface Action {
+  ctx: ContentContext;
+  args: Args;
+  element: HTMLElement;
+  point: Point;
+  /** Throws if a human took control since the action started. */
+  assert: () => void;
+}
+const clicked = {applied: true, ...SYNTHETIC, businessSuccess: "not-verified"};
+const HOVER = [
+  "pointerover",
+  "pointerenter",
+  "mouseover",
+  "mouseenter",
+  "pointermove",
+  "mousemove",
+];
+const BUTTONS: Record<string, number> = {left: 0, middle: 1, right: 2};
+function copy(ctx: ContentContext): object {
+  ctx.control.capture();
+  const copied = document.execCommand("copy");
+  return {copied, selection: normalize(document.getSelection()?.toString()).length};
+}
+
+export const handlers: ContentHandlers = {
+  click: actionableThen(({ctx, element}) => {
+    ctx.control.click(element);
+    return clicked;
+  }),
+  fill: fill(false),
+  type: fill(true),
+  check: setChecked(true),
+  select: actionableThen(({element, args}) => select(element, args.values!)),
 };
 export const handlers: ContentHandlers = {
   measure: ({refs}, args) => measure(args, refs),

@@ -130,6 +130,20 @@ mod tests {
         }
     }
     #[test]
+    fn sessions_run_in_parallel_but_one_session_never_queues_two_operations() {
+        let (mut r, mut a) = setup(Limits::default());
+        let _wa = waiting(r.prepare(request("click", "a")).unwrap());
+        let _wb = waiting(r.prepare(request("click", "second")).unwrap());
+        assert_eq!(
+            r.prepare(request("click", "second")).err().unwrap().code,
+            "session_busy"
+        );
+        // Unbound reads are not hidden behind a busy session.
+        let _list = waiting(r.prepare(request("tab.list", "a")).unwrap());
+        assert!(a.try_recv().is_ok() && a.try_recv().is_ok() && a.try_recv().is_ok());
+        assert!(a.try_recv().is_err());
+    }
+    #[test]
     fn malformed_or_extra_handshake_fields_are_rejected() {
         let mut extra = json!({"type":"hello","protocol":PROTOCOL,"profile":{"id":A,"name":"F","version":"1","origin":"o"},"sessions":[]});
         extra["profile"]["secret"] = json!("x");

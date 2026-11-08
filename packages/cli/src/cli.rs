@@ -161,6 +161,35 @@ mod tests {
         }
     }
     #[test]
+    fn reused_clap_tree_matches_a_fresh_one() {
+        let fresh = |argv: &[&str]| {
+            let input = std::iter::once("agent-firefox").chain(argv.iter().copied());
+            match Cli::command().try_get_matches_from(input) {
+                Err(e) if e.kind() == ErrorKind::DisplayHelp => e.to_string(),
+                Err(e) => usage_error(e).message,
+                Ok(_) => Cli::command().render_help().to_string(),
+            }
+        };
+        let reused = |argv: &[&str]| match p(argv) {
+            Ok(parsed) => parsed.local.help.unwrap(),
+            Err(e) => e.message,
+        };
+        for _ in 0..3 {
+            for argv in [
+                &[][..],
+                &["--help"],
+                &["tab", "--help"],
+                &["batch", "--help"],
+                &["click"],
+                &["tab", "nope", "extra", "x"],
+                &["--timeout", "0", "open", "a.test"],
+            ] {
+                assert_eq!(reused(argv), fresh(argv), "{argv:?}");
+            }
+            p(&["batch", r##"[["click","#a"],["fill","#q","x"]]"##]).unwrap();
+        }
+    }
+    #[test]
     fn session_names_are_checked_before_use() {
         let argv = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         for bad in ["../x", "a/b", ".", &"x".repeat(65)] {
@@ -222,6 +251,14 @@ mod tests {
         assert_eq!(p(&["--help"]).unwrap().command, "help");
         assert_eq!(p(&["click", "--help"]).unwrap().command, "help");
         assert_eq!(p(&[]).unwrap().command, "help");
+    }
+    #[test]
+    fn stdin_batch_lines_split_like_a_shell() {
+        assert_eq!(
+            words(r##"fill "#q" "a b" it\'s 'x y'"##).unwrap(),
+            ["fill", "#q", "a b", "it's", "x y"]
+        );
+        assert!(words("click \"open").is_err());
     }
 }
 #[derive(Subcommand, Debug)]
@@ -347,6 +384,50 @@ pub enum Locator {
         #[command(flatten)]
         rest: Indexed,
     },
+}
+
+#[derive(Subcommand, Debug)]
+pub enum Cmd {
+    /// Click an element
+    Click(Target),
+    /// Replace a text control's value
+    ///
+    /// Uses Firefox's editor for trusted input events where it can, else synthetic events; never
+    /// retried.
+    Fill(Edit),
+    /// Insert text at the caret/selection
+    ///
+    /// Input events and failures as for fill.
+    Type(Edit),
+    /// Select option values or labels
+    ///
+    /// Matches option values or unique labels; disabled options are refused.
+    Select {
+        /// CSS selector, xpath=EXPR or @eN ref
+        selector: String,
+        #[arg(required = true, num_args = 1..=99)]
+        values: Vec<String>,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+pub enum KeyboardOp {
+    /// Type text into the focused element
+    Type { text: String },
+    /// Insert text without key events
+    Inserttext { text: String },
+}
+
+#[derive(ValueEnum, Clone, Copy, Debug)]
+pub enum Direction {
+    Up,
+    Down,
+    Left,
+    Right,
+}
+
+fn targeted(command: &'static str, t: Target) -> Result<Wire> {
+    Ok(Wire::new(command, target(t.selector)))
 }
 
 #[derive(Options, Debug)]
