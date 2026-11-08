@@ -55,6 +55,8 @@ fn internal(argv: &[String]) -> Option<Result<()>> {
 }
 #[derive(Subcommand, Debug)]
 pub enum Cmd {
+    /// Connected Firefox profiles
+    Profiles,
     /// Register the native messaging host (Firefox connects to the CLI through it)
     Install {
         #[arg(long, value_name = "PATH")]
