@@ -482,5 +482,15 @@ pub enum TabOp {
         #[arg(long)]
         window: bool,
     },
+    /// Close a tab of this session
+    ///
+    /// Only tabs this task opened or borrowed; tab_locked while another session holds it.
+    Close { target: Option<String> },
+}
+
+#[derive(Subcommand, Debug)]
+pub enum SessionOp {
+    /// All sessions in the profile
+    List,
 }
 

@@ -1,5 +1,6 @@
 /** open, back, forward, reload, pushstate, frame, wait (duration, URL, --handback). */
 import type {Handlers, TabContext} from "@extension/commands/registry";
+import {waitHandback} from "@extension/commands/session/index";
 import {AgentError, type Rpc} from "@extension/protocol/index";
 import {normalizeUrl} from "@extension/runtime/navigation";
 import {agentNavigate, newTab} from "@extension/runtime/lifecycle";

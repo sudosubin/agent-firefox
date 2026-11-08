@@ -7,11 +7,22 @@ export const sessions = new Map<string, Session>();
 export const logError = (cause: unknown) =>
   console.error("agent-firefox background: " + String(cause));
 
+/** Lifecycle hooks; per-session cleanup goes through sessionClosed or perSession, not closeTask. */
+export const sessionClosed: ((session: Session) => void)[] = [];
 /** Injections at a task-tab commit, before most page scripts; `owners` is never empty. */
 export const commitHooks: ((
   details: browser.webNavigation._OnCommittedDetails,
   owners: Session[],
 ) => void)[] = [];
+
+/** In-memory state per session (by nonce), never persisted, dropped when the session closes. */
+export function perSession<T>(onClose?: () => void): Map<string, T> {
+  const values = new Map<string, T>();
+  sessionClosed.push((session) => {
+    if (values.delete(session.nonce)) onClose?.();
+  });
+  return values;
+}
 
 export const refs = new References(),
   bridge = new ContentBridge(),
