@@ -259,6 +259,96 @@ pub enum WaitState {
     Detached,
 }
 
+#[derive(Subcommand, Debug)]
+pub enum Cmd {
+    /// DOM/ARIA snapshot with @eN refs
+    ///
+    /// Roles and names follow HTML-AAM/accname, not Firefox's accessibility tree.
+    Snapshot(SnapshotOptions),
+}
+
+#[derive(Options, Debug)]
+pub struct SnapshotOptions {
+    /// Interactive roles only
+    #[arg(short, long)]
+    interactive: bool,
+    /// Omit unnamed structural rows
+    #[arg(short, long)]
+    compact: bool,
+    /// Maximum depth [default: 16]
+    #[arg(short, long, value_name = "N", value_parser = clap::value_parser!(u64).range(1..=100))]
+    depth: Option<u64>,
+    /// Scope to a CSS/xpath= root
+    #[arg(short, long, value_name = "CSS")]
+    selector: Option<String>,
+    /// Emit +/-/~ changes against the last snapshot
+    ///
+    /// Changes since the last complete snapshot of the same tab and options; full output when there
+    /// is none.
+    #[arg(long)]
+    delta: bool,
+}
+
+#[derive(ValueEnum, Clone, Copy, Debug)]
+pub enum IsState {
+    Visible,
+    Enabled,
+    Checked,
+}
+
+#[derive(Options, Debug)]
+pub struct Semantic {
+    value: String,
+    action: Option<FindAction>,
+    values: Vec<String>,
+    #[arg(long)]
+    exact: bool,
+}
+
+#[derive(Options, Debug)]
+pub struct Indexed {
+    selector: String,
+    action: Option<FindAction>,
+    values: Vec<String>,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum Locator {
+    /// By ARIA role and optional accessible name
+    Role {
+        role: String,
+        action: Option<FindAction>,
+        values: Vec<String>,
+        /// Accessible name filter (role only)
+        #[arg(long)]
+        name: Option<String>,
+        #[arg(long)]
+        exact: bool,
+    },
+    /// By visible text
+    Text(Semantic),
+    /// By label text
+    Label(Semantic),
+    /// By placeholder text
+    Placeholder(Semantic),
+    /// By alt text
+    Alt(Semantic),
+    /// By title attribute
+    Title(Semantic),
+    /// By data-testid
+    Testid(Semantic),
+    /// First element matching a selector
+    First(Indexed),
+    /// Last element matching a selector
+    Last(Indexed),
+    /// Nth element (0-based) matching a selector
+    Nth {
+        index: u64,
+        #[command(flatten)]
+        rest: Indexed,
+    },
+}
+
 #[derive(Options, Debug)]
 #[command(args_conflicts_with_subcommands = true)]
 pub struct TabOptions {
