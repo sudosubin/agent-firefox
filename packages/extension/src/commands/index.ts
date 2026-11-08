@@ -8,3 +8,5 @@ import type {
 } from "@extension/commands/registry";
 import {normalizeUrl} from "@extension/runtime/navigation";
 import {handlers as navigate} from "@extension/commands/navigate/index";
+import {handlers as tabCommands} from "@extension/commands/tab/index";
+

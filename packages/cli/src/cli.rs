@@ -197,6 +197,30 @@ mod tests {
     fn clap_definition_is_consistent() {
         Cli::command().debug_assert();
     }
+    #[test]
+    fn core() {
+        assert_eq!(
+            p(&["fill", "#q", "--", "--json"]).unwrap().args.text.get(),
+            Some(&"--json".to_string())
+        );
+        assert_eq!(
+            p(&["snapshot", "-icd5", "--delta"])
+                .unwrap()
+                .args
+                .depth
+                .get(),
+            Some(&SafeInteger(5))
+        );
+        assert_eq!(p(&["tab", "t42"]).unwrap().command, "tab.select");
+        assert_eq!(
+            p(&["tab", "docs"]).unwrap().args.target.get().unwrap(),
+            "docs"
+        );
+        assert_eq!(p(&["goto", "x.test"]).unwrap().command, "open");
+        assert_eq!(p(&["--help"]).unwrap().command, "help");
+        assert_eq!(p(&["click", "--help"]).unwrap().command, "help");
+        assert_eq!(p(&[]).unwrap().command, "help");
+    }
 }
 #[derive(Subcommand, Debug)]
 pub enum Cmd {
@@ -225,5 +249,38 @@ pub enum WaitState {
     Hidden,
     Attached,
     Detached,
+}
+
+#[derive(Options, Debug)]
+#[command(args_conflicts_with_subcommands = true)]
+pub struct TabOptions {
+    #[command(subcommand)]
+    op: Option<TabOp>,
+    /// Select a tab: N, tN or label
+    target: Option<String>,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum TabOp {
+    /// All normal tabs in the profile
+    List {
+        /// URL/title substring
+        #[arg(long)]
+        filter: Option<String>,
+    },
+    /// Open a background tab in this session's tab group
+    ///
+    /// A tab moved out of the group stays reachable but is kept when the task closes.
+    New {
+        url: Option<String>,
+        /// Session-scoped alias for the tab ID
+        ///
+        /// a-z first, then a-z, 0-9, _ or -; at most 32 characters.
+        #[arg(long)]
+        label: Option<String>,
+        /// Open in a new background agent window instead of the current window
+        #[arg(long)]
+        window: bool,
+    },
 }
 
