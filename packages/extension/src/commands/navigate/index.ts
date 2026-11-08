@@ -1,3 +1,5 @@
+/** open, back, forward, reload, pushstate, frame, wait (duration, URL, --handback). */
+import type {Handlers, TabContext} from "@extension/commands/registry";
 import {AgentError, type Rpc} from "@extension/protocol/index";
 import {normalizeUrl} from "@extension/runtime/navigation";
 import type {Session} from "@extension/runtime/session";
@@ -15,4 +17,7 @@ export const handlers: Handlers = {
     },
     tab: (ctx) => move(ctx, "open", normalizeUrl(ctx.args.url!)),
   },
+  back: {checkUrl: "none", tab: (ctx) => move(ctx, "back")},
+  forward: {checkUrl: "none", tab: (ctx) => move(ctx, "forward")},
+  reload: {checkUrl: "none", tab: (ctx) => move(ctx, "reload")},
 };

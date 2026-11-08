@@ -1,3 +1,7 @@
+/** Sessions: creating or matching one per request, holds and hand-back. */
+
+/** Why a session stopped accepting mutations until hand-back. */
+export type HoldReason = "human_input" | "human_navigation" | "help_requested" | "browser_restart";
 export interface Session {
   name: string;
   nonce: string;

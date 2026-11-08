@@ -8,6 +8,7 @@ use std::env;
 const NOTES: &str = "\
 Tabs: native IDs (N or tN) or session labels. Agent-created tabs are collected in a
   per-session tab group; ungrouping or moving them never changes ID access.
+Human input or navigation in a task tab holds the task until explicit hand-back.
 Task close preserves existing/human-touched/shared tabs.";
 
 #[derive(Options, Debug, Default, PartialEq)]
@@ -229,6 +230,12 @@ pub enum Cmd {
     /// HTTP(S) only. Without a selected tab, opens a background tab.
     #[command(visible_aliases = ["goto", "navigate"])]
     Open { url: String },
+    /// Go back in history
+    Back,
+    /// Go forward in history
+    Forward,
+    /// Reload the page
+    Reload,
     /// New background agent window
     Window {
         #[arg(value_parser = ["new"])]

@@ -81,6 +81,15 @@ impl<B: Bindings> Router<B> {
             limits,
         })
     }
+    fn rpc_id(&mut self) -> Result<String> {
+        self.sequence = self.sequence.checked_add(1).ok_or_else(|| {
+            Error::new(
+                "host_exhausted",
+                "Reload the extension before issuing more commands",
+            )
+        })?;
+        Ok(format!("{}-{:x}", self.nonce, self.sequence))
+    }
     pub fn finish_close(&mut self, waiter: &Waiter, reply: &Reply) {
         if reply.success
             && let Some(session) = &waiter.close
