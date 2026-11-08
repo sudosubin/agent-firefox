@@ -2,6 +2,7 @@
 import type {Handlers, TabContext} from "@extension/commands/registry";
 import {AgentError, type Rpc} from "@extension/protocol/index";
 import {normalizeUrl} from "@extension/runtime/navigation";
+import {agentNavigate, newTab} from "@extension/runtime/lifecycle";
 import type {Session} from "@extension/runtime/session";
 import {sleep} from "@extension/runtime/time";
 export const handlers: Handlers = {

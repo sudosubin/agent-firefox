@@ -6,6 +6,7 @@ import type {
   Output,
   SessionContext,
 } from "@extension/commands/registry";
+import {agentNavigate, commandTab, sessionFor} from "@extension/runtime/lifecycle";
 import {normalizeUrl} from "@extension/runtime/navigation";
 import {handlers as navigate} from "@extension/commands/navigate/index";
 import {handlers as tabCommands} from "@extension/commands/tab/index";

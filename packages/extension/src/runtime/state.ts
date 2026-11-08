@@ -12,6 +12,9 @@ export const commitHooks: ((
 
 /** Sessions with a command in flight; other sessions run concurrently. */
 export const busy = new Set<string>();
+/** Tab -> time until which agent commands may cause navigations there. */
+export const activity = new Map<number, number>(),
+  agentNavigation = new Map<number, number>();
 export type PersistedFlag = (typeof PERSISTED_FLAGS)[number];
 export async function setFlag(name: PersistedFlag, value: boolean): Promise<void> {
   flags[name] = value;
