@@ -1,3 +1,5 @@
+//! CLI → native host: choose the profile, then one JSON-line request per command over its socket.
+use crate::commands::spec::name;
 use crate::runtime::{self, private};
 use crate::{
     cli::Flags,
@@ -16,6 +18,20 @@ use std::{
     time::Duration,
 };
 
+/// `hosts/<key>.sock`, key = the UUID's first 12 hex digits (fits sun_path); a colliding key is refused.
+pub fn profile_socket(profile: &str) -> Result<PathBuf> {
+    require(runtime::uuid_like(profile), "Profile IDs are UUIDs")?;
+    let key: String = profile.chars().filter(|c| *c != '-').take(12).collect();
+    let p = runtime::private_dir("hosts")?.join(format!("{}.sock", key.to_ascii_lowercase()));
+    // sun_path is 104 bytes on macOS (108 on Linux), including the NUL.
+    if p.as_os_str().len() > 103 {
+        return Err(Error::new(
+            "home_too_long",
+            "Use a shorter AGENT_FIREFOX_HOME",
+        ));
+    }
+    Ok(p)
+}
 /// Native host sockets (a host may have died since).
 fn hosts() -> Result<Vec<PathBuf>> {
     let mut found: Vec<PathBuf> = fs::read_dir(runtime::private_dir("hosts")?)?
@@ -73,6 +89,28 @@ pub fn read_json(reader: &mut impl BufRead, max: usize) -> Result<Value> {
     }
     serde_json::from_slice(&data).map_err(|_| Error::new("invalid_protocol", "Invalid RPC"))
 }
+fn envelope(command: &str, args: Args, flags: &Flags) -> Result<Request> {
+    let value = Request {
+        role: Client,
+        protocol: SafeInteger(PROTOCOL),
+        command: command.into(),
+        args,
+        session: flags.session.clone(),
+        profile: flags.profile.clone().into(),
+        container: flags.container.clone().into(),
+        tab: flags.tab.clone().into(),
+        allowed_domains: flags.allowed_domains.clone().into(),
+        client_token: runtime::client_token()?.into(),
+        confirm_actions: flags.confirm_actions.clone().into(),
+        action_policy: flags.action_policy.clone().into(),
+        timeout: SafeInteger(flags.timeout),
+        deadline: SafeInteger(now() + flags.timeout + 5000),
+    };
+    if encoded_len(&value)? + 1 > MAX_REQUEST {
+        return Err(too_large());
+    }
+    Ok(value)
+}
 fn too_large() -> Error {
     Error::new("message_too_large", "Command exceeds 256 KiB")
 }
@@ -116,6 +154,80 @@ fn checked(mut reply: Value) -> Result<Value> {
         Err(Error::from_response(&reply))
     }
 }
+/// --profile (UUID or unique name), else the session's binding, else the only connected profile; never a fallback.
+fn choose(flags: &Flags) -> Result<String> {
+    let bound = runtime::binding(&flags.session)?;
+    if let Some(selector) = flags.profile.as_deref().filter(|s| !s.is_empty()) {
+        let infos = profiles(flags)?;
+        let mut matches = infos
+            .iter()
+            .filter(|p| p["id"] == selector || p["name"] == selector);
+        let selected = matches.next();
+        if matches.next().is_some() {
+            return Err(Error::new(
+                "ambiguous_profile",
+                "Use the UUID; profile name is not unique",
+            ));
+        }
+        let id = selected
+            .and_then(|p| p["id"].as_str())
+            .ok_or_else(|| {
+                Error::new(
+                    "profile_not_connected",
+                    "Requested profile is not connected",
+                )
+            })?
+            .to_owned();
+        if bound.as_ref().is_some_and(|b| *b != id) {
+            return Err(Error::new(
+                "profile_mismatch",
+                "Session is bound to another profile",
+            ));
+        }
+        return Ok(id);
+    }
+    if let Some(id) = bound {
+        return Ok(id);
+    }
+    let infos = profiles(flags)?;
+    match infos.as_slice() {
+        [only] => Ok(only["id"].as_str().unwrap_or_default().to_owned()),
+        [] => Err(Error::new(
+            "profile_required",
+            "No extension connected. Install the native host and matching extension.",
+        )),
+        _ => Err(Error::new(
+            "profile_required",
+            "Several profiles are connected; choose --profile",
+        )),
+    }
+}
+/// Runs one command in the browser; a failure is the `Err` with the extension's code, effect and details.
+pub fn request(command: &str, args: Args, flags: &Flags) -> Result<Value> {
+    if command == name::PROFILES {
+        return Ok(json!({ "profiles": profiles(flags)? }));
+    }
+    let mut value = envelope(command, args, flags)?;
+    let profile = choose(flags)?;
+    // The host refuses a request for another profile (e.g. a colliding socket key).
+    value.profile = Some(profile.clone()).into();
+    // Re-checked with the chosen profile: past the limit is "too large", never a send failure.
+    let line = encode_request(&value)?;
+    let reply = send(&profile_socket(&profile)?, &line, flags.timeout).map_err(|e| {
+        if e.code == "profile_not_connected"
+            && runtime::binding(&flags.session).ok().flatten().is_some()
+        {
+            Error::new(
+                "profile_not_connected",
+                "Original profile disconnected; no fallback",
+            )
+        } else {
+            e
+        }
+    })?;
+    checked(reply)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

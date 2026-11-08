@@ -1,3 +1,4 @@
+mod router;
 mod transport;
 
 use crate::{commands::spec::name, native, protocol::*};
