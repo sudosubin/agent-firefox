@@ -1,4 +1,5 @@
 import {type Session, canAct} from "@extension/runtime/session";
+import {recordOf} from "@extension/runtime/session-tabs";
 export const sessions = new Map<string, Session>();
 export const logError = (cause: unknown) =>
   console.error("agent-firefox background: " + String(cause));

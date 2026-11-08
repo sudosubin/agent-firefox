@@ -1,0 +1,149 @@
+import type {Session, TaskTab} from "@extension/runtime/session";
+
+const TAB_ID = /^t?\d+$/;
+/** A native tab ID as the CLI writes it: tN. */
+export function tabHandle(id: number): string {
+  return "t" + id;
+}
+export function parseTabId(value: string): number {
+  const id = TAB_ID.test(value) ? Number(value.replace(/^t/, "")) : NaN;
+  if (!Number.isSafeInteger(id))
+    throw new AgentError("invalid_arguments", "Expected a Firefox tab ID: N or tN");
+  return id;
+}
+export function leaseHolder(sessions: Iterable<Session>, id: number): Session | undefined {
+  for (const session of sessions) if (recordOf(session, id)?.leased) return session;
+  return undefined;
+}
+export function shouldCleanup(
+  session: Session,
+  tab: TaskTab,
+  sessions: Iterable<Session>,
+): boolean {
+  return (
+    tab.created &&
+    !tab.touched &&
+    !Iterator.from(sessions).some((other) => other !== session && recordOf(other, tab.nativeTabId))
+  );
+}
+export async function getTab(id: number): Promise<browser.tabs.Tab> {
+  try {
+    return await browser.tabs.get(id);
+  } catch {
+    throw new AgentError(
+      "tab_gone",
+      "Requested tab was closed or does not exist; no active-tab fallback",
+      "none",
+    );
+  }
+}
+function groupOf(tab: browser.tabs.Tab): number | undefined {
+  return tab.groupId === undefined || tab.groupId < 0 ? undefined : tab.groupId;
+}
+export function tabListing(
+  tabs: browser.tabs.Tab[],
+  sessions: Iterable<Session>,
+  current?: Session,
+  filter?: string,
+): Record<string, unknown> {
+  const all = [...sessions];
+  const selectedBy = new Map<number, string[]>(),
+    createdBy = new Map<number, string>(),
+    lockedBy = new Map<number, string>();
+  for (const session of all) {
+    if (session.selected !== undefined) {
+      const names = selectedBy.get(session.selected) || [];
+      names.push(session.name);
+      selectedBy.set(session.selected, names);
+    }
+    for (const tab of session.tabs) {
+      if (tab.created && !createdBy.has(tab.nativeTabId))
+        createdBy.set(tab.nativeTabId, session.name);
+      if (tab.leased) lockedBy.set(tab.nativeTabId, session.name);
+    }
+  }
+  const needle = filter?.toLowerCase();
+  const shown = needle
+    ? tabs.filter((tab) =>
+        [tab.url, tab.title].some((text) => text?.toLowerCase().includes(needle)),
+      )
+    : tabs;
+  return {
+    tabs: shown.map((tab) => ({
+      ...tabInfo(tab, recordOf(current, tab.id), current),
+      selectedBy: selectedBy.get(tab.id!) || [],
+      createdBy: createdBy.get(tab.id!) || null,
+      lockedBy: lockedBy.get(tab.id!) || null,
+    })),
+    selected: current?.selected === undefined ? undefined : tabHandle(current.selected),
+    ...(needle ? {filter, total: tabs.length} : {}),
+  };
+}
+export function tabInfo(
+  tab: browser.tabs.Tab,
+  record?: TaskTab,
+  session?: Session,
+): Record<string, unknown> {
+  const groupId = groupOf(tab);
+  return {
+    id: tabHandle(tab.id!),
+    nativeTabId: tab.id!,
+    ...(record?.label ? {label: record.label} : {}),
+    created: record?.created ?? false,
+    touched: record?.touched ?? false,
+    url: tab.url,
+    title: tab.title,
+    container: tab.cookieStoreId,
+    windowId: tab.windowId,
+    groupId: groupId ?? null,
+    inSessionGroup: groupId !== undefined && groupId === session?.groupId,
+    active: tab.active,
+    discarded: tab.discarded,
+  };
+}
+// Native tab IDs change across restarts and reopening; a persistent key (sessions.setTabValue,
+// kept by session restore) rebinds task state to the new ID.
+const KEY = "agentFirefoxTab";
+export async function stamp(tabId: number, key: string): Promise<void> {
+  await browser.sessions.setTabValue(tabId, KEY, key).catch(() => {});
+}
+async function keyOf(tabId: number): Promise<string | undefined> {
+  try {
+    const value = await browser.sessions.getTabValue(tabId, KEY);
+    return typeof value === "string" ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+function rebind(session: Session, record: TaskTab, id: number): void {
+  if (session.selected === record.nativeTabId) session.selected = id;
+  record.nativeTabId = id;
+  record.id = tabHandle(id);
+}
+/** Rebinds records by key; returns sessions whose tabs moved or vanished (IDs may be reused). */
+export async function restore(sessions: Iterable<Session>): Promise<Session[]> {
+  const byKey = new Map<string, number>();
+  for (const tab of await browser.tabs.query({})) {
+    const key = await keyOf(tab.id!);
+    if (key) byKey.set(key, tab.id!);
+  }
+  const moved: Session[] = [];
+  for (const session of sessions) {
+    let changed = false;
+    session.tabs = session.tabs.filter((record) => {
+      const id = record.key ? byKey.get(record.key) : undefined;
+      if (id === undefined) {
+        changed = true;
+        if (session.selected === record.nativeTabId) session.selected = undefined;
+        return false;
+      }
+      if (id !== record.nativeTabId) {
+        rebind(session, record, id);
+        changed = true;
+      }
+      return true;
+    });
+    if (changed) moved.push(session);
+  }
+  return moved;
+}

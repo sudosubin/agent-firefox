@@ -8,6 +8,7 @@ import {
   save,
   sessions,
 } from "@extension/runtime/state";
+import {restore} from "@extension/runtime/tab-keys";
 export const ready = (async () => {
   const local = await browser.storage.local.get([
     "profileId",

@@ -4,6 +4,8 @@ export interface Session {
   selected?: number;
   tabs: TaskTab[];
   help?: {message: string; requestedAt: number};
+  /** Tab group that collects tabs this session creates (presentation only). */
+  groupId?: number;
   /** Window created by `tab new --window`; only it may be resized. */
   windowId?: number;
   headers?: Record<string, string>;
