@@ -7,6 +7,7 @@ import {handlers as observe} from "@extension/content/commands/observe";
 import {handlers as system} from "@extension/content/commands/system";
 import type {ContentHandlers} from "@extension/content/commands/types";
 
+export const handlers: ContentHandlers = {ping: ({refs}) => ({documentId: refs.documentId})};
 type Article = {
   title?: string | null;
   byline?: string | null;

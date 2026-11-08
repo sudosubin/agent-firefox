@@ -117,6 +117,7 @@ function explicitName(element: HTMLElement, seen: Set<Element>): string {
   ).slice(0, MAX_NAME);
 }
 export class DocumentRefs {
+  readonly documentId = crypto.randomUUID();
   private nodes = new Map<string, HTMLElement>();
   private ids = new WeakMap<Element, string>();
   private sequence = 0;
@@ -133,5 +134,34 @@ export class DocumentRefs {
   }
   resolve(args: Args, options?: {missing?: false; active?: boolean}): HTMLElement;
   resolve(args: Args, options: {missing: true; active?: boolean}): HTMLElement | null;
+  resolve(args: Args, {missing = false, active = false} = {}): HTMLElement | null {
+    if (args.localRef) {
+      if (args.documentId !== this.documentId || !this.nodes.has(args.localRef))
+        throw new AgentError(
+          "stale_ref",
+          "Ref belongs to a different document or was not observed",
+        );
+      const element = this.nodes.get(args.localRef)!;
+      if (element.isConnected) return element;
+      if (missing) return null;
+      throw new AgentError("stale_ref", "Observed node was removed; take a new snapshot");
+    }
+    if (!args.selector && active) {
+      let element = document.activeElement;
+      while (element && shadow(element)?.activeElement) element = shadow(element)!.activeElement;
+      if (!element || element === document.body)
+        throw new AgentError("no_focused_element", "Focus a form control first");
+      return element as HTMLElement;
+    }
+    const matches = query(args.selector || "body");
+    if (matches.length > 1)
+      throw new AgentError(
+        "ambiguous_target",
+        "Selector matches multiple elements; choose a unique selector or ref",
+      );
+    if (!matches.length && !missing)
+      throw new AgentError("target_not_found", "No element matches the selector");
+    return matches[0] || null;
+  }
 }
 
