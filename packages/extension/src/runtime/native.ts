@@ -1,4 +1,5 @@
 import {ready} from "@extension/runtime/boot";
+import {busy, flags, host, logError, sessions} from "@extension/runtime/state";
 declare const __NATIVE_HOST__: string;
 
 /** The command pipeline (commands/index.ts), passed in by background.ts. */

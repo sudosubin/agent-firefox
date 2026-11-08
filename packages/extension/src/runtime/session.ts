@@ -1,0 +1,19 @@
+export interface Session {
+  name: string;
+  nonce: string;
+  selected?: number;
+  tabs: TaskTab[];
+  help?: {message: string; requestedAt: number};
+  /** Window created by `tab new --window`; only it may be resized. */
+  windowId?: number;
+  headers?: Record<string, string>;
+  offline?: boolean;
+  geo?: {latitude: number; longitude: number; accuracy: number};
+  /** set device: preset name and the User-Agent sent from task tabs. */
+  device?: string;
+  userAgent?: string;
+}
+
+function sameList(a: string[] = [], b: string[] = []): boolean {
+  return new Set(a).symmetricDifference(new Set(b)).size === 0;
+}

@@ -1,5 +1,6 @@
 import {AgentError, type Rpc} from "@extension/protocol/index";
 import {normalizeUrl} from "@extension/runtime/navigation";
+import type {Session} from "@extension/runtime/session";
 import {sleep} from "@extension/runtime/time";
 export const handlers: Handlers = {
   open: {

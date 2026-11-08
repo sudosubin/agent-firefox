@@ -1,5 +1,7 @@
 /** How a command declares where the pipeline runs it. */
 import type {Args, COMMANDS, Rpc} from "@extension/protocol/index";
+import type {Session} from "@extension/runtime/session";
+
 export type Output = Record<string, unknown>;
 export type Dispatch = (rpc: Rpc) => Promise<Output>;
 export interface SessionContext {

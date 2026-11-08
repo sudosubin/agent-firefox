@@ -1,0 +1,27 @@
+import {type Session, canAct} from "@extension/runtime/session";
+export const sessions = new Map<string, Session>();
+export const logError = (cause: unknown) =>
+  console.error("agent-firefox background: " + String(cause));
+
+/** Injections at a task-tab commit, before most page scripts; `owners` is never empty. */
+export const commitHooks: ((
+  details: browser.webNavigation._OnCommittedDetails,
+  owners: Session[],
+) => void)[] = [];
+
+/** Sessions with a command in flight; other sessions run concurrently. */
+export const busy = new Set<string>();
+export type PersistedFlag = (typeof PERSISTED_FLAGS)[number];
+export async function setFlag(name: PersistedFlag, value: boolean): Promise<void> {
+  flags[name] = value;
+  await browser.storage.local.set({[name]: value});
+}
+export const host: {native?: browser.runtime.Port; profile: Profile} = {
+  profile: undefined as unknown as Profile,
+};
+export function trackers(tabId: number): Session[] {
+  return sessions
+    .values()
+    .filter((session) => recordOf(session, tabId))
+    .toArray();
+}
