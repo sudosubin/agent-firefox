@@ -4,6 +4,14 @@ import {AgentError, type Rpc} from "@extension/protocol/index";
 import {normalizeUrl} from "@extension/runtime/navigation";
 import {agentNavigate, newTab} from "@extension/runtime/lifecycle";
 import type {Session} from "@extension/runtime/session";
+import {
+  agentNavigation,
+  assertControl,
+  bridge,
+  content,
+  refs,
+  save,
+} from "@extension/runtime/state";
 import {sleep} from "@extension/runtime/time";
 export const handlers: Handlers = {
   open: {

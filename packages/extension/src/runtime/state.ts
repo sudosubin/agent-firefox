@@ -1,5 +1,6 @@
 import {ContentBridge} from "@extension/runtime/content-bridge";
 import {ContentCommands} from "@extension/runtime/content-commands";
+import {References} from "@extension/runtime/references";
 import {type Session, canAct} from "@extension/runtime/session";
 import {recordOf} from "@extension/runtime/session-tabs";
 export const sessions = new Map<string, Session>();
@@ -12,6 +13,9 @@ export const commitHooks: ((
   owners: Session[],
 ) => void)[] = [];
 
+export const refs = new References(),
+  bridge = new ContentBridge(),
+  confirmations = new Confirmations();
 /** Sessions with a command in flight; other sessions run concurrently. */
 export const busy = new Set<string>();
 /** Tab -> time until which agent commands may cause navigations there. */

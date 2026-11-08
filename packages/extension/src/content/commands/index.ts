@@ -1,6 +1,80 @@
 import {handlers as automation} from "@extension/content/commands/automation";
 import {handlers as capture} from "@extension/content/commands/capture";
 import {handlers as navigate} from "@extension/content/commands/navigate";
+import {handlers as observe} from "@extension/content/commands/observe";
 import {handlers as system} from "@extension/content/commands/system";
 import type {ContentHandlers} from "@extension/content/commands/types";
 
+type Article = {
+  title?: string | null;
+  byline?: string | null;
+  siteName?: string | null;
+  content?: string | null;
+};
+const BLOCKS = new Set([
+  "p",
+  "div",
+  "section",
+  "article",
+  "li",
+  "pre",
+  "blockquote",
+  "tr",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "figcaption",
+]);
+/** Text with a line per block, for markup that is not laid out (innerText needs layout). */
+function blockText(root: Node): string {
+  let text = "";
+  const walk = (node: Node) => {
+    if (node.nodeType === Node.TEXT_NODE) text += (node.textContent || "").replace(/\s+/g, " ");
+    else if ((node as Element).localName === "br") text += "\n";
+    node.childNodes.forEach(walk);
+    if (BLOCKS.has((node as Element).localName)) text += "\n\n";
+  };
+  walk(root);
+  return text;
+}
+/** get count works on any number of matches; other fields resolve one element. */
+function get({refs}: ContentContext, args: Args): object {
+  if (args.field !== "count") return read(refs.resolve(args), args);
+  const value = args.localRef
+    ? Number(Boolean(refs.resolve(args, {missing: true})))
+    : query(args.selector!).length;
+  return {value, count: value};
+}
+const STATES: Record<string, (element: HTMLElement) => boolean> = {
+  visible,
+  enabled,
+  checked: (element) => checkedState(element) === true,
+};
+export const handlers: ContentHandlers = {
+  snapshot: ({refs}, args) => snapshotDocument(args, refs),
+  find,
+  get,
+  is: onElement((_ctx, args, element) => {
+    const value = STATES[args.state!](element);
+    return {value, [args.state!]: value};
+  }),
+  read: () => readPage(),
+  highlight: onElement((_ctx, _args, element) => highlight(element)),
+};
+export const handlers: ContentHandlers = {
+  measure: ({refs}, args) => measure(args, refs),
+  frameGeometry: ({refs}, args) => frameGeometry(args, refs),
+  measureMany: ({refs}, args) => {
+    if (!Array.isArray(args.localRefs) || args.localRefs.length > LIMITS.annotations)
+      throw new AgentError("invalid_arguments", "Too many annotation targets");
+    return {
+      documentId: refs.documentId,
+      boxes: args.localRefs.map(
+        (localRef) => measure({localRef, documentId: args.documentId}, refs).box,
+      ),
+    };
+  },
+};

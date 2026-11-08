@@ -1,4 +1,5 @@
 import type {Args} from "@extension/protocol/index";
+import type {DocumentRefs} from "@extension/content/dom";
 type Result = object | Promise<object>;
 /** A command on the document as a whole; it resolves any element itself. */
 type DocumentHandler = (ctx: ContentContext, args: Args) => Result;
@@ -11,3 +12,5 @@ export type ContentHandler = DocumentHandler | TargetHandler;
 export type ContentHandlers = Partial<Record<keyof typeof COMMANDS, ContentHandler>>;
 /** A handler on the resolved element. */
 export const onElement = (run: TargetHandler["run"]): TargetHandler => ({target: "element", run});
+/** A handler on the resolved element, or the focused one without a selector or ref. */
+export const onFocused = (run: TargetHandler["run"]): TargetHandler => ({target: "focused", run});

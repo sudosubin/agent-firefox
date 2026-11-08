@@ -1,0 +1,3 @@
+/** Reading the page: snapshot, get, read. */
+import type {Handlers} from "@extension/commands/registry";
+import {content} from "@extension/runtime/state";

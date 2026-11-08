@@ -161,3 +161,12 @@ literal!(RpcTag, "rpc", String);
 literal!(HelloTag, "hello", String);
 literal!(ResultTag, "result", String);
 
+/// Result-side shape: schema export and conformance only.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct DocumentSnapshot {
+    pub document_id: String,
+    pub entries: Vec<SnapshotEntry>,
+    pub truncated: bool,
+    pub visited: SafeInteger,
+}

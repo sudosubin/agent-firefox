@@ -6,6 +6,7 @@ use serde_json::Value;
 use std::env;
 
 const NOTES: &str = "\
+Selectors: CSS, explicit xpath= expressions, or observed @eN refs. No implicit XPath.
 Tabs: native IDs (N or tN) or session labels. Agent-created tabs are collected in a
   per-session tab group; ungrouping or moving them never changes ID access.
 Human input or navigation in a task tab holds the task until explicit hand-back.
