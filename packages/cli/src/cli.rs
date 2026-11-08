@@ -274,6 +274,8 @@ pub enum Cmd {
     Forward,
     /// Reload the page
     Reload,
+    /// Wait for an element, milliseconds, text, URL, load state or hand-back
+    Wait(WaitOptions),
     /// New background agent window
     Window {
         #[arg(value_parser = ["new"])]
@@ -294,6 +296,25 @@ pub enum WaitState {
     Hidden,
     Attached,
     Detached,
+}
+
+pub fn wire(command: Cmd) -> Result<Wire> {
+    Ok(match command {
+        Cmd::Open { url } => Wire::new(name::OPEN, args(|a| a.url = some(url))),
+        Cmd::Back => Wire::new(name::BACK, Args::default()),
+        Cmd::Forward => Wire::new(name::FORWARD, Args::default()),
+        Cmd::Reload => Wire::new(name::RELOAD, Args::default()),
+        Cmd::Wait(o) => wait(o)?,
+        Cmd::Pushstate { url } => Wire::new(name::PUSHSTATE, args(|a| a.url = some(url))),
+        Cmd::Frame { target } => Wire::new(name::FRAME, args(|a| a.selector = some(target))),
+        Cmd::Window { op: _, url } => Wire::new(
+            name::TAB_NEW,
+            args(|a| {
+                a.url = url.into();
+                a.window = some(true);
+            }),
+        ),
+    })
 }
 
 #[derive(Subcommand, Debug)]

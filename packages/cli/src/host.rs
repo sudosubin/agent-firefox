@@ -13,6 +13,19 @@ use std::{
 };
 use transport::{Frame, Reply};
 
+async fn wait(
+    reader: &mut BufReader<UnixStream>,
+    receiver: &mut oneshot::Receiver<Reply>,
+    milliseconds: u64,
+) -> Result<Option<Reply>> {
+    let mut extra = [0u8; 1];
+    tokio::select! {
+        response=receiver=>response.map(Some).map_err(|_|Error::unknown("profile_disconnected","The extension disconnected; no fallback")),
+        _=sleep(Duration::from_millis(milliseconds))=>Err(Error::unknown("command_timeout","Outcome unknown; the session stays busy until the real result")),
+        // Cancel only the caller's wait, never its dispatched browser operation.
+        _=reader.read(&mut extra)=>Ok(None),
+    }
+}
 async fn connection(stream: UnixStream, context: Rc<Context>) -> Result<()> {
     let mut reader = BufReader::new(stream);
     let result = client(&mut reader, &context).await;

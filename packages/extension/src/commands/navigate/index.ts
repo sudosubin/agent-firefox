@@ -29,4 +29,13 @@ export const handlers: Handlers = {
   back: {checkUrl: "none", tab: (ctx) => move(ctx, "back")},
   forward: {checkUrl: "none", tab: (ctx) => move(ctx, "forward")},
   reload: {checkUrl: "none", tab: (ctx) => move(ctx, "reload")},
+  wait: {
+    session: ({session, args, rpc}) => (args.handback ? waitHandback(session, rpc) : undefined),
+    // A duration or URL pattern; element and load conditions go to the page.
+    tab: ({args, rpc, tabId}) => {
+      if (args.target && /^\d+$/.test(args.target)) return waitFor(Number(args.target), rpc);
+      if (args.url !== undefined) return waitForUrl(tabId, args.url, rpc);
+      return undefined;
+    },
+  },
 };

@@ -14,6 +14,10 @@ struct Pending {
     session: Option<String>,
     reply: oneshot::Sender<Reply>,
 }
+pub(super) enum Dispatch {
+    Immediate(Value),
+    Wait(Waiter),
+}
 /// Where session bindings live: private files the CLI reads to pick a profile.
 pub(super) trait Bindings {
     fn get(&self, session: &str) -> Option<String>;
@@ -127,6 +131,12 @@ mod tests {
                 .filter(|(_, p)| *p == profile)
                 .map(|(s, _)| s.clone())
                 .collect()
+        }
+    }
+    fn waiting(d: Dispatch) -> Waiter {
+        match d {
+            Dispatch::Wait(w) => w,
+            _ => panic!("expected dispatch"),
         }
     }
     #[test]
