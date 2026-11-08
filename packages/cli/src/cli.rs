@@ -12,6 +12,9 @@ Task close preserves existing/human-touched/shared tabs.";
 
 #[derive(Options, Debug, Default, PartialEq)]
 pub(crate) struct Global {
+    /// Task session name [env: AGENT_FIREFOX_SESSION] [default: default]
+    #[arg(long, global = true, value_name = "NAME")]
+    session: Option<String>,
     /// Run this command against a tab (N, tN or label) without changing selection
     #[arg(long, global = true, value_name = "TAB")]
     tab: Option<String>,
@@ -46,6 +49,17 @@ fn usage_error(error: clap::Error) -> Error {
         .collect::<Vec<_>>()
         .join(" ");
     invalid(message.trim_start_matches("error: "))
+}
+/// Session names become CLI file names, so check them first, exactly as the native host does.
+pub(crate) fn session_name(session: &str) -> Result<()> {
+    if crate::runtime::valid_session(session) {
+        Ok(())
+    } else {
+        Err(Error::new(
+            "invalid_session",
+            "Session names: letters/numbers/_/- only, max 64",
+        ))
+    }
 }
 /// A typed command: one table command with its wire arguments, plus what the CLI needs to run it.
 pub(crate) struct Wire {
@@ -143,6 +157,41 @@ mod tests {
             Value::Object(map) => map.values_mut().for_each(js_numbers),
             _ => {}
         }
+    }
+    #[test]
+    fn session_names_are_checked_before_use() {
+        let argv = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        for bad in ["../x", "a/b", ".", &"x".repeat(65)] {
+            let e = p(&["--session", bad, "get", "title"]).unwrap_err();
+            assert_eq!(e.code, "invalid_session", "{bad:?}");
+        }
+        let e = parse_in(&argv(&["get", "title"]), |name| {
+            (name == "AGENT_FIREFOX_SESSION").then(|| "../x".into())
+        })
+        .unwrap_err();
+        assert_eq!(e.code, "invalid_session");
+        assert_eq!(p(&["get", "title"]).unwrap().flags.session, "default");
+        assert_eq!(
+            p(&["--session", "", "get", "title"]).unwrap().flags.session,
+            "default"
+        );
+        assert_eq!(
+            p(&["--session", "태스크_1-a", "get", "title"])
+                .unwrap()
+                .flags
+                .session,
+            "태스크_1-a"
+        );
+        // help and version never read the environment (here a bad session and a missing policy file).
+        let broken = |_: &str| Some("../x".into());
+        assert_eq!(
+            parse_in(&argv(&["--help"]), broken).unwrap().1.command,
+            "help"
+        );
+        assert_eq!(
+            parse_in(&argv(&["--version"]), broken).unwrap().1.command,
+            "version"
+        );
     }
     #[test]
     fn clap_definition_is_consistent() {

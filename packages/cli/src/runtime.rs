@@ -116,11 +116,26 @@ pub fn client_token() -> Result<Option<String>> {
         .filter(|token| !token.is_empty()))
 }
 
+/// Session names: 1..64 letters, digits, `_` or `-` (any script).
+pub fn valid_session(session: &str) -> bool {
+    !session.is_empty()
+        && session.chars().count() <= 64
+        && session
+            .chars()
+            .all(|c| c.is_alphanumeric() || c == '_' || c == '-')
+}
 /// The shape of a profile UUID; its content is the extension's business.
 pub fn uuid_like(s: &str) -> bool {
     s.len() == 36 && s.bytes().all(|b| b.is_ascii_hexdigit() || b == b'-')
 }
 
+// sessions/<name> holds the profile UUID; a bound session never moves, even while its profile is disconnected.
+fn binding_path(session: &str) -> Result<Option<PathBuf>> {
+    Ok(valid_session(session)
+        .then(|| private_dir("sessions"))
+        .transpose()?
+        .map(|d| d.join(session)))
+}
 fn read_binding(path: &Path) -> Result<Option<String>> {
     let refuse = || Error::new("unsafe_binding", "Refusing unsafe session binding");
     Ok(read_private(path, refuse)?
@@ -133,6 +148,33 @@ pub fn binding(session: &str) -> Result<Option<String>> {
         None => Ok(None),
     }
 }
+pub fn bind(session: &str, profile: &str) -> Result<()> {
+    if !valid_session(session) {
+        return Err(Error::new("invalid_session", "Invalid session name"));
+    }
+    let dir = private_dir("sessions")?;
+    // Random 0600 O_EXCL name, removed on failure; the leading dot keeps it out of `bound_to`.
+    let mut file = tempfile::Builder::new()
+        .prefix(&format!(".{session}."))
+        .suffix(".tmp")
+        .tempfile_in(&dir)?;
+    file.write_all(profile.as_bytes())?;
+    file.persist(dir.join(session)).map_err(|e| e.error)?;
+    Ok(())
+}
+pub fn bound_to(profile: &str) -> Result<Vec<String>> {
+    let dir = private_dir("sessions")?;
+    Ok(fs::read_dir(&dir)?
+        .flatten()
+        .filter_map(|entry| entry.file_name().into_string().ok())
+        // Temporaries (leading dot) and other stray names are never valid sessions.
+        .filter(|session| valid_session(session))
+        .filter(|session| {
+            read_binding(&dir.join(session)).ok().flatten().as_deref() == Some(profile)
+        })
+        .collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
