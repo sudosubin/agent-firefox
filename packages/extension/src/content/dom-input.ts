@@ -2,6 +2,8 @@
 import {AgentError, LIMITS} from "@extension/protocol/index";
 import {descendants, enabled, normalize, role, visible} from "@extension/content/dom";
 import {edit, textControl} from "@extension/content/dom-edit";
+import {graphemes, keyboardInit, parseChord, type Chord} from "@extension/content/dom-keys";
+
 /** Marks results produced by synthetic DOM events, not trusted input. */
 export const SYNTHETIC = {input: "dom-synthetic"} as const;
 export interface Point {
