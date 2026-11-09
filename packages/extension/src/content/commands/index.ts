@@ -92,6 +92,9 @@ const fill = (typed: boolean) =>
     },
     {editing: true},
   );
+const key = (phase: "press" | "keydown" | "keyup") =>
+  onFocused((ctx, args, element) => press(element, args.key!, ctx.control, phase));
+
 const BUTTONS: Record<string, number> = {left: 0, middle: 1, right: 2};
 function copy(ctx: ContentContext): object {
   ctx.control.capture();
@@ -124,6 +127,9 @@ export const handlers: ContentHandlers = {
   check: setChecked(true),
   uncheck: setChecked(false),
   select: actionableThen(({element, args}) => select(element, args.values!)),
+  press: key("press"),
+  keydown: key("keydown"),
+  keyup: key("keyup"),
 };
 export const handlers: ContentHandlers = {
   measure: ({refs}, args) => measure(args, refs),

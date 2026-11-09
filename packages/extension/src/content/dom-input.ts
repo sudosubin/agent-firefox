@@ -158,6 +158,46 @@ async function defaultAction(
   if (!editable(element)) return scrollPage(chord) || "none";
   return "none";
 }
+export async function press(
+  element: HTMLElement,
+  key: string,
+  control: DomControl,
+  phase: "press" | "keydown" | "keyup",
+): Promise<object> {
+  const chord = parseChord(key);
+  const generation = control.capture();
+  const init = keyboardInit(chord);
+  if (phase === "keyup") {
+    const proceed = element.dispatchEvent(new KeyboardEvent("keyup", init));
+    return {applied: true, ...SYNTHETIC, key: chord.key, defaultPrevented: !proceed};
+  }
+  let submitted = false;
+  const listener = () => {
+    submitted = true;
+  };
+  document.addEventListener("submit", listener, true);
+  try {
+    let proceed = element.dispatchEvent(new KeyboardEvent("keydown", init));
+    if (phase === "keydown")
+      return {applied: true, ...SYNTHETIC, key: chord.key, defaultPrevented: !proceed};
+    if (proceed && (chord.printable || chord.key === "Enter"))
+      proceed = element.dispatchEvent(
+        new KeyboardEvent("keypress", {
+          ...init,
+          charCode: chord.key === "Enter" ? 13 : chord.key.codePointAt(0),
+        }),
+      );
+    let action = "prevented";
+    if (proceed) {
+      control.assert(generation);
+      action = await defaultAction(element, chord, control, generation, () => submitted);
+    }
+    element.dispatchEvent(new KeyboardEvent("keyup", init));
+    return {applied: true, ...SYNTHETIC, key: chord.key, defaultAction: action};
+  } finally {
+    document.removeEventListener("submit", listener, true);
+  }
+}
 function draggable(element: HTMLElement): boolean {
   for (let node: HTMLElement | null = element; node; node = node.parentElement)
     if (node.draggable && node.getAttribute("draggable") !== "false") return true;

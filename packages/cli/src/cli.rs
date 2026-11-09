@@ -465,6 +465,16 @@ pub enum Cmd {
         #[arg(required = true, num_args = 1..=99)]
         values: Vec<String>,
     },
+    /// Press a key or combination
+    ///
+    /// Named keys (Enter, Tab, Arrow*, F1-F12, …) or one character, with Control/Shift/Alt/Meta+
+    /// modifiers. Synthetic events with emulated default actions.
+    #[command(visible_alias = "key")]
+    Press(Key),
+    /// Dispatch keydown only
+    Keydown(Key),
+    /// Dispatch keyup only
+    Keyup(Key),
 }
 
 #[derive(Subcommand, Debug)]
