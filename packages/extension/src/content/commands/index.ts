@@ -122,6 +122,7 @@ export const handlers: ContentHandlers = {
   fill: fill(false),
   type: fill(true),
   check: setChecked(true),
+  uncheck: setChecked(false),
   select: actionableThen(({element, args}) => select(element, args.values!)),
 };
 export const handlers: ContentHandlers = {

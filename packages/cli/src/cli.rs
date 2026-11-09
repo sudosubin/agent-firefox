@@ -441,6 +441,12 @@ pub enum Cmd {
     Focus(Target),
     /// Blur an element
     Blur(Target),
+    /// Check a checkbox/radio/switch
+    ///
+    /// Verifies the resulting state; never forces ARIA attributes.
+    Check(Target),
+    /// Uncheck a checkbox/switch
+    Uncheck(Target),
     /// Replace a text control's value
     ///
     /// Uses Firefox's editor for trusted input events where it can, else synthetic events; never
