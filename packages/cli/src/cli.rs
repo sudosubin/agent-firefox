@@ -323,6 +323,14 @@ pub enum Cmd {
     ///
     /// Roles and names follow HTML-AAM/accname, not Firefox's accessibility tree.
     Snapshot(SnapshotOptions),
+    /// Semantic locators with an action
+    ///
+    /// Actions (default click): click, dblclick, hover, focus, blur, fill, type, select, check,
+    /// uncheck, text, count.
+    Find {
+        #[command(subcommand)]
+        locator: Locator,
+    },
 }
 
 #[derive(Options, Debug)]
@@ -352,6 +360,22 @@ pub enum IsState {
     Visible,
     Enabled,
     Checked,
+}
+
+#[derive(ValueEnum, Clone, Copy, Debug, PartialEq)]
+pub enum FindAction {
+    Click,
+    Dblclick,
+    Hover,
+    Focus,
+    Blur,
+    Fill,
+    Type,
+    Select,
+    Check,
+    Uncheck,
+    Text,
+    Count,
 }
 
 #[derive(Options, Debug)]
@@ -411,6 +435,12 @@ pub enum Locator {
 pub enum Cmd {
     /// Click an element
     Click(Target),
+    /// Dispatch pointer hover events (CSS :hover is not applied)
+    Hover(Target),
+    /// Focus an element
+    Focus(Target),
+    /// Blur an element
+    Blur(Target),
     /// Replace a text control's value
     ///
     /// Uses Firefox's editor for trusted input events where it can, else synthetic events; never

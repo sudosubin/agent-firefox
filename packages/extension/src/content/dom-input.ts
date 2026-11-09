@@ -46,6 +46,116 @@ function editable(element: HTMLElement): boolean {
     (textControl(element) && !element.readOnly && !element.disabled) || element.isContentEditable
   );
 }
+/** Emulates the browser default action of an unprevented key. */
+async function defaultAction(
+  element: HTMLElement,
+  chord: Chord,
+  control: DomControl,
+  generation: number,
+  submitted: () => boolean,
+): Promise<string> {
+  const assert = () => control.assert(generation);
+  const {key} = chord;
+  const command = chord.ctrlKey || chord.metaKey;
+  if (command && key.toLowerCase() === "a") {
+    if (textControl(element)) element.select();
+    else if (element.isContentEditable)
+      element.ownerDocument.getSelection()?.selectAllChildren(element);
+    else throw new AgentError("unsupported_target", "Select-all requires a text input or editable");
+    return "select-all";
+  }
+  if (key === "Tab") {
+    const candidates = focusable();
+    if (!candidates.length)
+      throw new AgentError("unsupported_target", "No focusable element in this document");
+    candidates[
+      (candidates.indexOf(element) + (chord.shiftKey ? -1 : 1) + candidates.length) %
+        candidates.length
+    ].focus();
+    return "focus-move";
+  }
+  if (key === "Enter") {
+    if (element instanceof HTMLTextAreaElement && editable(element)) {
+      await edit(element, "\n", true, assert);
+      return "newline";
+    }
+    if (!submitted() && element instanceof HTMLInputElement && element.form) {
+      const submitter = [...element.form.elements].find(
+        (node): node is HTMLInputElement | HTMLButtonElement =>
+          (node instanceof HTMLInputElement || node instanceof HTMLButtonElement) &&
+          node.type === "submit" &&
+          !node.disabled,
+      );
+      element.form.requestSubmit(submitter);
+      return "submit";
+    }
+    if (!submitted() && ["button", "a", "summary"].includes(element.localName)) {
+      control.click(element);
+      return "activate";
+    }
+    return "none";
+  }
+  if (key === " " && !editable(element)) {
+    const toggles =
+      ["button", "summary"].includes(element.localName) ||
+      (element instanceof HTMLInputElement &&
+        ["checkbox", "radio", "button", "submit", "reset"].includes(element.type)) ||
+      ["button", "checkbox", "switch", "radio"].includes(role(element) || "");
+    if (toggles) {
+      control.click(element);
+      return "activate";
+    }
+  }
+  if (textControl(element) && editable(element)) {
+    const length = element.value.length;
+    const start = element.selectionStart ?? length,
+      end = element.selectionEnd ?? start;
+    if (key === "Backspace" || key === "Delete") {
+      if (start === end) {
+        const from = key === "Backspace" ? Math.max(0, start - 1) : start;
+        const to = key === "Backspace" ? start : Math.min(length, start + 1);
+        if (from === to) return "none";
+        element.setSelectionRange(from, to);
+      }
+      await edit(
+        element,
+        "",
+        true,
+        assert,
+        key === "Backspace" ? "deleteContentBackward" : "deleteContentForward",
+      );
+      return "delete";
+    }
+    const caret: Record<string, number> = {
+      ArrowLeft: Math.max(0, (start === end || chord.shiftKey ? start : start + 1) - 1),
+      ArrowRight: Math.min(length, (start === end || chord.shiftKey ? end : end - 1) + 1),
+      Home: 0,
+      End: length,
+    };
+    if (caret[key] !== undefined && element.selectionStart !== null) {
+      const to = caret[key];
+      if (chord.shiftKey) element.setSelectionRange(Math.min(start, to), Math.max(end, to));
+      else element.setSelectionRange(to, to);
+      return "caret";
+    }
+  }
+  if (element instanceof HTMLSelectElement && ["ArrowUp", "ArrowDown"].includes(key)) {
+    const options = [...element.options];
+    let index = element.selectedIndex;
+    do index += key === "ArrowDown" ? 1 : -1;
+    while (index >= 0 && index < options.length && options[index].disabled);
+    if (index < 0 || index >= options.length) return "none";
+    element.selectedIndex = index;
+    changed(element);
+    return "select-option";
+  }
+  if (chord.printable && editable(element)) {
+    await edit(element, chord.key, true, assert);
+    return "insert-text";
+  }
+  if (!editable(element)) return scrollPage(chord) || "none";
+  return "none";
+}
 function draggable(element: HTMLElement): boolean {
   for (let node: HTMLElement | null = element; node; node = node.parentElement)
     if (node.draggable && node.getAttribute("draggable") !== "false") return true;
@@ -77,5 +187,43 @@ export function textControl(
 /** The editor writes no-break spaces where a typed space would collapse. */
 function plain(text: string): string {
   return text.replaceAll(" ", " ");
+}
+
+/** Edits like typing via Firefox's editor (trusted input, undo); false, unchanged, if it cannot. */
+function editorEdit(
+  element: HTMLElement,
+  text: string,
+  start: number,
+  end: number,
+  length: number,
+  range: Range | undefined,
+  inputType: string,
+): boolean {
+  const command = EDITOR_COMMANDS[inputType];
+  if (!command || (!text && start === end)) return false;
+  const document = element.ownerDocument;
+  if (textControl(element)) {
+    if (document.activeElement !== element) element.focus();
+    if (document.activeElement !== element) return false;
+    // email, number and date inputs have no selection API; whole-value edits still work.
+    if (element.selectionStart !== null) element.setSelectionRange(start, end);
+    else if (start === 0 && end === length) element.select();
+    else return false;
+  } else {
+    // The editor turns line breaks into blocks, which DOM text verification would reject.
+    if (text.includes("\n") || !range) return false;
+    let host = element;
+    while (host.parentElement?.isContentEditable) host = host.parentElement;
+    if (document.activeElement !== host) host.focus();
+    const selection = document.getSelection();
+    if (document.activeElement !== host || !selection) return false;
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+  try {
+    return asAgent(() => document.execCommand(command, false, text));
+  } catch {
+    return false;
+  }
 }
 
