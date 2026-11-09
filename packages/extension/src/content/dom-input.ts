@@ -198,6 +198,39 @@ export async function press(
     document.removeEventListener("submit", listener, true);
   }
 }
+export async function typeText(
+  element: HTMLElement,
+  text: string,
+  control: DomControl,
+  keys: boolean,
+): Promise<object> {
+  const characters = graphemes(text);
+  if (characters.length > LIMITS.typeCharacters)
+    throw new AgentError("invalid_arguments", "keyboard text exceeds 4096 characters");
+  if (!editable(element))
+    throw new AgentError("unsupported_target", "Focus a text input or editable element first");
+  const generation = control.capture();
+  const assert = () => control.assert(generation);
+  if (!keys) {
+    await edit(element, text, true, assert);
+    return {applied: true, ...SYNTHETIC, characters: characters.length, keyEvents: false};
+  }
+  let typed = 0;
+  for (const character of characters) {
+    const chord = parseChord(character === "\n" ? "Enter" : character);
+    const init = keyboardInit(chord);
+    const proceed =
+      element.dispatchEvent(new KeyboardEvent("keydown", init)) &&
+      element.dispatchEvent(
+        new KeyboardEvent("keypress", {...init, charCode: character.codePointAt(0)}),
+      );
+    assert();
+    if (proceed) await edit(element, character, true, assert);
+    element.dispatchEvent(new KeyboardEvent("keyup", init));
+    typed++;
+  }
+  return {applied: true, ...SYNTHETIC, characters: typed, keyEvents: true};
+}
 function draggable(element: HTMLElement): boolean {
   for (let node: HTMLElement | null = element; node; node = node.parentElement)
     if (node.draggable && node.getAttribute("draggable") !== "false") return true;
@@ -226,10 +259,62 @@ export function textControl(
   );
 }
 
+/** Synthetic DOM editing, not a keyboard or business-success guarantee. */
+export async function edit(
+  element: HTMLElement,
+  text: string,
+  append: boolean,
+  assertControl: () => void,
+  inputType = "insertText",
+): Promise<Record<string, unknown>> {
+  if (!textControl(element) && !element.isContentEditable)
+    throw new AgentError(
+      "unsupported_target",
+      "fill/type requires a text input, textarea, or contenteditable root",
+    );
+  const value = () => (textControl(element) ? element.value : element.textContent || "");
+  const before = value();
+  let range: Range | undefined;
+  let start = 0,
+    end = before.length;
+  const expected = before.slice(0, start) + text + before.slice(end);
+  const selectionBefore = textControl(element)
+    ? [element.selectionStart, element.selectionEnd]
+    : undefined;
+  if (
+    !element.dispatchEvent(
+      new InputEvent("beforeinput", {
+        bubbles: true,
+        cancelable: true,
+        inputType,
+        data: text || null,
+      }),
+    )
+  )
+    throw new AgentError("page_cancelled", "Page cancelled the edit");
+  assertControl();
+  const native = editorEdit(element, text, start, end, before.length, range, inputType);
+  if (!native) synthetic(element, text, start, expected, range, inputType);
+  element.dispatchEvent(new Event("change", {bubbles: true}));
+  return {
+    applied: true,
+    input: native ? "editor" : "dom-synthetic",
+    inputTrusted: native,
+    verified: "dom-value-only",
+  };
+}
+
 /** The editor writes no-break spaces where a typed space would collapse. */
 function plain(text: string): string {
   return text.replaceAll(" ", " ");
 }
+
+const EDITOR_COMMANDS: Record<string, string> = {
+  insertText: "insertText",
+  insertFromPaste: "insertText",
+  deleteContentBackward: "delete",
+  deleteContentForward: "forwardDelete",
+};
 
 /** Edits like typing via Firefox's editor (trusted input, undo); false, unchanged, if it cannot. */
 function editorEdit(

@@ -475,6 +475,13 @@ pub enum Cmd {
     Keydown(Key),
     /// Dispatch keyup only
     Keyup(Key),
+    /// Type into the focused element
+    ///
+    /// At most 4096 characters.
+    Keyboard {
+        #[command(subcommand)]
+        op: KeyboardOp,
+    },
 }
 
 #[derive(Subcommand, Debug)]

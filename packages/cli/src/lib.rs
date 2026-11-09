@@ -129,3 +129,42 @@ fn publish(path: &Path, text: &str, mode: u32) -> Result<()> {
     file.write(text.as_bytes())?;
     file.commit()
 }
+pub fn install(p: &Parsed) -> Result<Value> {
+    let name = p.local.host_name.as_deref().unwrap_or(HOST_NAME);
+    if !valid_host(name) {
+        return Err(Error::new("invalid_host", "Invalid native host name"));
+    }
+    let runtime = runtime::home()?;
+    let directory = manifest_directory(p)?;
+    DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(&directory)?;
+    let wrapper = runtime.join(format!("{name}-native"));
+    let destination = directory.join(format!("{name}.json"));
+    let manifest = json!({
+        "name": name,
+        "description": "agent-firefox local CLI bridge",
+        "path": wrapper,
+        "type": "stdio",
+        "allowed_extensions": [ADDON_ID],
+    });
+    assert_replaceable(&destination, &manifest)?;
+    let utf8 = |p: &Path| {
+        p.to_str()
+            .map(str::to_owned)
+            .ok_or_else(|| Error::new("invalid_output", "Non-UTF8 path"))
+    };
+    let script = format!(
+        "#!/bin/sh\nexport AGENT_FIREFOX_HOME={}\nexec {} --internal-native \"$@\"\n",
+        shell_quote(&utf8(&runtime)?),
+        shell_quote(&utf8(&std::env::current_exe()?)?)
+    );
+    publish(&wrapper, &script, 0o700)?;
+    publish(
+        &destination,
+        &serde_json::to_string_pretty(&manifest)?,
+        0o600,
+    )?;
+    Ok(json!({"manifest":destination,"wrapper":wrapper,"addonId":ADDON_ID}))
+}

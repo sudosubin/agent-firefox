@@ -130,6 +130,9 @@ export const handlers: ContentHandlers = {
   press: key("press"),
   keydown: key("keydown"),
   keyup: key("keyup"),
+  keyboard: onFocused((ctx, args, element) =>
+    typeText(element, args.text!, ctx.control, args.action === "type"),
+  ),
 };
 export const handlers: ContentHandlers = {
   measure: ({refs}, args) => measure(args, refs),

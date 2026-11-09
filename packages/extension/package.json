@@ -2,6 +2,7 @@
   "name": "@agent-firefox/extension",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "build": "vp build",
     "test:e2e": "vpx tests/e2e/scenario.ts",
