@@ -323,6 +323,11 @@ pub enum Cmd {
     ///
     /// Roles and names follow HTML-AAM/accname, not Firefox's accessibility tree.
     Snapshot(SnapshotOptions),
+    /// Read page or element data
+    Get {
+        #[command(subcommand)]
+        field: GetField,
+    },
     /// Semantic locators with an action
     ///
     /// Actions (default click): click, dblclick, hover, focus, blur, fill, type, select, check,
