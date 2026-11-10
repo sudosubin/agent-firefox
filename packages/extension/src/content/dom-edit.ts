@@ -117,3 +117,32 @@ function editorEdit(
   }
 }
 
+function synthetic(
+  element: HTMLElement,
+  text: string,
+  start: number,
+  expected: string,
+  range: Range | undefined,
+  inputType: string,
+): void {
+  if (textControl(element)) {
+    const view = element.ownerDocument.defaultView!;
+    const prototype =
+      element.localName === "textarea"
+        ? view.HTMLTextAreaElement.prototype
+        : view.HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(prototype, "value")!.set!.call(element, expected);
+    if (element.selectionStart !== null)
+      element.setSelectionRange(start + text.length, start + text.length);
+  } else {
+    range!.deleteContents();
+    const node = element.ownerDocument.createTextNode(text);
+    range!.insertNode(node);
+    range!.setStartAfter(node);
+    range!.collapse(true);
+    const selection = element.ownerDocument.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range!);
+  }
+  element.dispatchEvent(new InputEvent("input", {bubbles: true, inputType, data: text || null}));
+}
