@@ -328,6 +328,10 @@ pub enum Cmd {
         #[command(subcommand)]
         field: GetField,
     },
+    /// Check an element state
+    ///
+    /// visible is rendered visibility; aria-hidden does not matter.
+    Is { state: IsState, selector: String },
     /// Semantic locators with an action
     ///
     /// Actions (default click): click, dblclick, hover, focus, blur, fill, type, select, check,
