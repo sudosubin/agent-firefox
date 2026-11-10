@@ -75,6 +75,18 @@ interface Action {
   /** Throws if a human took control since the action started. */
   assert: () => void;
 }
+/** An element action that first scrolls the target into view and checks it can take input. */
+function actionableThen(
+  run: (action: Action) => object | Promise<object>,
+  options: {editing?: boolean; needsEnabled?: boolean} = {},
+): TargetHandler {
+  return onElement(async (ctx, args, element) => {
+    const generation = ctx.control.capture();
+    const point = await actionable(element, options);
+    ctx.control.assert(generation);
+    return run({ctx, args, element, point, assert: () => ctx.control.assert(generation)});
+  });
+}
 const clicked = {applied: true, ...SYNTHETIC, businessSuccess: "not-verified"};
 const HOVER = [
   "pointerover",
@@ -96,6 +108,20 @@ const key = (phase: "press" | "keydown" | "keyup") =>
   onFocused((ctx, args, element) => press(element, args.key!, ctx.control, phase));
 
 const BUTTONS: Record<string, number> = {left: 0, middle: 1, right: 2};
+function swipe(ctx: ContentContext, args: Args): object {
+  ctx.control.capture();
+  const distance = args.pixels ?? 600;
+  // Swiping up moves content up, i.e. scrolls down.
+  const delta = {
+    up: [0, distance],
+    down: [0, -distance],
+    left: [distance, 0],
+    right: [-distance, 0],
+  }[args.direction as "up" | "down" | "left" | "right"];
+  window.scrollBy({left: delta[0], top: delta[1], behavior: "instant"});
+  return {applied: true, ...SYNTHETIC, scrolled: {x: delta[0], y: delta[1]}};
+}
+
 function copy(ctx: ContentContext): object {
   ctx.control.capture();
   const copied = document.execCommand("copy");
@@ -134,6 +160,34 @@ export const handlers: ContentHandlers = {
     typeText(element, args.text!, ctx.control, args.action === "type"),
   ),
 };
+function measure(args: Args, refs: DocumentRefs): Measurement {
+  let box, localRef;
+  if (args.selector || args.localRef) {
+    const element = refs.resolve(args);
+    if (!visible(element))
+      throw new AgentError("target_hidden", "Screenshot target is not visible");
+    box = element.getBoundingClientRect().toJSON();
+    localRef = refs.ref(element);
+  }
+  return {
+    documentId: refs.documentId,
+    width: Math.max(
+      document.documentElement.scrollWidth,
+      document.body?.scrollWidth || 0,
+      innerWidth,
+    ),
+    height: Math.max(
+      document.documentElement.scrollHeight,
+      document.body?.scrollHeight || 0,
+      innerHeight,
+    ),
+    viewportWidth: innerWidth,
+    viewportHeight: innerHeight,
+    scrollX,
+    scrollY,
+    ...(box ? {box, localRef} : {}),
+  };
+}
 export const handlers: ContentHandlers = {
   measure: ({refs}, args) => measure(args, refs),
   frameGeometry: ({refs}, args) => frameGeometry(args, refs),

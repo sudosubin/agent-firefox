@@ -456,6 +456,9 @@ pub enum Cmd {
     Check(Target),
     /// Uncheck a checkbox/switch
     Uncheck(Target),
+    /// Scroll an element into view
+    #[command(visible_alias = "scrollinto")]
+    Scrollintoview(Target),
     /// Replace a text control's value
     ///
     /// Uses Firefox's editor for trusted input events where it can, else synthetic events; never
@@ -490,6 +493,15 @@ pub enum Cmd {
     Keyboard {
         #[command(subcommand)]
         op: KeyboardOp,
+    },
+    /// Scroll the page or an element
+    Scroll {
+        direction: Direction,
+        /// Pixels [default: 600]
+        #[arg(value_parser = clap::value_parser!(u64).range(0..=100000))]
+        pixels: Option<u64>,
+        #[arg(short, long, value_name = "TARGET")]
+        selector: Option<String>,
     },
 }
 

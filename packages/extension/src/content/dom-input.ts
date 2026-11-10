@@ -48,6 +48,23 @@ function editable(element: HTMLElement): boolean {
     (textControl(element) && !element.readOnly && !element.disabled) || element.isContentEditable
   );
 }
+function scrollPage(chord: Chord): string | undefined {
+  const page = innerHeight * 0.875;
+  const step: Record<string, number> = {
+    ArrowDown: 40,
+    ArrowUp: -40,
+    PageDown: page,
+    PageUp: -page,
+    " ": chord.shiftKey ? -page : page,
+  };
+  if (chord.key === "Home") window.scrollTo({top: 0, behavior: "instant"});
+  else if (chord.key === "End")
+    window.scrollTo({top: document.documentElement.scrollHeight, behavior: "instant"});
+  else if (step[chord.key] !== undefined)
+    window.scrollBy({top: step[chord.key], behavior: "instant"});
+  else return undefined;
+  return "scroll";
+}
 /** Emulates the browser default action of an unprevented key. */
 async function defaultAction(
   element: HTMLElement,
