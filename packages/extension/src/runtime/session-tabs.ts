@@ -11,6 +11,26 @@ export function parseTabId(value: string): number {
     throw new AgentError("invalid_arguments", "Expected a Firefox tab ID: N or tN");
   return id;
 }
+export function recordOf(
+  session: Session | undefined,
+  id: number | undefined,
+): TaskTab | undefined {
+  return session?.tabs.find((tab) => tab.nativeTabId === id);
+}
+/** Resolves N, tN or a label of `session`. Positions are never used. */
+export function resolveTabTarget(session: Session | undefined, target: string): number {
+  if (TAB_ID.test(target)) return parseTabId(target);
+  const record = session?.tabs.find((tab) => tab.label === target);
+  if (!record)
+    throw new AgentError("tab_not_found", `No tab labelled "${target}" in this session`, "none");
+  return record.nativeTabId;
+}
+export function assignLabel(session: Session, record: TaskTab, label: string): void {
+  const owner = session.tabs.find((tab) => tab.label === label);
+  if (owner && owner !== record)
+    throw new AgentError("label_in_use", `Label "${label}" already names another tab`, "none");
+  record.label = label;
+}
 export function leaseHolder(sessions: Iterable<Session>, id: number): Session | undefined {
   for (const session of sessions) if (recordOf(session, id)?.leased) return session;
   return undefined;
@@ -146,4 +166,30 @@ export async function restore(sessions: Iterable<Session>): Promise<Session[]> {
     if (changed) moved.push(session);
   }
   return moved;
+}
+/** Recently closed task tabs, so a human "reopen closed tab" rebinds them to their session. */
+export class ClosedTabs {
+  /** By tab key; `nonce` keeps a later session of the same name from inheriting the tab. */
+  private closed = new Map<string, {nonce: string; record: TaskTab; at: number}>();
+  remember(session: Session, record: TaskTab): void {
+    if (!record.key) return;
+    this.closed.set(record.key, {nonce: session.nonce, record: {...record}, at: Date.now()});
+    for (const [key, entry] of this.closed)
+      if (Date.now() - entry.at > 600_000 || this.closed.size > 64) this.closed.delete(key);
+  }
+  async reopened(tabId: number, sessions: Map<string, Session>): Promise<Session | undefined> {
+    const key = await keyOf(tabId);
+    const entry = key ? this.closed.get(key) : undefined;
+    const session = entry && sessions.values().find((item) => item.nonce === entry.nonce);
+    if (!entry || !session || session.tabs.some((tab) => tab.key === key)) return undefined;
+    this.closed.delete(key!);
+    session.tabs.push({
+      ...entry.record,
+      nativeTabId: tabId,
+      id: tabHandle(tabId),
+      touched: true,
+      leased: false,
+    });
+    return session;
+  }
 }

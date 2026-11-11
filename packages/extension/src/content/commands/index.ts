@@ -43,6 +43,77 @@ function blockText(root: Node): string {
   walk(root);
   return text;
 }
+function findElements(args: Args): HTMLElement[] {
+  const match = (actual: string | null | undefined, expected = args.text!) =>
+    args.exact
+      ? normalize(actual) === normalize(expected)
+      : normalize(actual).toLowerCase().includes(normalize(expected).toLowerCase());
+  if (["first", "last", "nth"].includes(args.locator!)) {
+    const nodes = query(args.text!);
+    if (nodes.length > LIMITS.domNodes)
+      throw new AgentError("lookup_too_large", "Find exceeds 20,000 DOM nodes");
+    const node =
+      nodes[args.locator === "last" ? nodes.length - 1 : args.locator === "nth" ? args.index! : 0];
+    return node ? [node] : [];
+  }
+  const nodes = descendants(document.body);
+  if (nodes.length >= LIMITS.domNodes)
+    throw new AgentError(
+      "lookup_too_large",
+      "Find exceeds 20,000 DOM nodes; use a scoped CSS selector",
+    );
+  const text = (element: HTMLElement) => element.innerText ?? element.textContent;
+  return nodes.filter((element) => {
+    if (!semanticVisible(element) || UNRENDERED.has(element.localName)) return false;
+    switch (args.locator) {
+      case "role":
+        return (
+          role(element) === args.text &&
+          (args.name === undefined || match(name(element, args.text!), args.name))
+        );
+      case "text":
+        return (
+          match(text(element)) &&
+          ![...element.children].some(
+            (child) => semanticVisible(child as HTMLElement) && match(text(child as HTMLElement)),
+          )
+        );
+      case "label": {
+        const label = labelName(element);
+        return Boolean(label) && match(label);
+      }
+      case "placeholder":
+        return element.hasAttribute("placeholder") && match(element.getAttribute("placeholder"));
+      case "alt":
+        return element.hasAttribute("alt") && match(element.getAttribute("alt"));
+      case "title":
+        return element.hasAttribute("title") && match(element.getAttribute("title"));
+      case "testid":
+        return element.getAttribute("data-testid") === args.text;
+      default:
+        throw new AgentError("invalid_locator", "Unsupported find locator");
+    }
+  });
+}
+/** Semantic find: count, or run the action on the single match. */
+function find(ctx: ContentContext, args: Args): Promise<object> | object {
+  const matches = findElements(args);
+  if (args.action === "count")
+    return {value: matches.length, count: matches.length, source: "rendered-dom-main-and-shadow"};
+  if (matches.length !== 1)
+    throw new AgentError(
+      matches.length ? "ambiguous_target" : "target_not_found",
+      "Semantic find must resolve exactly one element",
+    );
+  return ctx.execute(args.action === "text" ? "get" : args.action!, {
+    ...args,
+    localRef: ctx.refs.ref(matches[0]),
+    documentId: ctx.refs.documentId,
+    selector: undefined,
+    field: args.action === "text" ? "text" : args.field,
+    text: args.values?.[0],
+  });
+}
 /** get count works on any number of matches; other fields resolve one element. */
 function get({refs}: ContentContext, args: Args): object {
   if (args.field !== "count") return read(refs.resolve(args), args);

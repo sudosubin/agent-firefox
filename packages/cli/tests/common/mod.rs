@@ -260,6 +260,17 @@ impl Broker {
     pub fn run(&self, args: &[&str]) -> Output {
         run_cli(args, self.home.path())
     }
+    /// Commands received, discovery excluded; every packet sent must be a client packet.
+    pub fn calls(&self) -> Vec<Value> {
+        let packets = self.socket.packets();
+        for packet in &packets {
+            assert_eq!(packet["role"], "client", "{packet}");
+        }
+        packets
+            .into_iter()
+            .filter(|packet| packet["command"] != "profiles")
+            .collect()
+    }
     pub fn commands(&self) -> Vec<String> {
         self.calls()
             .iter()

@@ -39,6 +39,12 @@ export function children(element: HTMLElement): HTMLElement[] {
       : [];
   return [...(assigned.length ? assigned : (shadow(element) || element).children)] as HTMLElement[];
 }
+function associatedControl(element: HTMLElement): HTMLElement | null {
+  const label = ancestors(element).find((node) => node.localName === "label") as
+    | HTMLLabelElement
+    | undefined;
+  return (label?.control as HTMLElement | null) || null;
+}
 export function checkedTarget(element: HTMLElement): HTMLElement | null {
   if (element instanceof HTMLInputElement && ["checkbox", "radio"].includes(element.type))
     return element;
@@ -90,6 +96,48 @@ export function query(selector: string): HTMLElement[] {
 }
 export function valueOf(element: HTMLElement): unknown {
   return "value" in element ? element.value : undefined;
+}
+/**
+ * First valid ARIA token, else the HTML-AAM implicit role, else pseudo-roles for editable,
+ * clickable and text-bearing elements so their content stays observable.
+ */
+export function role(element: HTMLElement): string | null {
+  const explicit = element
+    .getAttribute("role")
+    ?.trim()
+    .split(/\s+/)
+    .find((token) => roles.has(token));
+  if (explicit && !["none", "presentation"].includes(explicit)) return explicit;
+  if (
+    explicit &&
+    element.tabIndex < 0 &&
+    !element.hasAttribute("aria-label") &&
+    !element.hasAttribute("aria-labelledby")
+  )
+    return null;
+  const tag = element.localName;
+  if (tag === "input") {
+    const type = (element as HTMLInputElement).type;
+    if (type === "hidden") return null;
+    const implicit = getRole(element);
+    // Password, date and other text-like inputs have no ARIA role but are typed into.
+    return implicit && roles.has(implicit) ? implicit : "textbox";
+  }
+  if (tag === "th" && element.getAttribute("scope") === "row") return "rowheader";
+  if (tag === "p") return "paragraph";
+  if (["pre", "blockquote"].includes(tag)) return "text";
+  const implicit = element.hasAttribute("role") ? null : getRole(element);
+  if (implicit && roles.has(implicit) && !["presentation", "none", "document"].includes(implicit))
+    // Sections and forms are landmarks only when named (HTML-AAM).
+    return ["region", "form"].includes(implicit) && !labelName(element) ? null : implicit;
+  if (implicit === "presentation") return null;
+  if (element.isContentEditable) return "textbox";
+  if (element.hasAttribute("onclick")) return "button";
+  return [...element.childNodes].some(
+    (node) => node.nodeType === Node.TEXT_NODE && normalize(node.textContent),
+  )
+    ? "text"
+    : null;
 }
 export function labelName(element: HTMLElement): string {
   return explicitName(element, new Set());

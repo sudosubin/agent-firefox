@@ -73,6 +73,36 @@ pub(crate) struct Wire {
     pub local: Local,
     pub run: Option<Handler>,
 }
+impl Wire {
+    pub(crate) fn new(command: &'static str, args: Args) -> Self {
+        debug_assert!(spec::find(command).is_some(), "{command} is not in spec.rs");
+        Self {
+            command,
+            args,
+            output: None,
+            name: None,
+            files: Vec::new(),
+            local: Local::default(),
+            run: None,
+        }
+    }
+    pub(crate) fn runs(self, run: Handler) -> Self {
+        Self {
+            run: Some(run),
+            ..self
+        }
+    }
+    pub(crate) fn named(self, name: impl Into<String>) -> Self {
+        Self {
+            name: Some(name.into()),
+            ..self
+        }
+    }
+    pub(crate) fn output(self, output: Option<String>) -> Self {
+        Self { output, ..self }
+    }
+}
+
 pub(crate) fn parse_with_globals(argv: &[String]) -> Result<(Global, Parsed)> {
     parse_in(argv, env_value)
 }
@@ -440,6 +470,73 @@ pub enum Locator {
     },
 }
 
+pub(crate) fn find(locator: Locator) -> Result<Wire> {
+    let (kind, text, index, action, values, name, exact) = match locator {
+        Locator::Role {
+            role,
+            action,
+            values,
+            name,
+            exact,
+        } => ("role", role, None, action, values, name, exact),
+        Locator::Text(s) => ("text", s.value, None, s.action, s.values, None, s.exact),
+        Locator::Label(s) => ("label", s.value, None, s.action, s.values, None, s.exact),
+        Locator::Placeholder(s) => (
+            "placeholder",
+            s.value,
+            None,
+            s.action,
+            s.values,
+            None,
+            s.exact,
+        ),
+        Locator::Alt(s) => ("alt", s.value, None, s.action, s.values, None, s.exact),
+        Locator::Title(s) => ("title", s.value, None, s.action, s.values, None, s.exact),
+        Locator::Testid(s) => ("testid", s.value, None, s.action, s.values, None, s.exact),
+        Locator::First(i) => ("first", i.selector, None, i.action, i.values, None, false),
+        Locator::Last(i) => ("last", i.selector, None, i.action, i.values, None, false),
+        Locator::Nth { index, rest } => (
+            "nth",
+            rest.selector,
+            Some(index),
+            rest.action,
+            rest.values,
+            None,
+            false,
+        ),
+    };
+    require(!text.trim().is_empty(), "Find value cannot be empty")?;
+    require(
+        index.is_none_or(|i| i <= 1_000_000),
+        "Expected an integer in 0..1000000",
+    )?;
+    let action = action.unwrap_or(FindAction::Click);
+    find_values(action, &values)?;
+    Ok(Wire::new(
+        name::FIND,
+        Args {
+            locator: some(kind),
+            text: some(text),
+            index: index.map(SafeInteger).into(),
+            action: some(name_of(action)),
+            values: some(values),
+            name: name.into(),
+            exact: some(exact),
+            ..Args::default()
+        },
+    ))
+}
+
+fn find_values(action: FindAction, values: &[String]) -> Result<()> {
+    require(
+        match action {
+            FindAction::Fill | FindAction::Type => values.len() == 1,
+            FindAction::Select => !values.is_empty(),
+            _ => values.is_empty(),
+        },
+        "Invalid find action operands",
+    )
+}
 #[derive(Subcommand, Debug)]
 pub enum Cmd {
     /// Click an element
