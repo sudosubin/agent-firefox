@@ -634,6 +634,19 @@ pub enum Cmd {
         #[arg(short, long, value_name = "TARGET")]
         selector: Option<String>,
     },
+    /// Mouse input at viewport coordinates (DOM-synthetic events)
+    Mouse {
+        #[command(subcommand)]
+        op: MouseOp,
+    },
+    /// Touch tap on an element
+    Tap { selector: String },
+    /// Swipe gesture (touch-style scroll) on the page
+    Swipe {
+        direction: Direction,
+        #[arg(value_parser = clap::value_parser!(u64).range(1..=10000))]
+        pixels: Option<u64>,
+    },
 }
 
 #[derive(Subcommand, Debug)]
@@ -650,6 +663,43 @@ pub enum Direction {
     Down,
     Left,
     Right,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum MouseOp {
+    /// Move the pointer to viewport coordinates
+    Move {
+        #[arg(value_parser = finite)]
+        x: f64,
+        #[arg(value_parser = finite)]
+        y: f64,
+    },
+    /// Press a mouse button
+    Down {
+        #[arg(default_value = "left", value_parser = ["left", "middle", "right"])]
+        button: String,
+    },
+    /// Release a mouse button
+    Up {
+        #[arg(default_value = "left", value_parser = ["left", "middle", "right"])]
+        button: String,
+    },
+    /// Scroll by wheel deltas
+    Wheel {
+        #[arg(allow_hyphen_values = true, value_parser = finite)]
+        dy: f64,
+        #[arg(allow_hyphen_values = true, value_parser = finite)]
+        dx: Option<f64>,
+    },
+}
+
+/// Rejects NaN/inf/1e999: the page makes them NaN, which breaks elementFromPoint and the virtual mouse.
+fn finite(value: &str) -> std::result::Result<f64, String> {
+    value
+        .parse::<f64>()
+        .ok()
+        .filter(|n| n.is_finite())
+        .ok_or_else(|| format!("expected a finite number, got {value:?}"))
 }
 
 fn targeted(command: &'static str, t: Target) -> Result<Wire> {

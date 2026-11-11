@@ -17,6 +17,27 @@ function center(element: HTMLElement): Point {
     y: Math.max(0, Math.min(innerHeight - 1, rect.top + rect.height / 2)),
   };
 }
+/** Dispatches a pointer or mouse event at a point; pointer events default to the primary mouse. */
+export function pointer(
+  target: Element,
+  type: string,
+  point: Point,
+  extra: PointerEventInit = {},
+): boolean {
+  const init = {
+    bubbles: !["pointerenter", "pointerleave", "mouseenter", "mouseleave"].includes(type),
+    cancelable: true,
+    composed: true,
+    clientX: point.x,
+    clientY: point.y,
+    view: window,
+    ...extra,
+  };
+  const event = type.startsWith("pointer")
+    ? new PointerEvent(type, {pointerId: 1, pointerType: "mouse", isPrimary: true, ...init})
+    : new MouseEvent(type, init);
+  return target.dispatchEvent(event);
+}
 export function select(element: HTMLElement, values: string[]): object {
   if (!(element instanceof HTMLSelectElement))
     throw new AgentError("unsupported_target", "Expected a native select");

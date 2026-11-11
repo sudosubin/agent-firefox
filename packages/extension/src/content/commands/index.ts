@@ -179,6 +179,95 @@ const key = (phase: "press" | "keydown" | "keyup") =>
   onFocused((ctx, args, element) => press(element, args.key!, ctx.control, phase));
 
 const BUTTONS: Record<string, number> = {left: 0, middle: 1, right: 2};
+/** This document's virtual mouse (one content script per document). */
+const mouse = {
+  position: {x: 0, y: 0},
+  over: null as Element | null,
+  pressed: null as Element | null,
+};
+function mouseInput(ctx: ContentContext, args: Args): object {
+  const generation = ctx.control.capture();
+  const values = args.values || [];
+  const at = () => document.elementFromPoint(mouse.position.x, mouse.position.y) || document.body;
+  if (args.action === "move") {
+    mouse.position = {x: Number(values[0]), y: Number(values[1])};
+    const target = at();
+    if (target !== mouse.over) {
+      if (mouse.over) {
+        pointer(mouse.over, "pointerout", mouse.position);
+        pointer(mouse.over, "mouseout", mouse.position);
+      }
+      pointer(target, "pointerover", mouse.position);
+      pointer(target, "mouseover", mouse.position);
+      mouse.over = target;
+    }
+    pointer(target, "pointermove", mouse.position);
+    pointer(target, "mousemove", mouse.position);
+    return {applied: true, ...SYNTHETIC, at: mouse.position, target: target.localName};
+  }
+  const button = BUTTONS[values[0] || "left"] ?? 0;
+  const target = at();
+  ctx.control.assert(generation);
+  if (args.action === "down") {
+    pointer(target, "pointerdown", mouse.position, {
+      button,
+      buttons: 1 << button,
+    });
+    pointer(target, "mousedown", mouse.position, {
+      button,
+      buttons: 1 << button,
+    });
+    mouse.pressed = target;
+    return {applied: true, ...SYNTHETIC, at: mouse.position};
+  }
+  if (args.action === "up") {
+    pointer(target, "pointerup", mouse.position, {button});
+    pointer(target, "mouseup", mouse.position, {button});
+    if (mouse.pressed === target && button === 0) ctx.control.click(target as HTMLElement);
+    else if (mouse.pressed === target && button === 2)
+      pointer(target, "contextmenu", mouse.position, {button});
+    mouse.pressed = null;
+    return {applied: true, ...SYNTHETIC, at: mouse.position};
+  }
+  const [dy, dx] = [Number(values[0]), Number(values[1] || 0)];
+  const proceed = target.dispatchEvent(
+    new WheelEvent("wheel", {
+      bubbles: true,
+      cancelable: true,
+      clientX: mouse.position.x,
+      clientY: mouse.position.y,
+      deltaX: dx,
+      deltaY: dy,
+      deltaMode: 0,
+    }),
+  );
+  if (proceed) {
+    let node: Element | null = target;
+    while (node && node !== document.documentElement) {
+      const style = getComputedStyle(node);
+      if (/(auto|scroll)/.test(style.overflowY + style.overflowX)) break;
+      node = node.parentElement;
+    }
+    (node && node !== document.documentElement ? node : window).scrollBy({
+      top: dy,
+      left: dx,
+      behavior: "instant",
+    });
+  }
+  return {applied: true, ...SYNTHETIC, scrolled: proceed};
+}
+
+/** tap TARGET: touch pointer events, then a click. */
+async function tap(ctx: ContentContext, element: HTMLElement): Promise<object> {
+  const generation = ctx.control.capture();
+  const point = await actionable(element);
+  ctx.control.assert(generation);
+  for (const type of ["pointerdown", "pointerup"])
+    pointer(element, type, point, {pointerType: "touch", pointerId: 2});
+  ctx.control.click(element);
+  return {applied: true, ...SYNTHETIC, pointerType: "touch"};
+}
+
 function swipe(ctx: ContentContext, args: Args): object {
   ctx.control.capture();
   const distance = args.pixels ?? 600;
@@ -247,6 +336,9 @@ export const handlers: ContentHandlers = {
   keyboard: onFocused((ctx, args, element) =>
     typeText(element, args.text!, ctx.control, args.action === "type"),
   ),
+  mouse: mouseInput,
+  tap: onElement((ctx, _args, element) => tap(ctx, element)),
+  swipe,
 };
 function measure(args: Args, refs: DocumentRefs): Measurement {
   let box, localRef;
