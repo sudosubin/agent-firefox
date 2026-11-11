@@ -31,4 +31,62 @@ export class ContentCommands {
     const observed = await snapshot(session.nonce, tabId, rpc, this.bridge, this.refs);
     return this.snapshots.render(session.nonce, tabId, rpc.args, observed, generation);
   }
+  /** The default tab path: page-hook buffers, or a DOM command in the content script. */
+  async execute(
+    session: Session,
+    rpc: Rpc,
+    tab: browser.tabs.Tab,
+  ): Promise<Record<string, unknown>> {
+    const {command, args} = rpc;
+    const tabId = tab.id!;
+    if (PAGE_HOOK_COMMANDS.includes(command)) return this.pageHook(session, rpc, tabId);
+    if (!DOM_COMMANDS.includes(command))
+      throw new AgentError("unsupported_capability", "Unsupported command");
+    const readonly = isReadOnly(command, args);
+    if (!readonly) this.canAct(session);
+    const directed = this.refs.target(session.nonce, tabId, {
+      ...args,
+      ...(command === "wait" && args.target ? {selector: args.target} : {}),
+      timeout: rpc.timeout,
+    });
+    // frame TARGET: CSS selectors (not refs, which know their frame) go to that frame.
+    if (
+      session.frameTarget?.tab === tabId &&
+      !args.selector?.startsWith("@") &&
+      !["read", "network.replay", "clipboard"].includes(command)
+    )
+      directed.frame = session.frameTarget.frame;
+    if (command === "drag") directed.args = this.dropTarget(session, tabId, directed, args);
+    if (!readonly) await this.bridge.grant(tabId, directed.frame, rpc, () => this.canAct(session));
+    return this.bridge.send(tabId, directed.frame, command, directed.args, rpc);
+  }
+  /** A drop target ref must live in the same document as the drag source. */
+  private dropTarget(
+    session: Session,
+    tabId: number,
+    source: {frame: number; args: Args},
+    args: Args,
+  ): Args {
+    if (!args.target?.startsWith("@")) {
+      if (source.frame !== 0)
+        throw new AgentError("invalid_arguments", "Use a ref for a drop target inside an iframe");
+      return source.args;
+    }
+    const target = this.refs.target(session.nonce, tabId, {selector: args.target});
+    if (
+      target.frame !== source.frame ||
+      (source.args.documentId && target.args.documentId !== source.args.documentId)
+    )
+      throw new AgentError(
+        "invalid_arguments",
+        "Drag source and drop target must be in the same document",
+        "none",
+      );
+    return {
+      ...source.args,
+      target: undefined,
+      targetLocalRef: target.args.localRef,
+      documentId: target.args.documentId,
+    };
+  }
 }

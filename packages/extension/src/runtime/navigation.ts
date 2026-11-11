@@ -21,6 +21,12 @@ export async function navigate(
   type Details = {tabId: number; frameId: number; url: string; error?: string};
   // The top document of this tab, not a blank page before the real URL loads.
   const ours = (details: Details) =>
+    details.tabId === tab && details.frameId === 0 && !(url && details.url === "about:blank");
+  let started = false;
+  const begin = (details: Details) => {
+    if (details.tabId === tab && details.frameId === 0 && (!url || details.url === url))
+      started = true;
+  };
   const finish = (details: Details) => {
     if (ours(details) && (started || details.url === url)) resolve();
   };

@@ -150,6 +150,40 @@ fn forward<R>(
     }
 }
 
+/// A native messaging frame: a little-endian u32 length, then JSON.
+pub fn native_frame(value: &Value) -> Vec<u8> {
+    let data = value.to_string().into_bytes();
+    let mut frame = u32::try_from(data.len()).unwrap().to_le_bytes().to_vec();
+    frame.extend(data);
+    frame
+}
+
+/// Reads one native messaging frame; None at end of stream.
+pub fn read_native_frame(reader: &mut impl Read) -> io::Result<Option<Value>> {
+    let mut header = [0; 4];
+    match reader.read_exact(&mut header) {
+        Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => return Ok(None),
+        result => result?,
+    }
+    let length = u32::from_le_bytes(header) as usize;
+    if length == 0 || length > MAX_FRAME {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "Invalid native frame",
+        ));
+    }
+    let mut data = vec![0; length];
+    reader.read_exact(&mut data)?;
+    Ok(Some(serde_json::from_slice(&data)?))
+}
+
+/// Each native messaging frame of STREAM (a native host's stdout), read on a thread.
+pub fn native_frames(stream: impl Read + Send + 'static) -> Receiver<Value> {
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || forward(BufReader::new(stream), read_native_frame, &sender));
+    receiver
+}
+
 impl Mcp {
     fn write(&mut self, mut message: Value) {
         message["jsonrpc"] = json!("2.0");

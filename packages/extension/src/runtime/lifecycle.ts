@@ -1,6 +1,35 @@
 import {navigate} from "@extension/runtime/navigation";
 import {ClosedTabs, stamp} from "@extension/runtime/tab-keys";
 
+export async function syncHooks(tabId: number, frameId?: number): Promise<void> {
+  const active = trackers(tabId).filter((session) => !session.held);
+  const geo = active.find((session) => session.geo)?.geo ?? null;
+  const media = Object.assign({}, ...active.map((session) => session.mediaFeatures || {}));
+  const message = {type: "af:hooks", armed: armed(tabId), geo, media};
+  const frames =
+    frameId === undefined
+      ? ((await browser.webNavigation.getAllFrames({tabId}).catch(() => [])) || []).map(
+          (frame) => frame.frameId,
+        )
+      : [frameId];
+  await Promise.all(
+    frames.map((frame) =>
+      browser.tabs.sendMessage(tabId, message, {frameId: frame}).catch(() => {}),
+    ),
+  );
+}
+/** Console/error/dialog capture is attached to task tabs only. */
+export async function attachHooks(tabId: number, frameId?: number): Promise<void> {
+  await browser.scripting
+    .executeScript({
+      target: frameId === undefined ? {tabId, allFrames: true} : {tabId, frameIds: [frameId]},
+      files: ["page.js"],
+      world: "MAIN",
+      injectImmediately: true,
+    })
+    .catch(() => {});
+  await syncHooks(tabId, frameId);
+}
 /** Runs an agent navigation; commits during it and 1s after (late redirects) are the agent's. */
 export async function agentNavigate(
   tabId: number,
@@ -14,5 +43,10 @@ export async function agentNavigate(
   } finally {
     agentNavigation.set(tabId, Date.now() + 1000);
   }
+}
+export function invalidateTab(id: number, frame?: number): void {
+  content.clear(id);
+  refs.clear(id, frame);
+  transfers.discard(id);
 }
 export const closedTabs = new ClosedTabs();

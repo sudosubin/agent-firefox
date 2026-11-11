@@ -69,6 +69,15 @@ function editable(element: HTMLElement): boolean {
     (textControl(element) && !element.readOnly && !element.disabled) || element.isContentEditable
   );
 }
+function focusable(): HTMLElement[] {
+  return descendants(document.body).filter(
+    (node) =>
+      visible(node) &&
+      enabled(node) &&
+      node.tabIndex >= 0 &&
+      !["body", "iframe"].includes(node.localName),
+  );
+}
 function scrollPage(chord: Chord): string | undefined {
   const page = innerHeight * 0.875;
   const step: Record<string, number> = {

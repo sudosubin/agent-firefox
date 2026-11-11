@@ -329,6 +329,10 @@ pub enum Cmd {
     Reload,
     /// Wait for an element, milliseconds, text, URL, load state or hand-back
     Wait(WaitOptions),
+    /// Run later CSS selectors inside an iframe, or back in the main document
+    ///
+    /// `frame main` returns to the main document; @eN refs keep their own frame.
+    Frame { target: String },
     /// New background agent window
     Window {
         #[arg(value_parser = ["new"])]

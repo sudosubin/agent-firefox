@@ -18,6 +18,8 @@ export interface Session {
   /** set device: preset name and the User-Agent sent from task tabs. */
   device?: string;
   userAgent?: string;
+  /** frame TARGET: later CSS selectors run in this frame of this tab. */
+  frameTarget?: {tab: number; frame: number};
 }
 
 function sameList(a: string[] = [], b: string[] = []): boolean {

@@ -3,6 +3,22 @@ import assert from "node:assert/strict";
 import {LIMITS} from "@extension/protocol/index";
 import {SnapshotHistory, type SnapshotObservation} from "@extension/runtime/snapshot";
 
+const observed = (
+  rows: [string, string][] = [["e1", "@e1 button One"]],
+  documentId = "doc",
+  complete = true,
+): SnapshotObservation => ({
+  rows,
+  documents: [[0, documentId]],
+  boxes: [],
+  data: {
+    snapshot: rows.map(([, line]) => line).join("\n"),
+    refs: Object.fromEntries(rows.map(([id]) => [id, {role: "button", name: id, frameId: 0}])),
+    source: "dom-aria",
+    coverage: {complete, truncated: !complete, frames: 1, gaps: []},
+  },
+});
+
 test("snapshot delta handles order changes without treating insertion shifts as moves", () => {
   const history = new SnapshotHistory();
   history.render(

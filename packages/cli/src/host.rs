@@ -13,6 +13,14 @@ use std::{
 };
 use transport::{Frame, Reply};
 
+/// Before the runtime exists: a refused handshake is one native frame, then exit.
+fn refuse(error: &Error) -> Result<()> {
+    let mut stdout = io::stdout().lock();
+    stdout.write_all(&native::frame(&error.response())?)?;
+    stdout.flush()?;
+    Ok(())
+}
+
 async fn wait(
     reader: &mut BufReader<UnixStream>,
     receiver: &mut oneshot::Receiver<Reply>,
@@ -36,6 +44,19 @@ async fn connection(stream: UnixStream, context: Rc<Context>) -> Result<()> {
     }
     result
 }
+/// Writes requests to stdout on a dedicated thread, so a slow Firefox reader never blocks the event loop.
+fn write_requests(outgoing: &mut mpsc::Receiver<Vec<u8>>) -> Result<()> {
+    let mut stdout = io::stdout().lock();
+    stdout.write_all(&native::frame(
+        &json!({"type":"ready","protocol":PROTOCOL}),
+    )?)?;
+    stdout.flush()?;
+    while let Some(frame) = outgoing.blocking_recv() {
+        stdout.write_all(&frame)?;
+        stdout.flush()?;
+    }
+    Ok(())
+}
 /// accept(2) failures of one connection or a momentary shortage, which the host must outlive.
 fn transient(error: &io::Error) -> bool {
     matches!(
@@ -50,6 +71,79 @@ fn transient(error: &io::Error) -> bool {
         [Errno::MFILE, Errno::NFILE, Errno::NOBUFS, Errno::NOMEM]
             .contains(&Errno::from_raw_os_error(code))
     })
+}
+async fn serve(listener: UnixListener, hello: dto::Hello, limits: Limits) -> Result<()> {
+    let (writer, mut outgoing) = mpsc::channel::<Vec<u8>>(limits.queue);
+    let context = Rc::new(Context {
+        router: RefCell::new(Router::new(hello, writer, Files, limits)?),
+        connections: Arc::new(Semaphore::new(limits.connections)),
+        responses: Arc::new(Semaphore::new(limits.responses)),
+        limits,
+    });
+    let (results_tx, mut results) = mpsc::channel::<Frame>(1);
+    let slots = context.responses.clone();
+    let handle = Handle::current();
+    std::thread::spawn(move || read_results(handle, slots, results_tx));
+    let (stopped_tx, mut stopped) = oneshot::channel::<()>();
+    std::thread::spawn(move || {
+        if let Err(e) = write_requests(&mut outgoing) {
+            eprintln!("agent-firefox native host: {e}");
+        }
+        let _ = stopped_tx.send(());
+    });
+    let mut terminate = signal(SignalKind::terminate())?;
+    let mut interrupt = signal(SignalKind::interrupt())?;
+    let mut tasks = JoinSet::new();
+    // Encoded once, so refusing a connection flood allocates nothing.
+    let busy = transport::encode(
+        &Error::new(
+            "host_busy",
+            "Connection budget is occupied; nothing was dispatched",
+        )
+        .response(),
+        MAX_REQUEST,
+    )?;
+    let result = loop {
+        tokio::select! {
+            biased;
+            _=terminate.recv()=>break Ok(()),
+            _=interrupt.recv()=>break Ok(()),
+            frame=results.recv()=>match frame {
+                // stdin closed: Firefox disconnected the extension.
+                None=>break Ok(()),
+                Some(frame)=>{
+                    // The RefMut ends with this statement, never held into a branch.
+                    let completed=context.router.borrow_mut().complete(frame);
+                    if let Err(e)=completed { break Err(e); }
+                },
+            },
+            // stdout failed: Firefox stopped reading.
+            _=&mut stopped=>break Ok(()),
+            _=tasks.join_next(),if !tasks.is_empty()=>{},
+            accepted=listener.accept()=>{
+                let stream=match accepted {
+                    Ok((stream,_))=>stream,
+                    Err(e) if transient(&e)=>{
+                        // Out of fds or an aborted handshake: keep serving, without spinning.
+                        eprintln!("agent-firefox native host: accept: {e}");
+                        sleep(Duration::from_millis(50)).await;
+                        continue;
+                    }
+                    Err(e)=>break Err(e.into()),
+                };
+                let Ok(permit)=context.connections.clone().try_acquire_owned() else {
+                    // No task/queue allocation after admission is exhausted.
+                    let _=stream.try_write(&busy);continue;
+                };
+                let context=context.clone();
+                tasks.spawn_local(async move{let _permit=permit;let _=connection(stream,context).await;});
+            }
+        }
+    };
+    context.responses.close();
+    tasks.abort_all();
+    while tasks.join_next().await.is_some() {}
+    result
 }
 #[cfg(test)]
 mod tests {

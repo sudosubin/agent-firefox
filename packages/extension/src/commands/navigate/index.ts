@@ -14,6 +14,36 @@ import {
   save,
 } from "@extension/runtime/state";
 import {sleep} from "@extension/runtime/time";
+/** frame TARGET|main: later CSS selectors in this tab run inside that iframe. */
+async function selectFrame(
+  session: Session,
+  tab: browser.tabs.Tab,
+  rpc: Rpc,
+): Promise<Record<string, unknown>> {
+  const target = rpc.args.selector || "main";
+  if (target === "main") {
+    session.frameTarget = undefined;
+    await save();
+    return {frame: "main"};
+  }
+  const directed = refs.target(session.nonce, tab.id!, {selector: target});
+  const {frameId} = await bridge.send<{frameId: number}>(
+    tab.id!,
+    directed.frame,
+    "frame.of",
+    directed.args,
+    rpc,
+  );
+  session.frameTarget = {tab: tab.id!, frame: frameId};
+  await save();
+  return {frame: frameId, next: "CSS selectors now run in this frame; frame main to leave"};
+}
+/** History moves: page refs and the frame target end with the document. */
+async function move({session, tabId, rpc}: TabContext, verb: string, url?: string) {
+  if (session.frameTarget?.tab === tabId) session.frameTarget = undefined;
+  content.clear(tabId);
+  return agentNavigate(tabId, verb, url, rpc);
+}
 export const handlers: Handlers = {
   open: {
     checkUrl: "argument",
@@ -30,6 +60,7 @@ export const handlers: Handlers = {
   back: {checkUrl: "none", tab: (ctx) => move(ctx, "back")},
   forward: {checkUrl: "none", tab: (ctx) => move(ctx, "forward")},
   reload: {checkUrl: "none", tab: (ctx) => move(ctx, "reload")},
+  frame: {tab: ({session, tab, rpc}) => selectFrame(session, tab, rpc)},
   wait: {
     session: ({session, args, rpc}) => (args.handback ? waitHandback(session, rpc) : undefined),
     // A duration or URL pattern; element and load conditions go to the page.

@@ -1,5 +1,12 @@
 import {AgentError, LIMITS, type Args} from "@extension/protocol/index";
 
+interface Reference {
+  nonce: string;
+  tab: number;
+  frame: number;
+  documentId: string;
+  localRef: string;
+}
 const identity = (ref: Reference) =>
   `${ref.nonce}:${ref.tab}:${ref.frame}:${ref.documentId}:${ref.localRef}`;
 
@@ -20,6 +27,10 @@ export class References {
     this.ids.set(key, id);
     while (this.refs.size > this.limit) this.remove(this.refs.keys().next().value!);
     return id;
+  }
+  clear(tab: number, frame?: number): void {
+    for (const [id, ref] of this.refs)
+      if (ref.tab === tab && (frame === undefined || ref.frame === frame)) this.remove(id);
   }
   clearSession(nonce: string): void {
     for (const [id, ref] of this.refs) if (ref.nonce === nonce) this.remove(id);
