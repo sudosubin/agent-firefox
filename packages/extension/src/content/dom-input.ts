@@ -253,3 +253,67 @@ function draggable(element: HTMLElement): boolean {
     if (node.draggable && node.getAttribute("draggable") !== "false") return true;
   return false;
 }
+export async function drag(
+  source: HTMLElement,
+  target: HTMLElement,
+  control: DomControl,
+): Promise<object> {
+  const generation = control.capture();
+  const from = await actionable(source);
+  const to = await actionable(target, {needsEnabled: false});
+  control.assert(generation);
+  if (!draggable(source)) {
+    // Pointer-driven libraries listen for down/move/up on the document.
+    pointer(source, "pointerdown", from, {buttons: 1});
+    pointer(source, "mousedown", from, {buttons: 1});
+    for (let step = 1; step <= 4; step++) {
+      const point = {
+        x: from.x + ((to.x - from.x) * step) / 4,
+        y: from.y + ((to.y - from.y) * step) / 4,
+      };
+      const over = document.elementFromPoint(point.x, point.y) || target;
+      pointer(over, "pointermove", point, {buttons: 1});
+      pointer(over, "mousemove", point, {buttons: 1});
+    }
+    control.assert(generation);
+    pointer(target, "pointerup", to);
+    pointer(target, "mouseup", to);
+    return {applied: true, ...SYNTHETIC, method: "pointer"};
+  }
+  const data = new DataTransfer();
+  const fire = (element: HTMLElement, type: string, point: Point) =>
+    element.dispatchEvent(
+      new DragEvent(type, {
+        bubbles: true,
+        cancelable: !["dragleave", "dragend"].includes(type),
+        composed: true,
+        clientX: point.x,
+        clientY: point.y,
+        dataTransfer: data,
+      }),
+    );
+  pointer(source, "pointerdown", from, {buttons: 1});
+  pointer(source, "mousedown", from, {buttons: 1});
+  if (!fire(source, "dragstart", from))
+    return {
+      applied: true,
+      ...SYNTHETIC,
+      method: "html5",
+      dropped: false,
+      reason: "dragstart-cancelled",
+    };
+  fire(source, "drag", from);
+  control.assert(generation);
+  fire(target, "dragenter", to);
+  const refused = fire(target, "dragover", to);
+  let dropped = false;
+  if (refused) fire(target, "dragleave", to);
+  else {
+    fire(target, "drop", to);
+    dropped = true;
+  }
+  fire(source, "dragend", to);
+  pointer(target, "pointerup", to);
+  pointer(target, "mouseup", to);
+  return {applied: true, ...SYNTHETIC, method: "html5", dropped};
+}

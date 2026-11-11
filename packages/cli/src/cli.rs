@@ -290,6 +290,29 @@ mod tests {
         );
         assert!(words("click \"open").is_err());
     }
+    #[test]
+    fn agent_browser_surface() {
+        let drag = p(&["drag", "@e1", "@e2"]).unwrap();
+        assert_eq!(drag.args.target.get().unwrap(), "@e2");
+        let set = p(&["cookies", "set", "a", "b"]).unwrap();
+        assert_eq!(set.args.cookie.get().unwrap().value, "b");
+        let d = p(&["--allowed-domains", "A.test,*.b.test", "open", "a.test"]).unwrap();
+        assert_eq!(
+            d.flags.allowed_domains.unwrap(),
+            vec!["a.test".to_string(), "*.b.test".to_string()]
+        );
+        assert_eq!(p(&["key", "Escape"]).unwrap().command, "press");
+        assert_eq!(p(&["keyboard", "type", "hi"]).unwrap().command, "keyboard");
+        assert_eq!(p(&["dialog"]).unwrap().args.action.get().unwrap(), "status");
+        assert_eq!(
+            p(&["--tab", "t3", "get", "title"])
+                .unwrap()
+                .flags
+                .tab
+                .unwrap(),
+            "t3"
+        );
+    }
 }
 #[derive(Subcommand, Debug)]
 pub enum Cmd {
@@ -541,6 +564,8 @@ fn find_values(action: FindAction, values: &[String]) -> Result<()> {
 pub enum Cmd {
     /// Click an element
     Click(Target),
+    /// Double-click an element
+    Dblclick(Target),
     /// Dispatch pointer hover events (CSS :hover is not applied)
     Hover(Target),
     /// Focus an element
@@ -573,6 +598,15 @@ pub enum Cmd {
         selector: String,
         #[arg(required = true, num_args = 1..=99)]
         values: Vec<String>,
+    },
+    /// Drag one element onto another
+    ///
+    /// HTML drag-and-drop if the source is draggable, else pointer events; same document only.
+    Drag {
+        /// Source element
+        source: String,
+        /// Drop target element
+        target: String,
     },
     /// Press a key or combination
     ///

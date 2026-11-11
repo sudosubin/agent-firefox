@@ -204,6 +204,12 @@ export const handlers: ContentHandlers = {
     ctx.control.click(element);
     return clicked;
   }),
+  dblclick: actionableThen(({ctx, element, point}) => {
+    ctx.control.click(element);
+    ctx.control.click(element);
+    pointer(element, "dblclick", point, {detail: 2});
+    return clicked;
+  }),
   hover: actionableThen(
     ({element, point}) => {
       for (const type of HOVER) pointer(element, type, point);
@@ -224,6 +230,17 @@ export const handlers: ContentHandlers = {
   check: setChecked(true),
   uncheck: setChecked(false),
   select: actionableThen(({element, args}) => select(element, args.values!)),
+  drag: onElement((ctx, args, element) =>
+    drag(
+      element,
+      ctx.refs.resolve({
+        localRef: args.targetLocalRef,
+        documentId: args.targetLocalRef ? args.documentId : undefined,
+        selector: args.targetLocalRef ? undefined : args.target,
+      }),
+      ctx.control,
+    ),
+  ),
   press: key("press"),
   keydown: key("keydown"),
   keyup: key("keyup"),
