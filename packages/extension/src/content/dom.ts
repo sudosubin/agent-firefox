@@ -45,6 +45,22 @@ function associatedControl(element: HTMLElement): HTMLElement | null {
     | undefined;
   return (label?.control as HTMLElement | null) || null;
 }
+export function enabled(element: HTMLElement): boolean {
+  return [element, associatedControl(element)].every(
+    (target) =>
+      !target ||
+      (!target.matches(":disabled") &&
+        !ancestors(target).some(
+          (node) => node.hasAttribute("inert") || node.getAttribute("aria-disabled") === "true",
+        )),
+  );
+}
+export function semanticVisible(element: HTMLElement): boolean {
+  return (
+    visible(element) &&
+    !ancestors(element).some((node) => node.getAttribute("aria-hidden") === "true")
+  );
+}
 export function checkedTarget(element: HTMLElement): HTMLElement | null {
   if (element instanceof HTMLInputElement && ["checkbox", "radio"].includes(element.type))
     return element;
@@ -163,6 +179,36 @@ function explicitName(element: HTMLElement, seen: Set<Element>): string {
       .map((node) => contentName(node, true))
       .join(" "),
   ).slice(0, MAX_NAME);
+}
+function contentName(element: HTMLElement, hidden = false): string {
+  let visited = 0;
+  function text(node: Node): string {
+    if (++visited > 1000) return "";
+    if (node.nodeType === Node.TEXT_NODE) return node.textContent || "";
+    if (node.nodeType !== Node.ELEMENT_NODE) return "";
+    const child = node as HTMLElement;
+    if (UNRENDERED.has(child.localName)) return "";
+    if (
+      !hidden &&
+      (child.hidden ||
+        child.getAttribute("aria-hidden") === "true" ||
+        ["none"].includes(getComputedStyle(child).display) ||
+        ["hidden", "collapse"].includes(getComputedStyle(child).visibility))
+    )
+      return "";
+    if (child !== element) {
+      const label =
+        child.getAttribute("aria-label") ||
+        (child.localName === "img" ? child.getAttribute("alt") : null);
+      if (label !== null) return label;
+      if (["input", "textarea", "select"].includes(child.localName)) return "";
+    }
+    const assigned =
+      child.localName === "slot" ? (child as HTMLSlotElement).assignedNodes({flatten: true}) : [];
+    const nodes = assigned.length ? assigned : (shadow(child) || child).childNodes;
+    return [...nodes].map(text).join("");
+  }
+  return normalize(text(element)).slice(0, MAX_NAME);
 }
 export class DocumentRefs {
   readonly documentId = crypto.randomUUID();
