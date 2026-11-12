@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import path from "node:path";
 import {AgentError, HOST_NAME} from "@extension/protocol/index";
+import {root} from "@extension-tests/cli";
+
 export const errorCode = (code: string) => (cause: unknown) =>
   cause instanceof AgentError && cause.code === code;
 export const throwsCode = (run: () => unknown, code: string) => assert.throws(run, errorCode(code));
