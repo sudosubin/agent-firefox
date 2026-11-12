@@ -17,6 +17,27 @@ function center(element: HTMLElement): Point {
     y: Math.max(0, Math.min(innerHeight - 1, rect.top + rect.height / 2)),
   };
 }
+export async function actionable(
+  element: HTMLElement,
+  {editing = false, needsEnabled = true} = {},
+): Promise<Point> {
+  if (!visible(element)) throw new AgentError("target_hidden", "Target is not visible");
+  if (needsEnabled && !enabled(element))
+    throw new AgentError("target_disabled", "Target is disabled or inert");
+  if (editing && (element as HTMLInputElement).readOnly)
+    throw new AgentError("target_readonly", "Target is read-only");
+  element.scrollIntoView({block: "center", inline: "center", behavior: "instant"});
+  await delay();
+  if (!element.isConnected || !visible(element))
+    throw new AgentError("stale_ref", "Target disappeared during preparation");
+  const point = center(element);
+  const root = element.getRootNode() as Document | ShadowRoot;
+  const hit =
+    root.elementFromPoint?.(point.x, point.y) || document.elementFromPoint(point.x, point.y);
+  if (!hit || (hit !== element && !element.contains(hit) && hit !== (root as ShadowRoot).host))
+    throw new AgentError("target_covered", "Another element covers the target's action point");
+  return point;
+}
 /** Dispatches a pointer or mouse event at a point; pointer events default to the primary mouse. */
 export function pointer(
   target: Element,

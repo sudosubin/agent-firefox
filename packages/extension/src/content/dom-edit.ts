@@ -59,6 +59,12 @@ export async function edit(
   const native = editorEdit(element, text, start, end, before.length, range, inputType);
   if (!native) synthetic(element, text, start, expected, range, inputType);
   element.dispatchEvent(new Event("change", {bubbles: true}));
+  if (!element.isConnected || plain(value()) !== plain(expected))
+    throw new AgentError(
+      "edit_not_applied",
+      "DOM value did not retain the requested edit; app may require native input",
+      "unknown",
+    );
   return {
     applied: true,
     input: native ? "editor" : "dom-synthetic",

@@ -199,6 +199,27 @@ const fill = (typed: boolean) =>
     },
     {editing: true},
   );
+const setChecked = (checked: boolean) =>
+  actionableThen(({ctx, element}) => {
+    const target = checkedTarget(element);
+    if (!target)
+      throw new AgentError(
+        "unsupported_target",
+        "Expected a native or ARIA checked control or its label",
+      );
+    if (!enabled(target))
+      throw new AgentError("target_disabled", "Checked control is disabled or inert");
+    if (
+      !checked &&
+      ((target instanceof HTMLInputElement && target.type === "radio") ||
+        ["radio", "menuitemradio"].includes(role(target) || ""))
+    )
+      throw new AgentError("unsupported_target", "A radio cannot be unchecked by clicking");
+    if (checkedState(target) !== checked) ctx.control.click(element);
+    if (!target.isConnected || checkedState(target) !== checked)
+      throw new AgentError("edit_not_applied", "Page did not retain the checked state", "unknown");
+    return {applied: true, checked, ...SYNTHETIC};
+  });
 const key = (phase: "press" | "keydown" | "keyup") =>
   onFocused((ctx, args, element) => press(element, args.key!, ctx.control, phase));
 

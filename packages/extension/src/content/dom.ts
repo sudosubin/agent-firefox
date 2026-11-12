@@ -39,6 +39,14 @@ export function children(element: HTMLElement): HTMLElement[] {
       : [];
   return [...(assigned.length ? assigned : (shadow(element) || element).children)] as HTMLElement[];
 }
+/** Rendered with a box, not transparent, and not visibility: hidden itself. */
+export function visible(element: HTMLElement | null): boolean {
+  return Boolean(
+    element?.isConnected &&
+    element.getClientRects().length &&
+    element.checkVisibility({opacityProperty: true, visibilityProperty: true}),
+  );
+}
 function associatedControl(element: HTMLElement): HTMLElement | null {
   const label = ancestors(element).find((node) => node.localName === "label") as
     | HTMLLabelElement
@@ -225,6 +233,9 @@ export class DocumentRefs {
     this.nodes.set(id, element);
     while (this.nodes.size > LIMITS.refs) this.nodes.delete(this.nodes.keys().next().value!);
     return id;
+  }
+  prune(): void {
+    for (const [id, node] of this.nodes) if (!node.isConnected) this.nodes.delete(id);
   }
   resolve(args: Args, options?: {missing?: false; active?: boolean}): HTMLElement;
   resolve(args: Args, options: {missing: true; active?: boolean}): HTMLElement | null;
