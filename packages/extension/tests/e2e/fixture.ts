@@ -1,0 +1,39 @@
+import http from "node:http";
+import type {AddressInfo} from "node:net";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+import {build} from "vite-plus/pack";
+<button id="dbl" ondblclick="out('dbl')">Double</button>
+<style>#hover:hover{color:rgb(0,128,0)}</style><div id="hover" onmouseenter="out('hover')" style="padding:8px">Hover me</div>
+<ul><li id="drag-a" draggable="true">Drag A</li><li id="drop" style="padding:12px;border:1px dashed">Drop here</li></ul>
+<label>Keys <input id="keys"></label><label>Choice <select id="choice"><option>one</option><option>two</option></select></label>
+<button id="prompt" onclick="out(prompt('Name?','fallback'))">Prompt</button>
+<button id="geo" onclick="navigator.geolocation.getCurrentPosition(p=>out(p.coords.latitude+','+p.coords.longitude),e=>out('geo-error'))">Where</button>
+<p id="out">idle</p>
+<script>function out(v){document.querySelector('#out').textContent=String(v)}
+const drop=document.querySelector('#drop');drop.addEventListener('dragover',e=>e.preventDefault());
+document.querySelector('#keys').addEventListener('keydown',e=>document.body.dataset.lastKey=e.key);</script>`;
+
+/** A news-style page: `read` should return the story, not the navigation or footer. */
+const articlePage = `<header><nav><a href="/">Home</a> <a href="/news">News</a> <a href="/sports">Sports</a> Site navigation</nav></header>
+<article><h1>Harbor ferry returns</h1><p class="byline">By Dana Reyes</p>
+${Array.from({length: 6}, (_, i) => `<p>The harbor ferry resumed its morning crossings today after a winter of repairs, paragraph ${i + 1}. Commuters lined up early on the east pier, and the operator said the refitted engines cut the crossing time by several minutes while running quieter than before.</p>`).join("\n")}
+</article><aside>Related: Weather this week</aside><footer>Copyright footer text</footer>`;
+
+const surfacePage = (origin: string) => `<main><h1>Surface main</h1><p>Readable article text.</p>
+<button id="mbtn" style="width:120px;height:40px" onclick="out('mouse-click')">Mouse target</button>
+<button id="tap" onpointerdown="document.body.dataset.pointer=event.pointerType" onclick="out('tap:'+document.body.dataset.pointer)">Tap target</button>
+<input id="paste" aria-label="Paste here"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="10" height="10">
+<button id="change" onclick="this.textContent='Changed'">Change me</button>
+<iframe id="sframe" title="Surface frame" src="${origin.replace("127.0.0.1", "localhost")}/surface-frame" style="width:400px;height:80px"></iframe>
+<p id="out">idle</p></main><div style="height:3000px"></div>
+<script>function out(v){document.querySelector('#out').textContent=String(v)}
+addEventListener('scroll',()=>document.body.dataset.scrolled=String(scrollY));
+addEventListener('popstate',()=>out('popstate:'+location.pathname));</script>`;
+const loginPage = `<form id="login" onsubmit="event.preventDefault();document.querySelector('#welcome').textContent='Welcome '+this.user.value+(this.pass.value==='s3cret'?' ok':' bad')"><label>User <input name="user" type="email"></label><label>Password <input name="pass" type="password"></label><button>Sign in</button></form><p id="welcome"></p>`;
+
+const surfaceFramePage = `<button id="frame-button" onclick="document.querySelector('#frame-out').textContent='frame clicked'">Frame button</button><p id="frame-out"></p>`;
+const framePage = `<label>Frame value <input id="frame-value"></label><button onclick="document.querySelector('#frame-result').textContent='Frame clicked'">Frame action</button><p id="frame-result"></p><label>Frame files <input type="file" id="frame-file"></label>`;
+const nextPage = `<h1>Next page</h1><a href="/app">Return</a>`;

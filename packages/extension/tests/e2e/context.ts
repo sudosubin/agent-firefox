@@ -5,6 +5,8 @@ import path from "node:path";
 import {request as wireRequest} from "@extension-tests/e2e/wire";
 import type {Args} from "@extension/protocol/index";
 import type {Driver} from "@extension-tests/e2e/driver";
+import type {createFixture} from "@extension-tests/e2e/fixture";
+
 export type Run = (args: string[], success?: boolean) => Promise<any>;
 export type Fixture = ReturnType<typeof createFixture>;
 export interface Profile {
