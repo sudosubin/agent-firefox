@@ -35,6 +35,18 @@ export function leaseHolder(sessions: Iterable<Session>, id: number): Session | 
   for (const session of sessions) if (recordOf(session, id)?.leased) return session;
   return undefined;
 }
+/** One session at a time may mutate a tab; reads stay shared. */
+export function acquireLease(sessions: Iterable<Session>, session: Session, id: number): void {
+  const holder = leaseHolder(sessions, id);
+  if (holder && holder !== session)
+    throw new AgentError(
+      "tab_locked",
+      `Session "${holder.name}" is acting in this tab; wait for it to close or use another tab`,
+      "none",
+    );
+  const record = recordOf(session, id);
+  if (record) record.leased = true;
+}
 export function shouldCleanup(
   session: Session,
   tab: TaskTab,

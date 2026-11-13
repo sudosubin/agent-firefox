@@ -1,7 +1,10 @@
+//! Native host, one per profile: native frames with the extension on stdio, JSON lines with CLIs on `hosts/<key>.sock`.
+mod lease;
 mod router;
 mod transport;
 
 use crate::{commands::spec::name, native, protocol::*};
+use lease::Lease;
 use router::{Dispatch, Files, Router};
 use serde_json::{Value, json};
 use std::{
@@ -145,6 +148,39 @@ async fn serve(listener: UnixListener, hello: dto::Hello, limits: Limits) -> Res
     while tasks.join_next().await.is_some() {}
     result
 }
+pub fn run() -> Result<()> {
+    rustix::process::umask(rustix::fs::Mode::from_bits_truncate(0o077));
+    let first = native::read_frame(&mut io::stdin().lock())?
+        .ok_or_else(|| Error::new("invalid_protocol", "Extension sent no handshake"))?;
+    let hello = match router::handshake(first) {
+        Ok(hello) => hello,
+        Err(e) => return refuse(&e),
+    };
+    let lease = match Lease::acquire(&hello.profile.id) {
+        Ok(lease) => lease,
+        Err(e) => return refuse(&e),
+    };
+    let Some(mut lease) = lease else {
+        return refuse(&Error::new(
+            "duplicate_profile",
+            "Profile UUID already connected; do not clone a live profile",
+        ));
+    };
+    let runtime = Builder::new_current_thread()
+        .enable_io()
+        .enable_time()
+        .build()?;
+    let local = LocalSet::new();
+    local.block_on(&runtime, async {
+        let listener = UnixListener::bind(&lease.location)?;
+        lease.bound()?;
+        serve(listener, hello, Limits::default()).await
+    })?;
+    // The stdin reader may still be blocked on a read; it must not keep us alive.
+    drop(lease);
+    std::process::exit(0)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
