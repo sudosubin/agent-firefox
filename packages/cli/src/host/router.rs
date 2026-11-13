@@ -1,3 +1,8 @@
+//! Per-profile request correlation: per-session busy, a finite queue, results matched to operations.
+use super::{
+    limits::Limits,
+    transport::{Frame, Reply},
+};
 use crate::commands::spec::{self, name};
 use crate::native;
 use crate::protocol::{
@@ -44,6 +49,19 @@ impl Bindings for Files {
     fn owned(&self, profile: &str) -> Vec<String> {
         runtime::bound_to(profile).unwrap_or_default()
     }
+}
+pub(super) struct Router<B: Bindings = Files> {
+    pub info: Profile,
+    writer: mpsc::Sender<Vec<u8>>,
+    bindings: B,
+    /// Sessions bound here, mirrored from the binding files for the budget.
+    owned: HashSet<String>,
+    /// Sessions with a dispatched operation that has not produced a result.
+    busy: HashSet<String>,
+    pending: HashMap<String, Pending>,
+    nonce: String,
+    sequence: u64,
+    limits: Limits,
 }
 #[derive(Deserialize)]
 struct Status {
@@ -303,6 +321,20 @@ mod tests {
     fn frame(id: &str) -> Frame {
         Frame{bytes:format!("{{\"type\":\"result\",\"id\":\"{id}\",\"response\": {{ \"success\": true, \"data\": {{\"value\":\"한글\"}} }} }}").into_bytes(),slot:None}
     }
+    fn setup_with(
+        limits: Limits,
+        capacity: usize,
+        bindings: Memory,
+    ) -> (Router<Memory>, mpsc::Receiver<Vec<u8>>) {
+        let (tx, rx) = mpsc::channel(capacity);
+        (
+            Router::new(hello(A, &[]), tx, bindings, limits).unwrap(),
+            rx,
+        )
+    }
+    fn setup(limits: Limits) -> (Router<Memory>, mpsc::Receiver<Vec<u8>>) {
+        setup_with(limits, 8, Memory::default())
+    }
     fn rpc_id(rx: &mut mpsc::Receiver<Vec<u8>>) -> String {
         let bytes = rx.try_recv().unwrap();
         let size = u32::from_le_bytes(bytes[..4].try_into().unwrap()) as usize;
@@ -314,6 +346,24 @@ mod tests {
             "client-only metadata is not forwarded"
         );
         rpc["id"].as_str().unwrap().to_owned()
+    }
+    #[test]
+    fn hello_reconciles_bindings_without_stealing_a_peer_session() {
+        let mut files = Memory::default();
+        files.set("gone", A).unwrap();
+        files.set("peer", B).unwrap();
+        let (tx, _) = mpsc::channel(1);
+        let r = Router::new(
+            hello(A, &["restored", "peer"]),
+            tx,
+            files,
+            Limits::default(),
+        )
+        .unwrap();
+        assert_eq!(r.bindings.get("restored").as_deref(), Some(A));
+        assert_eq!(r.bindings.get("peer").as_deref(), Some(B));
+        assert!(r.bindings.get("gone").is_none());
+        assert_eq!(r.owned.len(), 1);
     }
     #[test]
     fn cancellation_preserves_session_busy_until_matching_real_reply() {
@@ -378,6 +428,58 @@ mod tests {
         assert!(a.try_recv().is_err());
     }
     #[test]
+    fn queue_budget_is_finite_and_binds_nothing_extra() {
+        let (mut r, _rx) = setup(Limits {
+            queue: 2,
+            ..Limits::default()
+        });
+        let _a = waiting(r.prepare(request("click", "a")).unwrap());
+        let _b = waiting(r.prepare(request("click", "b")).unwrap());
+        assert_eq!(
+            r.prepare(request("click", "c")).err().unwrap().code,
+            "profile_busy"
+        );
+        assert!(r.bindings.get("c").is_none());
+    }
+    #[test]
+    fn queue_full_or_closed_does_not_bind_or_dispatch() {
+        let (mut r, mut rx) = setup_with(Limits::default(), 1, Memory::default());
+        r.writer.try_send(vec![1]).unwrap();
+        assert_eq!(
+            r.prepare(request("click", "a")).err().unwrap().code,
+            "profile_busy"
+        );
+        assert!(r.pending.is_empty() && r.bindings.0.is_empty());
+        rx.try_recv().unwrap();
+        drop(rx);
+        assert_eq!(
+            r.prepare(request("click", "a")).err().unwrap().code,
+            "profile_not_connected"
+        );
+        assert!(r.pending.is_empty() && r.bindings.0.is_empty());
+    }
+    #[test]
+    fn binding_budget_rejects_new_sessions_only() {
+        let mut files = Memory::default();
+        files.set("already", A).unwrap();
+        let (mut r, _rx) = setup_with(
+            Limits {
+                bindings: 1,
+                ..Limits::default()
+            },
+            8,
+            files,
+        );
+        // Reconciled away: the extension did not restore "already".
+        assert!(r.owned.is_empty());
+        let _first = waiting(r.prepare(request("click", "first")).unwrap());
+        assert_eq!(
+            r.prepare(request("click", "new")).err().unwrap().code,
+            "session_limit"
+        );
+        assert_eq!(r.pending.len(), 1);
+    }
+    #[test]
     fn malformed_or_extra_handshake_fields_are_rejected() {
         let mut extra = json!({"type":"hello","protocol":PROTOCOL,"profile":{"id":A,"name":"F","version":"1","origin":"o"},"sessions":[]});
         extra["profile"]["secret"] = json!("x");
@@ -387,6 +489,14 @@ mod tests {
         for h in [extra, bad, json!({"type":"hello"})] {
             assert_eq!(handshake(h).unwrap_err().code, "protocol_mismatch");
         }
+    }
+    #[test]
+    fn ids_are_unique_and_scoped_to_host_start() {
+        let (a, _) = setup(Limits::default());
+        let (mut b, _) = setup(Limits::default());
+        assert_ne!(a.nonce, b.nonce);
+        let ids: HashSet<_> = (0..10000).map(|_| b.rpc_id().unwrap()).collect();
+        assert_eq!(ids.len(), 10000);
     }
     #[test]
     fn protocol_and_deadline_fail_before_any_forwarding() {
@@ -399,5 +509,15 @@ mod tests {
         assert_eq!(r.prepare(v).err().unwrap().code, "deadline_expired");
         assert!(r.pending.is_empty() && r.bindings.0.is_empty());
         assert!(rx.try_recv().is_err());
+    }
+    #[tokio::test(flavor = "current_thread")]
+    async fn successful_close_unbinds_only_after_a_received_result() {
+        let (mut r, mut rx) = setup(Limits::default());
+        let mut w = waiting(r.prepare(request("close", "a")).unwrap());
+        r.complete(frame(&rpc_id(&mut rx))).unwrap();
+        let reply = (&mut w.receiver).await.unwrap();
+        assert_eq!(r.bindings.get("a").as_deref(), Some(A));
+        r.finish_close(&w, &reply);
+        assert!(r.bindings.get("a").is_none());
     }
 }

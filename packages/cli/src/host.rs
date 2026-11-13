@@ -1,10 +1,12 @@
 //! Native host, one per profile: native frames with the extension on stdio, JSON lines with CLIs on `hosts/<key>.sock`.
 mod lease;
+mod limits;
 mod router;
 mod transport;
 
 use crate::{commands::spec::name, native, protocol::*};
 use lease::Lease;
+use limits::Limits;
 use router::{Dispatch, Files, Router};
 use serde_json::{Value, json};
 use std::{
@@ -25,6 +27,15 @@ use tokio::{
 };
 use transport::{Frame, Reply};
 
+struct Context {
+    router: RefCell<Router>,
+    connections: Arc<Semaphore>,
+    responses: Arc<Semaphore>,
+    limits: Limits,
+}
+pub fn limits() -> Value {
+    Limits::default().json()
+}
 /// Before the runtime exists: a refused handshake is one native frame, then exit.
 fn refuse(error: &Error) -> Result<()> {
     let mut stdout = io::stdout().lock();
@@ -33,6 +44,14 @@ fn refuse(error: &Error) -> Result<()> {
     Ok(())
 }
 
+async fn json_reply(stream: &mut UnixStream, value: &Value, limits: Limits) -> Result<()> {
+    transport::write(
+        stream,
+        &transport::encode(value, MAX_MESSAGE)?,
+        limits.write_ms,
+    )
+    .await
+}
 async fn wait(
     reader: &mut BufReader<UnixStream>,
     receiver: &mut oneshot::Receiver<Reply>,
@@ -234,6 +253,14 @@ mod tests {
             rx.try_recv(),
             Err(oneshot::error::TryRecvError::Empty)
         ));
+    }
+    #[test]
+    fn default_limits_are_explicit_and_finite() {
+        let v = limits();
+        assert_eq!(v["queue"], 8);
+        assert_eq!(v["connections"], 128);
+        assert_eq!(v["responseSlots"], 4);
+        assert_eq!(v["bindings"], 4096);
     }
 }
 pub(super) struct Frame {
