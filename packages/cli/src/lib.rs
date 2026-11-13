@@ -168,3 +168,11 @@ pub fn install(p: &Parsed) -> Result<Value> {
     )?;
     Ok(json!({"manifest":destination,"wrapper":wrapper,"addonId":ADDON_ID}))
 }
+/// Removes one file; false when it is already gone (another process won the race).
+fn remove(path: &std::path::Path) -> Result<bool> {
+    match fs::remove_file(path) {
+        Ok(()) => Ok(true),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(e) => Err(e.into()),
+    }
+}

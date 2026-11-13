@@ -46,6 +46,31 @@ fn hosts() -> Result<Vec<PathBuf>> {
     found.sort();
     Ok(found)
 }
+fn connect(p: &Path) -> Result<UnixStream> {
+    let missing = || {
+        Error::new(
+            "profile_not_connected",
+            "That profile's Firefox is not running or the extension is not connected",
+        )
+    };
+    let m = fs::symlink_metadata(p).map_err(|_| missing())?;
+    if !m.file_type().is_socket() || !private(&m) {
+        return Err(Error::new(
+            "unsafe_socket",
+            "Refusing non-private or unowned socket",
+        ));
+    }
+    UnixStream::connect(p).map_err(|e| {
+        if matches!(
+            e.kind(),
+            std::io::ErrorKind::NotFound | std::io::ErrorKind::ConnectionRefused
+        ) {
+            missing()
+        } else {
+            e.into()
+        }
+    })
+}
 /// One newline-terminated JSON line of at most `max` bytes, ready to write.
 fn encode(value: &impl Serialize, max: usize) -> Result<Vec<u8>> {
     let mut data = serde_json::to_vec(value)?;

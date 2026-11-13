@@ -19,3 +19,13 @@ impl Lease {
         Ok(())
     }
 }
+impl Drop for Lease {
+    fn drop(&mut self) {
+        if let Some(inode) = self.socket_inode
+            && fs::symlink_metadata(&self.location)
+                .is_ok_and(|m| m.file_type().is_socket() && m.ino() == inode)
+        {
+            let _ = fs::remove_file(&self.location);
+        }
+    }
+}

@@ -162,6 +162,15 @@ pub fn bind(session: &str, profile: &str) -> Result<()> {
     file.persist(dir.join(session)).map_err(|e| e.error)?;
     Ok(())
 }
+/// Removes the binding only if it still names `profile`.
+pub fn unbind(session: &str, profile: &str) -> Result<()> {
+    if let Some(path) = binding_path(session)?
+        && read_binding(&path)?.as_deref() == Some(profile)
+    {
+        fs::remove_file(path)?;
+    }
+    Ok(())
+}
 pub fn bound_to(profile: &str) -> Result<Vec<String>> {
     let dir = private_dir("sessions")?;
     Ok(fs::read_dir(&dir)?
