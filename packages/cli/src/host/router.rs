@@ -14,6 +14,11 @@ struct Pending {
     session: Option<String>,
     reply: oneshot::Sender<Reply>,
 }
+pub(super) struct Waiter {
+    pub receiver: oneshot::Receiver<Reply>,
+    pub timeout: u64,
+    pub close: Option<String>,
+}
 pub(super) enum Dispatch {
     Immediate(Value),
     Wait(Waiter),
@@ -93,6 +98,125 @@ impl<B: Bindings> Router<B> {
             )
         })?;
         Ok(format!("{}-{:x}", self.nonce, self.sequence))
+    }
+    pub fn prepare(&mut self, request: Request) -> Result<Dispatch> {
+        if request.protocol.0 != PROTOCOL {
+            return Err(Error::new(
+                "protocol_mismatch",
+                "CLI and extension protocols differ; update both",
+            ));
+        }
+        let command = request.command.as_str();
+        if command == name::PROFILES {
+            return Ok(Dispatch::Immediate(success(
+                json!({ "profiles": [&self.info] }),
+            )));
+        }
+        let session = request.session.as_str();
+        if !valid_session(session) {
+            return Err(Error::new(
+                "invalid_session",
+                "Session names: letters/numbers/_/- only, max 64",
+            ));
+        }
+        // Even on the CLI's chosen socket, refuse another profile's request or session.
+        if let Some(selector) = request.profile.get().filter(|s| !s.is_empty())
+            && selector != &self.info.id
+            && selector != &self.info.name
+        {
+            return Err(Error::new(
+                "profile_mismatch",
+                "Request names another profile",
+            ));
+        }
+        if self
+            .bindings
+            .get(session)
+            .is_some_and(|owner| owner != self.info.id)
+        {
+            return Err(Error::new(
+                "profile_mismatch",
+                "Session is bound to another profile",
+            ));
+        }
+        if command == name::DOCTOR {
+            return Ok(Dispatch::Immediate(success(json!({
+                "connected": true,
+                "profile": self.info.id,
+                "name": self.info.name,
+                "protocol": PROTOCOL,
+                "extensionVersion": self.info.version,
+                "hostPid": std::process::id(),
+            }))));
+        }
+        let timeout = request.timeout.0;
+        if !TIMEOUT_MS.contains(&timeout) || request.deadline.0 < now() {
+            return Err(Error::new(
+                "deadline_expired",
+                "Invalid timeout or expired command",
+            ));
+        }
+        let bind = !spec::unbound(command);
+        if bind && self.busy.contains(session) {
+            return Err(Error::new(
+                "session_busy",
+                "This session's previous command is still running. Do not repeat a timed-out action.",
+            ));
+        }
+        if self.pending.len() >= self.limits.queue {
+            return Err(Error::new(
+                "profile_busy",
+                "Too many commands are running in this profile; nothing was dispatched",
+            ));
+        }
+        let new_binding = bind && !self.owned.contains(session);
+        if new_binding && self.owned.len() >= self.limits.bindings {
+            return Err(Error::new(
+                "session_limit",
+                "Session binding budget is occupied",
+            ));
+        }
+        let is_close = command == name::CLOSE;
+        let rpc = Rpc::from_request(request, self.rpc_id()?);
+        let bytes = native::encode_value(&rpc)?;
+        let Rpc { id, session, .. } = rpc;
+        match self.writer.try_send(bytes) {
+            Ok(()) => {}
+            Err(mpsc::error::TrySendError::Full(_)) => {
+                return Err(Error::new(
+                    "profile_busy",
+                    "Outbound queue is occupied; nothing was dispatched",
+                ));
+            }
+            Err(mpsc::error::TrySendError::Closed(_)) => {
+                return Err(Error::new(
+                    "profile_not_connected",
+                    "Extension disconnected before dispatch",
+                ));
+            }
+        }
+        let close = is_close.then(|| session.clone());
+        if bind {
+            self.busy.insert(session.clone());
+            if new_binding {
+                // Already dispatched; a failed write only means the CLI needs --profile next time.
+                let _ = self.bindings.set(&session, &self.info.id);
+                self.owned.insert(session.clone());
+            }
+        }
+        let (reply, receiver) = oneshot::channel();
+        self.pending.insert(
+            id,
+            Pending {
+                session: bind.then_some(session),
+                reply,
+            },
+        );
+        Ok(Dispatch::Wait(Waiter {
+            receiver,
+            timeout,
+            close,
+        }))
     }
     pub fn finish_close(&mut self, waiter: &Waiter, reply: &Reply) {
         if reply.success
@@ -263,5 +387,17 @@ mod tests {
         for h in [extra, bad, json!({"type":"hello"})] {
             assert_eq!(handshake(h).unwrap_err().code, "protocol_mismatch");
         }
+    }
+    #[test]
+    fn protocol_and_deadline_fail_before_any_forwarding() {
+        let (mut r, mut rx) = setup(Limits::default());
+        let mut v = request("click", "a");
+        v.protocol = SafeInteger(0);
+        assert_eq!(r.prepare(v).err().unwrap().code, "protocol_mismatch");
+        let mut v = request("click", "a");
+        v.deadline = SafeInteger(0);
+        assert_eq!(r.prepare(v).err().unwrap().code, "deadline_expired");
+        assert!(r.pending.is_empty() && r.bindings.0.is_empty());
+        assert!(rx.try_recv().is_err());
     }
 }

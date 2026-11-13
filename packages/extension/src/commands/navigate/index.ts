@@ -14,6 +14,20 @@ import {
   save,
 } from "@extension/runtime/state";
 import {sleep} from "@extension/runtime/time";
+async function waitFor(ms: number, rpc: Rpc): Promise<Record<string, unknown>> {
+  if (ms > rpc.timeout)
+    throw new AgentError("invalid_arguments", "Wait duration exceeds --timeout");
+  await sleep(ms);
+  return {satisfied: true};
+}
+async function waitForUrl(tabId: number, glob: string, rpc: Rpc): Promise<Record<string, unknown>> {
+  const deadline = Date.now() + rpc.timeout;
+  do {
+    if (globMatches(glob, (await browser.tabs.get(tabId)).url || "")) return {satisfied: true};
+    await sleep(50);
+  } while (Date.now() < deadline);
+  throw new AgentError("wait_timeout", "URL condition was not satisfied");
+}
 /** frame TARGET|main: later CSS selectors in this tab run inside that iframe. */
 async function selectFrame(
   session: Session,

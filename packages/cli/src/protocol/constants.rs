@@ -6,6 +6,9 @@ pub const MAX_REQUEST: usize = 256 * 1024;
 pub const MAX_MESSAGE: usize = 16 * 1024 * 1024;
 pub const MAX_NATIVE: usize = 1024 * 1024;
 pub const CHUNK: usize = 64 * 1024;
+/// Accepted command timeouts in milliseconds (CLI, MCP and native host).
+pub const TIMEOUT_MS: std::ops::RangeInclusive<u64> = 100..=60000;
+
 // Exported to the extension, which enforces them; they do not bound total process RSS.
 pub const PAGE_LIMITS: &[(&str, usize)] = &[
     ("readBytes", 256 * 1024),

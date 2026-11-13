@@ -14,6 +14,15 @@ use std::{
     sync::Arc,
     time::Duration,
 };
+use tokio::{
+    io::{AsyncReadExt, BufReader},
+    net::{UnixListener, UnixStream},
+    runtime::{Builder, Handle},
+    signal::unix::{SignalKind, signal},
+    sync::{Semaphore, mpsc, oneshot},
+    task::{JoinSet, LocalSet},
+    time::{Instant, sleep, timeout_at},
+};
 use transport::{Frame, Reply};
 
 /// Before the runtime exists: a refused handshake is one native frame, then exit.
@@ -35,6 +44,33 @@ async fn wait(
         _=sleep(Duration::from_millis(milliseconds))=>Err(Error::unknown("command_timeout","Outcome unknown; the session stays busy until the real result")),
         // Cancel only the caller's wait, never its dispatched browser operation.
         _=reader.read(&mut extra)=>Ok(None),
+    }
+}
+async fn client(reader: &mut BufReader<UnixStream>, context: &Rc<Context>) -> Result<()> {
+    let deadline = Instant::now() + Duration::from_millis(context.limits.handshake_ms);
+    let line = timeout_at(
+        deadline,
+        transport::read_frame(reader, MAX_REQUEST, context.limits.frame_ms),
+    )
+    .await
+    .map_err(|_| Error::new("handshake_timeout", "Request did not finish"))??;
+    let request: dto::Request = serde_json::from_slice(&line)
+        .map_err(|e| Error::new("invalid_request", format!("Malformed request: {e}")))?;
+    if request.protocol.0 == PROTOCOL && request.command == name::HOST_STATS {
+        let value = success(context.stats());
+        return json_reply(reader.get_mut(), &value, context.limits).await;
+    }
+    let dispatch = context.router.borrow_mut().prepare(request)?;
+    match dispatch {
+        Dispatch::Immediate(value) => json_reply(reader.get_mut(), &value, context.limits).await,
+        Dispatch::Wait(mut waiter) => {
+            if let Some(reply) = wait(reader, &mut waiter.receiver, waiter.timeout + 5000).await? {
+                context.router.borrow_mut().finish_close(&waiter, &reply);
+                // Reply owns its response permit through the complete write.
+                transport::write(reader.get_mut(), reply.bytes(), context.limits.write_ms).await?;
+            }
+            Ok(())
+        }
     }
 }
 async fn connection(stream: UnixStream, context: Rc<Context>) -> Result<()> {
@@ -185,6 +221,20 @@ pub fn run() -> Result<()> {
 mod tests {
     use super::*;
     use tokio::io::{AsyncWriteExt, BufReader};
+    #[tokio::test(flavor = "current_thread", start_paused = true)]
+    async fn timeout_or_caller_disconnect_never_synthesizes_a_result() {
+        let (server, _client) = UnixStream::pair().unwrap();
+        let mut reader = BufReader::new(server);
+        let (_tx, mut rx) = oneshot::channel::<Reply>();
+        assert_eq!(
+            wait(&mut reader, &mut rx, 5).await.err().unwrap().code,
+            "command_timeout"
+        );
+        assert!(matches!(
+            rx.try_recv(),
+            Err(oneshot::error::TryRecvError::Empty)
+        ));
+    }
 }
 pub(super) struct Frame {
     pub bytes: Vec<u8>,

@@ -6,6 +6,7 @@ import {graphemes, keyboardInit, parseChord, type Chord} from "@extension/conten
 
 /** Marks results produced by synthetic DOM events, not trusted input. */
 export const SYNTHETIC = {input: "dom-synthetic"} as const;
+const delay = () => new Promise((resolve) => setTimeout(resolve, 0));
 export interface Point {
   x: number;
   y: number;

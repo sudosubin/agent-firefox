@@ -1,6 +1,24 @@
 //! Shared test helpers: run the built CLI and fake the native host (socket) or Firefox (stdio).
 #![allow(dead_code)] // each test crate uses a different subset
 use serde_json::{Value, json};
+use std::{
+    ffi::OsStr,
+    fs,
+    io::{self, BufRead, BufReader, Read, Write},
+    os::unix::{
+        fs::{DirBuilderExt, PermissionsExt},
+        net::{UnixListener, UnixStream},
+    },
+    path::{Path, PathBuf},
+    process::{Child, ChildStdin, Command, Stdio},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+        mpsc::{self, Receiver, RecvTimeoutError},
+    },
+    thread,
+    time::{Duration, Instant},
+};
 use tempfile::TempDir;
 
 pub const BINARY: &str = env!("CARGO_BIN_EXE_agent-firefox");
@@ -71,6 +89,76 @@ pub struct Output {
     pub stderr: String,
     /// stdout parsed as JSON, or null when it is not JSON.
     pub value: Value,
+}
+
+/// Runs COMMAND with no stdin; a nonzero exit is a result, a timeout, signal or spawn failure panics.
+pub fn run(command: &mut Command, timeout: Duration) -> Output {
+    let deadline = Instant::now() + timeout;
+    let mut child = command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap_or_else(|e| panic!("spawn {command:?}: {e}"));
+    // Pipes drain on threads and report over channels, so a descendant holding a pipe cannot hang the test.
+    let drain = |stream: Box<dyn Read + Send>| {
+        let (sender, receiver) = mpsc::channel();
+        thread::spawn(move || {
+            let mut bytes = Vec::new();
+            let _ = BufReader::new(stream).read_to_end(&mut bytes);
+            let _ = sender.send(String::from_utf8_lossy(&bytes).into_owned());
+        });
+        receiver
+    };
+    let stdout = drain(Box::new(child.stdout.take().unwrap()));
+    let stderr = drain(Box::new(child.stderr.take().unwrap()));
+    let status = wait(&mut child, timeout)
+        .unwrap_or_else(|| panic!("{command:?} timed out after {timeout:?}"));
+    let collect = |receiver: Receiver<String>, name: &str| {
+        // Output still open once the child exited is a leaked descendant; allow a short grace.
+        let left = deadline.saturating_duration_since(Instant::now()) + Duration::from_secs(1);
+        receiver
+            .recv_timeout(left)
+            .unwrap_or_else(|_| panic!("{command:?}: {name} stayed open after exit"))
+    };
+    let (stdout, stderr) = (collect(stdout, "stdout"), collect(stderr, "stderr"));
+    let status = status
+        .code()
+        .unwrap_or_else(|| panic!("{command:?} was killed: {status:?}\n{stderr}"));
+    let value = serde_json::from_str(&stdout).unwrap_or(Value::Null);
+    Output {
+        status,
+        stdout,
+        stderr,
+        value,
+    }
+}
+
+/// Calls CHECK until it yields a value or TIMEOUT passes, backing off from 1 ms to 16 ms.
+pub fn poll<T>(timeout: Duration, mut check: impl FnMut() -> Option<T>) -> Option<T> {
+    let deadline = Instant::now() + timeout;
+    let mut pause = Duration::from_millis(1);
+    loop {
+        if let Some(value) = check() {
+            return Some(value);
+        }
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return None;
+        }
+        thread::sleep(pause.min(left));
+        pause = (pause * 2).min(Duration::from_millis(16));
+    }
+}
+
+/// Waits up to TIMEOUT for CHILD; on timeout kills it and returns None.
+pub fn wait(child: &mut Child, timeout: Duration) -> Option<std::process::ExitStatus> {
+    let status = poll(timeout, || child.try_wait().unwrap());
+    if status.is_none() {
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+    status
 }
 
 /// A child process killed and reaped when dropped, so a failing assertion never leaks it.
@@ -184,10 +272,63 @@ pub fn native_frames(stream: impl Read + Send + 'static) -> Receiver<Value> {
     receiver
 }
 
+/// The next value from RECEIVER, panicking after TIMEOUT or when the peer has closed.
+pub fn next(receiver: &Receiver<Value>, timeout: Duration, what: &str) -> Value {
+    match receiver.recv_timeout(timeout) {
+        Ok(value) => value,
+        Err(RecvTimeoutError::Timeout) => panic!("Timed out waiting for {what}"),
+        Err(RecvTimeoutError::Disconnected) => panic!("Peer closed before {what}"),
+    }
+}
+
+/// A JSON-RPC client for `agent-firefox mcp` over stdio. Dropping it ends the server.
+pub struct Mcp {
+    child: Child,
+    stdin: Option<ChildStdin>,
+    replies: Receiver<Value>,
+    id: u64,
+    timeout: Duration,
+}
 impl Mcp {
+    /// `mcp ARGS` with its runtime in HOME.
+    pub fn spawn(args: &[&str], home: &Path) -> Self {
+        let mut child = cli(["mcp"].iter().chain(args))
+            .env("AGENT_FIREFOX_HOME", home)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::inherit())
+            .spawn()
+            .unwrap();
+        let replies = json_lines(child.stdout.take().unwrap());
+        Self {
+            stdin: child.stdin.take(),
+            child,
+            replies,
+            id: 0,
+            timeout: Duration::from_secs(10),
+        }
+    }
     fn write(&mut self, mut message: Value) {
         message["jsonrpc"] = json!("2.0");
         write_json_line(self.stdin.as_mut().unwrap(), &message).unwrap();
+    }
+    /// Sends a request and returns its whole response (result or error).
+    pub fn request(&mut self, method: &str, params: Option<Value>) -> Value {
+        self.id += 1;
+        let id = self.id;
+        let mut message = json!({"id": id, "method": method});
+        if let Some(params) = params {
+            message["params"] = params;
+        }
+        self.write(message);
+        let deadline = Instant::now() + self.timeout;
+        loop {
+            let left = deadline.saturating_duration_since(Instant::now());
+            let reply = next(&self.replies, left, &format!("mcp {method}"));
+            if reply["id"] == id {
+                return reply;
+            }
+        }
     }
     pub fn notify(&mut self, method: &str, params: Option<Value>) {
         let mut message = json!({"method": method});
@@ -253,6 +394,21 @@ impl HostSocket {
             .map(|packet| packet["command"].as_str().unwrap_or_default().to_owned())
             .collect()
     }
+}
+fn serve(stream: UnixStream, packets: &Mutex<Vec<Value>>, handler: &Handler) {
+    // A client that connects and stalls must not pin this thread past the test.
+    let budget = Some(Duration::from_secs(20));
+    let _ = stream.set_read_timeout(budget);
+    let _ = stream.set_write_timeout(budget);
+    let mut reader = BufReader::new(&stream);
+    let Ok(Some(packet)) = read_json_line(&mut reader) else {
+        return;
+    };
+    packets.lock().unwrap().push(packet.clone());
+    if let Some(reply) = handler(&packet) {
+        let _ = write_json_line(&mut &stream, &reply);
+    }
+    // Dropping the stream closes it, as the real host does after its one reply.
 }
 impl Drop for HostSocket {
     fn drop(&mut self) {

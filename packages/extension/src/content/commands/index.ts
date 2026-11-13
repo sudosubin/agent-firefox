@@ -7,6 +7,34 @@ import {handlers as observe} from "@extension/content/commands/observe";
 import {handlers as system} from "@extension/content/commands/system";
 import type {ContentHandlers} from "@extension/content/commands/types";
 
+/** wait TEXT|--load|selector state, polled in this document. */
+async function waitFor(ctx: ContentContext, args: Args): Promise<object> {
+  const satisfied = () => {
+    if (args.text !== undefined && args.text !== null)
+      return (document.body?.innerText || "").includes(args.text);
+    if (args.load)
+      return args.load === "load"
+        ? document.readyState === "complete"
+        : document.readyState !== "loading";
+    const matches = args.localRef
+      ? [ctx.refs.resolve(args, {missing: true})].filter(
+          (node): node is HTMLElement => node !== null,
+        )
+      : query(args.selector!);
+    return {
+      attached: matches.length > 0,
+      detached: matches.length === 0,
+      visible: matches.some(visible),
+      hidden: !matches.some(visible),
+    }[args.state || "visible"];
+  };
+  if (await poll(args.timeout ?? 10000, 50, () => satisfied() || undefined))
+    return {satisfied: true, documentId: ctx.refs.documentId};
+  throw new AgentError(
+    "wait_timeout",
+    "Requested page condition was not satisfied before the timeout",
+  );
+}
 export const handlers: ContentHandlers = {
   // Without a selector or ref the target resolves to body, but the page scrolls.
   scroll: onElement((_ctx, args, element) => {

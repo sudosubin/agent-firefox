@@ -10,6 +10,7 @@ import {build} from "vite-plus/pack";
 <ul><li id="drag-a" draggable="true">Drag A</li><li id="drop" style="padding:12px;border:1px dashed">Drop here</li></ul>
 <label>Keys <input id="keys"></label><label>Choice <select id="choice"><option>one</option><option>two</option></select></label>
 <button id="prompt" onclick="out(prompt('Name?','fallback'))">Prompt</button>
+<button id="log" onclick="console.log('clicked',{n:1});setTimeout(()=>{throw new Error('boom')})">Log</button>
 <button id="geo" onclick="navigator.geolocation.getCurrentPosition(p=>out(p.coords.latitude+','+p.coords.longitude),e=>out('geo-error'))">Where</button>
 <p id="out">idle</p>
 <script>function out(v){document.querySelector('#out').textContent=String(v)}

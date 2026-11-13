@@ -48,3 +48,90 @@ interface CliResult {
   /** stdout parsed as JSON, or undefined when it is not JSON. */
   value: any;
 }
+/** Runs the CLI to completion. A nonzero exit is a result, not an error; a timeout or spawn failure throws. */
+export async function runCli(
+  argv: string[],
+  env: NodeJS.ProcessEnv = {},
+  {
+    executable = binary,
+    cwd,
+    timeout = 20000,
+  }: {executable?: string; cwd?: string; timeout?: number} = {},
+): Promise<CliResult> {
+  let status = 0,
+    stdout = "",
+    stderr = "";
+  try {
+    ({stdout, stderr} = await exec(executable, argv, {
+      env: cliEnv(env),
+      cwd,
+      timeout,
+      maxBuffer: 32 * 1024 * 1024,
+    }));
+  } catch (cause) {
+    const error = cause as {code?: unknown; stdout?: string; stderr?: string};
+    if (typeof error.code !== "number") throw cause;
+    status = error.code;
+    stdout = error.stdout ?? "";
+    stderr = error.stderr ?? "";
+  }
+  let value: any;
+  try {
+    value = JSON.parse(stdout);
+  } catch {}
+  return {status, stdout, stderr, value};
+}
+
+/** A JSON-RPC client for `agent-firefox mcp` over stdio. Call close() when done. */
+export function mcpClient(
+  argv: string[] = [],
+  env: NodeJS.ProcessEnv = {},
+  {executable = binary, timeout = 10000}: {executable?: string; timeout?: number} = {},
+) {
+  const child = spawn(executable, ["mcp", ...argv], {
+    env: cliEnv(env),
+    stdio: ["pipe", "pipe", "inherit"],
+  });
+  const waiting = new Map<
+    number,
+    {resolve: (value: any) => void; reject: (cause: Error) => void}
+  >();
+  const fail = (cause: Error) => {
+    for (const entry of waiting.values()) entry.reject(cause);
+    waiting.clear();
+  };
+  lineReader(child.stdout, (message) => {
+    waiting.get(message.id)?.resolve(message);
+    waiting.delete(message.id);
+  });
+  child.once("error", fail);
+  child.once("exit", () => fail(new Error("mcp exited early")));
+  child.stdin.on("error", () => {});
+  const write = (message: object) =>
+    child.stdin.write(JSON.stringify({jsonrpc: "2.0", ...message}) + "\n");
+  let id = 0;
+  return {
+    /** Sends a request and resolves with its whole response (result or error). */
+    request(method: string, params?: object): Promise<any> {
+      const current = ++id;
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          waiting.delete(current);
+          reject(new Error(`mcp ${method} timed out`));
+        }, timeout);
+        waiting.set(current, {
+          resolve: (value) => (clearTimeout(timer), resolve(value)),
+          reject: (cause) => (clearTimeout(timer), reject(cause)),
+        });
+        write({id: current, method, ...(params === undefined ? {} : {params})});
+      });
+    },
+    notify(method: string, params?: object): void {
+      write({method, ...(params === undefined ? {} : {params})});
+    },
+    close(): void {
+      child.stdin.end();
+      child.kill();
+    },
+  };
+}

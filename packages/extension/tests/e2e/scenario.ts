@@ -66,6 +66,13 @@ const log = (name: string) => {
   checks.push(name);
   console.log("PASS " + name);
 };
+async function run(args: string[], success = true): Promise<any> {
+  const {stdout, stderr, value} = await runCli(["--json", ...args], env, {timeout: 80000});
+  if (value === undefined) throw new Error("Non-JSON CLI output: " + stdout + stderr);
+  const result: Result = value;
+  assert.equal(result.success, success, JSON.stringify(result));
+  return result.success ? result.data : result.error;
+}
 const fixture = createFixture();
 const started = Date.now();
 

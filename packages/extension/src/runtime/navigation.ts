@@ -36,6 +36,25 @@ export async function navigate(
     if (ours(details) && started)
       reject(new AgentError("navigation_failed", details.error || "Navigation failed", "unknown"));
   };
+  const timer = setTimeout(
+    () =>
+      reject(
+        new AgentError(
+          "navigation_timeout",
+          "Navigation did not complete; inspect current URL",
+          "unknown",
+        ),
+      ),
+    rpc.timeout,
+  );
+  const cleanup = () => {
+    clearTimeout(timer);
+    browser.webNavigation.onBeforeNavigate.removeListener(begin);
+    browser.webNavigation.onCompleted.removeListener(finish);
+    browser.webNavigation.onHistoryStateUpdated.removeListener(finish);
+    browser.webNavigation.onReferenceFragmentUpdated.removeListener(finish);
+    browser.webNavigation.onErrorOccurred.removeListener(failed);
+  };
   browser.webNavigation.onBeforeNavigate.addListener(begin);
   browser.webNavigation.onCompleted.addListener(finish);
   browser.webNavigation.onHistoryStateUpdated.addListener(finish);

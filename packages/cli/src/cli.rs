@@ -20,6 +20,10 @@ pub(crate) struct Global {
     /// Run this command against a tab (N, tN or label) without changing selection
     #[arg(long, global = true, value_name = "TAB")]
     tab: Option<String>,
+    /// Command timeout in milliseconds [default: 10000]
+    #[arg(long, global = true, value_name = "MS",
+          value_parser = clap::value_parser!(u64).range(TIMEOUT_MS))]
+    timeout: Option<u64>,
     /// Print the JSON envelope
     #[arg(long, global = true)]
     json: bool,

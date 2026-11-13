@@ -5,6 +5,26 @@ import net from "node:net";
 import assert from "node:assert/strict";
 import {spawn} from "node:child_process";
 
+export const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+export async function until<T>(
+  probe: () => Promise<T>,
+  condition: (value: T) => boolean,
+  timeout = 15000,
+): Promise<T> {
+  let last: unknown;
+  const deadline = Date.now() + timeout;
+  do {
+    try {
+      const result = await probe();
+      if (condition(result)) return result;
+      last = result;
+    } catch (cause) {
+      last = cause;
+    }
+    await pause(100);
+  } while (Date.now() < deadline);
+  throw new Error("Condition timed out: " + String(last));
+}
 interface DriverOptions {
   root: string;
   env: NodeJS.ProcessEnv;
@@ -32,6 +52,18 @@ export class Driver {
     public label: string,
     private options: DriverOptions,
   ) {}
+  async api(endpoint: string, method = "GET", body?: unknown): Promise<any> {
+    const response = await fetch(this.base + endpoint, {
+      method,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: {"content-type": "application/json"},
+      signal: AbortSignal.timeout(45000),
+    });
+    const data = (await response.json()) as {value: any};
+    if (!response.ok || data.value?.error)
+      throw new Error("WebDriver " + endpoint + ": " + JSON.stringify(data));
+    return data.value;
+  }
   command(endpoint: string, method = "GET", body?: unknown) {
     return this.api(`/session/${this.id}/${endpoint}`, method, body);
   }
@@ -53,5 +85,23 @@ export class Driver {
   }
   async click(selector: string, using = "css selector"): Promise<void> {
     await this.command(`element/${await this.element(selector, using)}/click`, "POST", {});
+  }
+  async stop(): Promise<void> {
+    if (this.id) {
+      try {
+        await this.api("/session/" + this.id, "DELETE");
+      } catch {}
+      this.id = "";
+    }
+    const child = this.child;
+    if (!child || child.exitCode !== null || child.signalCode !== null) return;
+    child.kill("SIGTERM");
+    await new Promise<void>((resolve) => {
+      const timer = setTimeout(resolve, 3000);
+      child.once("exit", () => {
+        clearTimeout(timer);
+        resolve();
+      });
+    });
   }
 }

@@ -31,4 +31,37 @@ export class ContentBridge {
     canAct();
     await browser.tabs.sendMessage(tab, {type: "af:grant"}, {frameId: frame});
   }
+  async send<T = Record<string, unknown>>(
+    tab: number,
+    frame: number,
+    command: string,
+    args: Args,
+    rpc: Rpc,
+  ): Promise<T> {
+    await this.ensure(tab, frame, rpc);
+    try {
+      if (Date.now() > rpc.deadline)
+        throw new AgentError("deadline_expired", "Expired before content dispatch", "none");
+      const response: ContentResponse<T> = await browser.tabs.sendMessage(
+        tab,
+        {type: "af:command", command, args, deadline: rpc.deadline},
+        {frameId: frame},
+      );
+      if (!response.ok)
+        throw new AgentError(
+          response.error.code,
+          response.error.message,
+          response.error.effect_state,
+        );
+      return response.data;
+    } catch (cause) {
+      if (cause instanceof AgentError) throw cause;
+      // Dispatch may have submitted/navigated before the connection disappeared.
+      throw new AgentError(
+        "document_unavailable",
+        "Document changed or stopped responding; inspect before retrying an action",
+        "unknown",
+      );
+    }
+  }
 }

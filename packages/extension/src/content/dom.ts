@@ -270,3 +270,17 @@ export class DocumentRefs {
   }
 }
 
+/** Re-runs `check` every `interval` ms until it returns a value or `timeout` ms pass; checks at least once. */
+export async function poll<T>(
+  timeout: number,
+  interval: number,
+  check: () => T | undefined,
+): Promise<T | undefined> {
+  const deadline = Date.now() + timeout;
+  do {
+    const value = check();
+    if (value !== undefined) return value;
+    await new Promise((resolve) => setTimeout(resolve, interval));
+  } while (Date.now() < deadline);
+  return undefined;
+}
