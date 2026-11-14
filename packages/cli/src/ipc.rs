@@ -179,6 +179,37 @@ fn checked(mut reply: Value) -> Result<Value> {
         Err(Error::from_response(&reply))
     }
 }
+/// Connected profiles, probed concurrently in socket order; dead hosts' sockets are skipped.
+fn profiles(flags: &Flags) -> Result<Vec<Value>> {
+    let probe = Flags {
+        timeout: 2000,
+        profile: None,
+        ..flags.clone()
+    };
+    let line = encode_request(&envelope(name::PROFILES, Args::default(), &probe)?)?;
+    let sockets = hosts()?;
+    let replies: Vec<Option<Value>> = std::thread::scope(|scope| {
+        let probes: Vec<_> = sockets
+            .iter()
+            .map(|socket| scope.spawn(|| send(socket, &line, 2000).ok()))
+            .collect();
+        probes
+            .into_iter()
+            .map(|probe| probe.join().ok().flatten())
+            .collect()
+    });
+    Ok(replies
+        .into_iter()
+        .flatten()
+        // A malformed reply (non-object `data`) yields nothing.
+        .flat_map(
+            |mut reply| match reply.pointer_mut("/data/profiles").map(Value::take) {
+                Some(Value::Array(profiles)) => profiles,
+                _ => Vec::new(),
+            },
+        )
+        .collect())
+}
 /// --profile (UUID or unique name), else the session's binding, else the only connected profile; never a fallback.
 fn choose(flags: &Flags) -> Result<String> {
     let bound = runtime::binding(&flags.session)?;

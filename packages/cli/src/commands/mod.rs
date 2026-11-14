@@ -4,6 +4,7 @@ pub mod common;
 pub mod navigate;
 pub mod observe;
 pub mod session;
+pub mod spec;
 pub mod system;
 pub mod tab;
 

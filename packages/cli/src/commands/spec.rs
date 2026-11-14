@@ -1,0 +1,130 @@
+impl Scope {
+    pub const fn name(self) -> &'static str {
+        match self {
+            Scope::Profile => "profile",
+            Scope::Session => "session",
+            Scope::Tab => "tab",
+            Scope::Document => "document",
+            Scope::Hook => "hook",
+            Scope::Transfer => "transfer",
+            Scope::Internal => "internal",
+            Scope::Cli => "cli",
+            Scope::Host => "host",
+        }
+    }
+}
+const fn has(flags: &str, flag: u8) -> bool {
+    let bytes = flags.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == flag {
+            return true;
+        }
+        i += 1;
+    }
+    false
+}
+const fn spec(name: &'static str, scope: Scope, flags: &str) -> Spec {
+    Spec {
+        name,
+        scope,
+        read_only: has(flags, b'r'),
+        batch: has(flags, b'b'),
+        pausable: has(flags, b'p'),
+    }
+}
+/// One row per command. Flags: r = read-only, b = batch, p = allowed while paused.
+macro_rules! commands {
+    ($($constant:ident = $name:literal, $scope:ident, $flags:literal;)*) => {
+        pub mod name {
+            $(pub const $constant: &str = $name;)*
+        }
+        pub const COMMANDS: &[Spec] = &[$(spec(name::$constant, Scope::$scope, $flags)),*];
+    };
+}
+commands! {
+    TAB_LIST = "tab.list", Profile, "rp";
+    CLOSE = "close", Session, "p";
+    CLOSE_ALL = "close.all", Session, "p";
+    TAB_NEW = "tab.new", Session, "";
+    TAB_SELECT = "tab.select", Session, "";
+    TAB_CLOSE = "tab.close", Session, "";
+    SET = "set", Session, "b";
+    OPEN = "open", Tab, "b";
+    BACK = "back", Tab, "b";
+    FORWARD = "forward", Tab, "b";
+    RELOAD = "reload", Tab, "b";
+    SNAPSHOT = "snapshot", Tab, "rb";
+    FRAME = "frame", Tab, "rb";
+    GET = "get", Document, "rb";
+    IS = "is", Document, "rb";
+    WAIT = "wait", Document, "rb";
+    CLICK = "click", Document, "b";
+    DBLCLICK = "dblclick", Document, "b";
+    HOVER = "hover", Document, "b";
+    FOCUS = "focus", Document, "b";
+    BLUR = "blur", Document, "b";
+    FILL = "fill", Document, "b";
+    TYPE = "type", Document, "b";
+    SELECT = "select", Document, "b";
+    CHECK = "check", Document, "b";
+    UNCHECK = "uncheck", Document, "b";
+    DRAG = "drag", Document, "b";
+    PRESS = "press", Document, "b";
+    KEYDOWN = "keydown", Document, "b";
+    KEYUP = "keyup", Document, "b";
+    KEYBOARD = "keyboard", Document, "b";
+    SCROLL = "scroll", Document, "b";
+    SCROLLINTOVIEW = "scrollintoview", Document, "b";
+    FIND = "find", Document, "b";
+    MOUSE = "mouse", Document, "b";
+    TAP = "tap", Document, "b";
+    SWIPE = "swipe", Document, "b";
+    FRAME_OF = "frame.of", Document, "r";
+    PING = "ping", Internal, "r";
+    MEASURE = "measure", Internal, "r";
+    MEASUREMANY = "measureMany", Internal, "r";
+    FRAMEGEOMETRY = "frameGeometry", Internal, "r";
+    INSTALL = "install", Cli, "";
+    DOCTOR_FIX = "doctor.fix", Cli, "";
+    PROFILES = "profiles", Host, "r";
+    DOCTOR = "doctor", Host, "r";
+}
+pub fn find(name: &str) -> Option<&'static Spec> {
+    COMMANDS.iter().find(|spec| spec.name == name)
+}
+/// The native host runs these without binding a session.
+pub fn unbound(name: &str) -> bool {
+    find(name).is_some_and(|spec| spec.scope == Scope::Profile)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn table_has_unique_names_and_consistent_flags() {
+        for (i, spec) in COMMANDS.iter().enumerate() {
+            assert!(
+                COMMANDS[..i].iter().all(|other| other.name != spec.name),
+                "{} twice",
+                spec.name
+            );
+            if spec.batch {
+                assert!(
+                    matches!(
+                        spec.scope,
+                        Scope::Session | Scope::Tab | Scope::Document | Scope::Hook
+                    ),
+                    "{} is batch but runs in {}",
+                    spec.name,
+                    spec.scope.name()
+                );
+            }
+        }
+        assert!(batch_allowed("click") && !batch_allowed("batch") && !batch_allowed("eval"));
+        assert!(unbound("tab.list") && !unbound("open"));
+        for (name, _) in READ_ONLY_ACTIONS {
+            assert!(find(name).is_some_and(|spec| !spec.read_only), "{name}");
+        }
+    }
+}
