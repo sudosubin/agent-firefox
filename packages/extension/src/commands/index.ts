@@ -12,6 +12,7 @@ import {acquireLease, getTab, ownedTab, resolveTabTarget} from "@extension/runti
 import {handlers as act} from "@extension/commands/act/index";
 import {handlers as navigate} from "@extension/commands/navigate/index";
 import {handlers as observe} from "@extension/commands/observe/index";
+import {handlers as pageCommands} from "@extension/commands/page/index";
 import {handlers as sessionCommands} from "@extension/commands/session/index";
 import {handlers as tabCommands} from "@extension/commands/tab/index";
 

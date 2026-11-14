@@ -1,5 +1,6 @@
 /** Input checks for values the generated wire types cannot constrain. */
 import * as v from "valibot";
+import {AgentError} from "@extension/protocol/errors";
 /** Parses `value`, or throws invalid_arguments with `message`. */
 function parse<S extends v.GenericSchema>(
   schema: S,

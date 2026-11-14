@@ -4544,6 +4544,57 @@
       }
     },
     {
+      "argv": ["console"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "console",
+          "args": {
+            "clear": false
+          },
+          "flags": {
+            "json": false,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": ["console", "--clear"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "console",
+          "args": {
+            "clear": true
+          },
+          "flags": {
+            "json": false,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": ["errors", "--clear"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "errors",
+          "args": {
+            "clear": true
+          },
+          "flags": {
+            "json": false,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
       "argv": ["tab", "new", "--label", "docs"],
       "expected": {
         "success": true,

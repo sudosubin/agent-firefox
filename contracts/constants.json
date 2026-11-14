@@ -48,6 +48,8 @@
     "tap": {"scope":"document","readOnly":false,"batch":true,"pausable":false},
     "swipe": {"scope":"document","readOnly":false,"batch":true,"pausable":false},
     "frame.of": {"scope":"document","readOnly":true,"batch":false,"pausable":false},
+    "console": {"scope":"hook","readOnly":true,"batch":true,"pausable":false},
+    "errors": {"scope":"hook","readOnly":true,"batch":true,"pausable":false},
     "ping": {"scope":"internal","readOnly":true,"batch":false,"pausable":false},
     "measure": {"scope":"internal","readOnly":true,"batch":false,"pausable":false},
     "measureMany": {"scope":"internal","readOnly":true,"batch":false,"pausable":false},

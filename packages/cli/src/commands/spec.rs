@@ -81,6 +81,8 @@ commands! {
     TAP = "tap", Document, "b";
     SWIPE = "swipe", Document, "b";
     FRAME_OF = "frame.of", Document, "r";
+    CONSOLE = "console", Hook, "rb";
+    ERRORS = "errors", Hook, "rb";
     PING = "ping", Internal, "r";
     MEASURE = "measure", Internal, "r";
     MEASUREMANY = "measureMany", Internal, "r";

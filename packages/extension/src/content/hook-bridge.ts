@@ -5,6 +5,9 @@ type Entry = Record<string, unknown> & {kind: string; time: number};
 
 /** Bounded per-document buffers fed by the MAIN-world page hook. */
 export class HookBridge {
+  private console: Entry[] = [];
+  private errors: Entry[] = [];
+  private dropped = {console: 0, errors: 0, dialogs: 0};
   private next: {action: string; text?: string} | undefined;
   hooked = false;
 
@@ -15,11 +18,43 @@ export class HookBridge {
       true,
     );
   }
+  private push(kind: "console" | "errors" | "dialogs", entry: Entry, limit: number): void {
+    const list = this[kind];
+    const {kind: _, ...rest} = entry;
+    list.push(rest as Entry);
+    while (list.length > limit) {
+      list.shift();
+      this.dropped[kind]++;
+    }
+  }
   /** Fixed geolocation for the page hook, or null to restore the real API. */
   geolocation(geo: Record<string, number> | null): void {
     this.control({geo});
   }
   private control(value: Record<string, unknown>): void {
     this.target.dispatchEvent(new CustomEvent(HOOK_CONTROL, {detail: JSON.stringify(value)}));
+  }
+  execute(command: string, args: Args): Record<string, unknown> {
+    if (command === "console" || command === "errors") {
+      const kind = command === "console" ? "console" : "errors";
+      const entries = this[kind];
+      const result = {entries: [...entries], dropped: this.dropped[kind], hooked: this.hooked};
+      if (args.clear) {
+        this[kind] = [];
+        this.dropped[kind] = 0;
+      }
+      return result;
+    }
+    if (args.action === "status")
+      return {dialogs: [...this.dialogs], pending: this.next ?? null, hooked: this.hooked};
+    if (!this.hooked)
+      throw new AgentError(
+        "hook_unavailable",
+        "Dialog handling is not attached to this document; select the tab first",
+        "none",
+      );
+    this.next = {action: args.action!, ...(args.text === undefined ? {} : {text: args.text})};
+    this.control({next: this.next});
+    return {pending: this.next, appliesTo: "next confirm/prompt in this document"};
   }
 }

@@ -4,6 +4,7 @@ import {handlers as automation} from "@extension/content/commands/automation";
 import {handlers as capture} from "@extension/content/commands/capture";
 import {handlers as navigate} from "@extension/content/commands/navigate";
 import {handlers as observe} from "@extension/content/commands/observe";
+import {hooked} from "@extension/content/commands/page";
 import {handlers as system} from "@extension/content/commands/system";
 import type {ContentHandlers} from "@extension/content/commands/types";
 
@@ -412,6 +413,11 @@ export const handlers: ContentHandlers = {
   mouse: mouseInput,
   tap: onElement((ctx, _args, element) => tap(ctx, element)),
   swipe,
+};
+export const hooked: ContentHandlers = {
+  console: ({hook}, args) => hook.execute("console", args),
+  errors: ({hook}, args) => hook.execute("errors", args),
+  dialog: ({hook}, args) => hook.execute("dialog", args),
 };
 function measure(args: Args, refs: DocumentRefs): Measurement {
   let box, localRef;

@@ -5,6 +5,7 @@ pub mod common;
 mod docs;
 pub mod navigate;
 pub mod observe;
+pub mod page;
 pub mod session;
 pub mod spec;
 pub mod system;
@@ -33,6 +34,14 @@ impl Group {
 fn group<C: Subcommand>() -> clap::Command {
     C::augment_subcommands(clap::Command::new("group"))
 }
+pub const GROUPS: &[Group] = &[
+    Group {
+        name: "page",
+        about: "Page internals: console, errors, dialogs, eval, init scripts, React, WebMCP.",
+        tool: "af_page",
+        commands: group::<page::Cmd>,
+    },
+];
 /// Prelude hooks, then the CLI handler or one extension request, then output shaping.
 pub(crate) fn dispatch(mut p: Parsed) -> Result<Value> {
     let registered = page::prelude(&p)?;

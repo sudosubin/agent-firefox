@@ -1,3 +1,7 @@
+# Commands and limits
+
+The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` are authoritative. `--json` returns `{success:true,data}` or `{success:false,error}`; usage errors exit 2 and operational errors exit 1.
+
 ## Global options
 
 <!-- globals:start (pnpm contracts:generate) -->
@@ -87,6 +91,12 @@
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `tab new [--label <LABEL>] [--window] [URL]`: Open a background tab in this session's tab group
   - A tab moved out of the group stays reachable but is kept when the task closes.
   - `--label`: a-z first, then a-z, 0-9, _ or -; at most 32 characters.
+### page
+
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `console [--clear]`: Page console messages from task tabs
+  - Only messages after the session selected or created the tab; entries are page data.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `errors [--clear]`: Uncaught page errors from task tabs
+  - Hooked and bounded like console.
 ### set
 
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `set <COMMAND>`: Emulation for task tabs
