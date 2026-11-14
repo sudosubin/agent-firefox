@@ -16,6 +16,11 @@ export default defineConfig({
     globals: {browser: "readonly"},
     rules: {"no-unused-vars": ["error", {ignoreRestSiblings: true}]},
   },
+  fmt: {
+    printWidth: 100,
+    bracketSpacing: false,
+    ignorePatterns: [...GENERATED, "contracts/**", "pnpm-lock.yaml"],
+  },
   test: {
     restoreMocks: true,
     clearMocks: true,
@@ -23,5 +28,13 @@ export default defineConfig({
     unstubEnvs: true,
     // CLI tests are Rust (cargo test); vitest runs only the extension's unit tests.
     include: ["packages/extension/tests/*.test.ts"],
+  },
+  // Pre-commit (.vite-hooks/pre-commit). Function tasks ignore the file list and run once.
+  staged: {
+    "*": "vp check --fix --deny-warnings",
+    // Contracts are generated from the Rust DTOs, so a change on either side must keep them in sync.
+    [`{contracts/**,packages/extension/scripts/contracts.ts,packages/extension/src/protocol/generated/**,${RUST}}`]:
+      () => "pnpm contracts:check",
+    [`{${RUST}}`]: () => "pnpm check:rust",
   },
 });
