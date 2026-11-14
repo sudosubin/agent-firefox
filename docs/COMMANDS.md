@@ -1,0 +1,140 @@
+## Global options
+
+<!-- globals:start (pnpm contracts:generate) -->
+
+- `--session NAME`: Task session name [env: AGENT_FIREFOX_SESSION] [default: default]
+- `--tab TAB`: Run this command against a tab (N, tN or label) without changing selection
+- `--timeout MS`: Command timeout in milliseconds [default: 10000]
+- `--json`: Print the JSON envelope
+<!-- globals:end -->
+
+## Commands
+
+<!-- commands:start (pnpm contracts:generate) -->
+
+### navigate
+
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `open <URL>`: Navigate the selected tab (or a new background tab)
+  - HTTP(S) only. Without a selected tab, opens a background tab.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `back`: Go back in history
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `forward`: Go forward in history
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `reload`: Reload the page
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `window <OP> [URL]`: New background agent window
+
+### observe
+
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `snapshot [--interactive] [--compact] [--depth <N>] [--selector <CSS>] [--delta]`: DOM/ARIA snapshot with @eN refs
+  - Roles and names follow HTML-AAM/accname, not Firefox's accessibility tree.
+  - `--delta`: Changes since the last complete snapshot of the same tab and options; full output when there is none.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `get text <SELECTOR>`: Rendered text of the element
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `get html <SELECTOR>`: Inner HTML of the element
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `get value <SELECTOR>`: Form value (never a password)
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `get attr <SELECTOR> <ATTRIBUTE>`: One attribute of the element
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `get count <SELECTOR>`: Number of matching elements
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `get styles <SELECTOR> [PROPERTY]`: Computed styles, or one property
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `get title`: Title of the selected tab
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `get url`: URL of the selected tab
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `is <STATE> <SELECTOR>`: Check an element state
+  - visible is rendered visibility; aria-hidden does not matter.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `find <COMMAND>`: Semantic locators with an action
+  - Actions (default click): click, dblclick, hover, focus, blur, fill, type, select, check, uncheck, text, count.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `find role [--name <NAME>] [--exact] <ROLE> [ACTION] [VALUES]...`: By ARIA role and optional accessible name
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `find text [--exact] <VALUE> [ACTION] [VALUES]...`: By visible text
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `find label [--exact] <VALUE> [ACTION] [VALUES]...`: By label text
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `find placeholder [--exact] <VALUE> [ACTION] [VALUES]...`: By placeholder text
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `find alt [--exact] <VALUE> [ACTION] [VALUES]...`: By alt text
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `find title [--exact] <VALUE> [ACTION] [VALUES]...`: By title attribute
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `find testid [--exact] <VALUE> [ACTION] [VALUES]...`: By data-testid
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `find first <SELECTOR> [ACTION] [VALUES]...`: First element matching a selector
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `find last <SELECTOR> [ACTION] [VALUES]...`: Last element matching a selector
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `find nth <INDEX> <SELECTOR> [ACTION] [VALUES]...`: Nth element (0-based) matching a selector
+### act
+
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `click <SELECTOR>`: Click an element
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `dblclick <SELECTOR>`: Double-click an element
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `hover <SELECTOR>`: Dispatch pointer hover events (CSS :hover is not applied)
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `focus <SELECTOR>`: Focus an element
+- <img src="assets/browserskill.webp" width="16" height="16" alt="BrowserSkill"> `blur <SELECTOR>`: Blur an element
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `check <SELECTOR>`: Check a checkbox/radio/switch
+  - Verifies the resulting state; never forces ARIA attributes.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `uncheck <SELECTOR>`: Uncheck a checkbox/switch
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `scrollintoview <SELECTOR>`: Scroll an element into view
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `fill <SELECTOR> <TEXT>`: Replace a text control's value
+  - Uses Firefox's editor for trusted input events where it can, else synthetic events; never retried.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `type <SELECTOR> <TEXT>`: Insert text at the caret/selection
+  - Input events and failures as for fill.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `select <SELECTOR> <VALUES>...`: Select option values or labels
+  - Matches option values or unique labels; disabled options are refused.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `drag <SOURCE> <TARGET>`: Drag one element onto another
+  - HTML drag-and-drop if the source is draggable, else pointer events; same document only.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `press [--selector <TARGET>] <KEY>`: Press a key or combination
+  - Named keys (Enter, Tab, Arrow*, F1-F12, …) or one character, with Control/Shift/Alt/Meta+ modifiers. Synthetic events with emulated default actions.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `keydown [--selector <TARGET>] <KEY>`: Dispatch keydown only
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `keyup [--selector <TARGET>] <KEY>`: Dispatch keyup only
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `keyboard <COMMAND>`: Type into the focused element
+  - At most 4096 characters.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `keyboard type <TEXT>`: Type text into the focused element
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `keyboard inserttext <TEXT>`: Insert text without key events
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `scroll [--selector <TARGET>] <DIRECTION> [PIXELS]`: Scroll the page or an element
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `mouse down [BUTTON]`: Press a mouse button
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `mouse up [BUTTON]`: Release a mouse button
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `mouse wheel <DY> [DX]`: Scroll by wheel deltas
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `tap <SELECTOR>`: Touch tap on an element
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `swipe <DIRECTION> [PIXELS]`: Swipe gesture (touch-style scroll) on the page
+### tab
+
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `tab list [--filter <FILTER>]`: All normal tabs in the profile
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `tab new [--label <LABEL>] [--window] [URL]`: Open a background tab in this session's tab group
+  - A tab moved out of the group stays reachable but is kept when the task closes.
+  - `--label`: a-z first, then a-z, 0-9, _ or -; at most 32 characters.
+### set
+
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `set <COMMAND>`: Emulation for task tabs
+  - Per session; not applied while the human has taken over.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `set headers <HEADERS>`: Extra request headers for this session's tabs: JSON object, or "clear"
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `set offline <STATE>`: Cancel all requests from this session's tabs
+  - navigator.onLine does not change.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `set credentials <USERNAME> [PASSWORD]`: HTTP authentication answered for this session's tabs, or "clear"
+  - Answers one challenge; memory only.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `set geo <LATITUDE> [LONGITUDE] [ACCURACY]`: Geolocation reported to pages in task tabs, or "clear"
+
+### data
+
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `storage local [COMMAND]`
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `storage local get [KEY]`: All entries, or one key
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `storage local set <KEY> <VALUE>`: Set one key
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `storage local clear [KEY]`: Remove one key, or all
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `storage session [COMMAND]`
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `storage session get [KEY]`: All entries, or one key
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `storage session set <KEY> <VALUE>`: Set one key
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `storage session clear [KEY]`: Remove one key, or all
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `state load <NAME>`: Restore a saved state
+  - Only on a page of the saved origin; reload to apply.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `state list`: Saved states
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `state clear [NAME]`: Delete one saved state, or all
+
+### capture
+
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `record <COMMAND>`: Record the tab as a WebM video
+  - 5 fps, 1 Mbps, at most 10 MiB.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `trace <COMMAND>`: Performance timeline trace (Trace Event JSON for Perfetto/Chrome tracing)
+  - Navigation, resource, paint, mark and measure entries; not a DevTools trace.
+### automation
+
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `auth <COMMAND>`: Encrypted credential vault (passwords never reach the model)
+  - AES-256-GCM in ~/.agent-firefox/auth/; passwords are never printed.
+### session
+
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `session list`: All sessions in the profile
+### system
+
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `profiles`: Connected Firefox profiles
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `doctor [--fix]`: Connection diagnostics
+  - `--fix`: Removes step logs and capture markers older than 7 days.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `install [--manifest-dir <PATH>] [--host-name <NAME>]`: Register the native messaging host (Firefox connects to the CLI through it)
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `skills [COMMAND]`: Bundled skills: list, get NAME, path
+  - Always matches the installed CLI.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `skills list`: Bundled skills (default)
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `skills path [NAME]`: Write a skill to ~/.agent-firefox/skills and print its directory
+<!-- commands:end -->
+

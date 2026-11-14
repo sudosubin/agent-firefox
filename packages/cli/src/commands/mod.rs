@@ -1,6 +1,8 @@
 //! The command surface: one module per group, owning its clap definition and wire mapping.
 pub mod act;
 pub mod common;
+#[cfg(test)]
+mod docs;
 pub mod navigate;
 pub mod observe;
 pub mod session;

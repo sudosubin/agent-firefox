@@ -1,0 +1,89 @@
+use serde_json::{Value, json};
+
+const DOCS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/COMMANDS.md");
+const COMMANDS: (&str, &str) = (
+    "<!-- commands:start (pnpm contracts:generate) -->",
+    "<!-- commands:end -->",
+);
+const GLOBALS: (&str, &str) = (
+    "<!-- globals:start (pnpm contracts:generate) -->",
+    "<!-- globals:end -->",
+);
+/// The text after the one-line summary, as paragraphs.
+fn notes(long: Option<&clap::builder::StyledStr>, short: &str) -> Vec<String> {
+    let long = long.map(|l| l.to_string()).unwrap_or_default();
+    let rest = long.strip_prefix(short).unwrap_or(&long);
+    rest.split("\n\n")
+        .map(|p| p.split_whitespace().collect::<Vec<_>>().join(" "))
+        .filter(|p| !p.is_empty())
+        .collect()
+}
+
+/// The global options: flag, value, summary, then long help as sub-items.
+fn globals() -> String {
+    use clap::CommandFactory;
+    let command = crate::cli::Cli::command();
+    let mut out = Vec::new();
+    for arg in command.get_arguments().filter(|a| a.is_global_set()) {
+        let mut flag = format!("--{}", arg.get_long().unwrap());
+        if arg.get_action().takes_values() {
+            for name in arg.get_value_names().unwrap_or_default() {
+                flag += &format!(" {name}");
+            }
+        }
+        let help = arg.get_help().map(|h| h.to_string()).unwrap_or_default();
+        out.push(format!("- `{flag}`: {help}"));
+        for note in notes(arg.get_long_help(), &help) {
+            out.push(format!("  - {note}"));
+        }
+    }
+    out.join("\n")
+}
+/// How a limit reads in the docs, with an optional trailing noun.
+#[derive(Clone, Copy)]
+enum Unit {
+    Bytes(&'static str),
+    Seconds,
+    Pixels,
+    Count(&'static str),
+}
+fn show(value: usize, unit: Unit) -> String {
+    const KIB: usize = 1024;
+    let text = match unit {
+        Unit::Bytes(noun) if value.is_multiple_of(KIB * KIB) => {
+            format!("{} MiB {noun}", value / KIB / KIB)
+        }
+        Unit::Bytes(noun) if value.is_multiple_of(KIB) => format!("{} KiB {noun}", value / KIB),
+        Unit::Bytes(noun) => format!("{value} bytes {noun}"),
+        Unit::Seconds => format!("{} s", value / 1000),
+        Unit::Pixels if value.is_multiple_of(1_000_000) => format!("{} MP", value / 1_000_000),
+        Unit::Pixels => format!("{value} pixels"),
+        Unit::Count(noun) => format!("{value} {noun}"),
+    };
+    text.trim_end().to_owned()
+}
+fn replace(docs: &str, (start, end): (&str, &str), body: &str) -> String {
+    let (before, rest) = docs
+        .split_once(start)
+        .unwrap_or_else(|| panic!("docs lack {start}"));
+    let (_, after) = rest
+        .split_once(end)
+        .unwrap_or_else(|| panic!("docs lack {end}"));
+    format!("{before}{start}\n\n{body}\n\n{end}{after}")
+}
+
+#[test]
+fn command_reference_is_current() {
+    let docs = std::fs::read_to_string(DOCS).unwrap();
+    let expected = replace(&docs, COMMANDS, &reference());
+    let expected = replace(&expected, GLOBALS, &globals());
+    let expected = replace(&expected, LIMITS, &limits());
+    let update = std::env::var_os("AGENT_FIREFOX_UPDATE_DOCS").is_some();
+    if update {
+        std::fs::write(DOCS, &expected).unwrap();
+    }
+    assert!(
+        docs == expected || update,
+        "docs/COMMANDS.md is out of date; run pnpm contracts:generate"
+    );
+}
