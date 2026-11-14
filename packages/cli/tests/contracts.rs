@@ -1,0 +1,187 @@
+//! fixtures/wire.json agrees with the Serde DTOs and JSON Schema; CLI requests conform; `contracts/` is current.
+mod common;
+
+use agent_firefox::contracts;
+use common::*;
+use jsonschema::{Draft, Registry, Validator};
+use serde_json::{Map, Value, json};
+use std::{collections::HashMap, fs, sync::OnceLock};
+
+fn read_json(relative: &str) -> Value {
+    serde_json::from_str(&fs::read_to_string(root().join(relative)).unwrap()).unwrap()
+}
+
+/// Formats the schema may use: draft-07's, plus schemars' "double".
+const FORMATS: &[&str] = &["double", "date-time", "uri", "email"];
+
+/// Fails on what Ajv strict mode rejects: unknown keywords/formats, `additionalItems` without tuple `items`.
+fn assert_strict(schema: &Value, at: &str) {
+    match schema {
+        Value::Object(map) => {
+            for (key, value) in map {
+                let path = format!("{at}/{key}");
+                assert!(
+                    DRAFT7_KEYWORDS.contains(&key.as_str()),
+                    "Unknown keyword {path}"
+                );
+                match key.as_str() {
+                    "properties" | "definitions" | "patternProperties" | "dependencies" => {
+                        for (name, child) in value.as_object().unwrap() {
+                            assert_strict(child, &format!("{path}/{name}"));
+                        }
+                    }
+                    "format" => assert!(
+                        FORMATS.contains(&value.as_str().unwrap()),
+                        "Unknown format {path}: {value}"
+                    ),
+                    "additionalItems" => {
+                        assert!(map["items"].is_array(), "Ignored additionalItems at {path}")
+                    }
+                    "enum" | "const" | "required" | "examples" | "default" => {}
+                    _ if value.is_object() || value.is_array() => assert_strict(value, &path),
+                    _ => {}
+                }
+            }
+        }
+        Value::Array(items) => {
+            for (index, item) in items.iter().enumerate() {
+                assert_strict(item, &format!("{at}/{index}"));
+            }
+        }
+        _ => {}
+    }
+}
+
+/// A validator for each DTO (`#/definitions/NAME`) and for the `WireContract` root.
+struct Schemas {
+    validators: HashMap<String, Validator>,
+}
+impl Schemas {
+    /// Built once per test binary.
+    fn get() -> &'static (Self, Value) {
+        static SCHEMAS: OnceLock<(Schemas, Value)> = OnceLock::new();
+        SCHEMAS.get_or_init(Self::load)
+    }
+    fn load() -> (Self, Value) {
+        let schema = read_json("contracts/schema/wire.schema.json");
+        assert_strict(&schema, "#");
+        let id = schema["$id"].as_str().unwrap().to_owned();
+        let registry = Registry::new()
+            .add(id.as_str(), schema.clone())
+            .unwrap()
+            .prepare()
+            .unwrap();
+        let mut names: Vec<String> = schema["definitions"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .cloned()
+            .collect();
+        names.push("WireContract".into());
+        let validators = names
+            .into_iter()
+            .map(|name| {
+                let target = if name == "WireContract" {
+                    id.clone()
+                } else {
+                    format!("{id}#/definitions/{name}")
+                };
+                let validator = jsonschema::options()
+                    .with_draft(Draft::Draft7)
+                    .with_registry(&registry)
+                    // Parsed JSON numbers are always finite, so Ajv's double check always holds.
+                    .with_format("double", |_: &str| true)
+                    .should_validate_formats(true)
+                    .should_ignore_unknown_formats(false)
+                    .build(&json!({"$ref": target}))
+                    .unwrap_or_else(|e| panic!("Schema {name}: {e}"));
+                (name, validator)
+            })
+            .collect();
+        (Self { validators }, schema)
+    }
+    fn names(&self) -> Vec<String> {
+        let mut names: Vec<_> = self.validators.keys().cloned().collect();
+        names.sort();
+        names
+    }
+    fn valid(&self, name: &str, value: &Value) -> bool {
+        self.validators
+            .get(name)
+            .unwrap_or_else(|| panic!("Missing schema: {name}"))
+            .is_valid(value)
+    }
+}
+
+/// Equal JSON, with numbers compared by value (1 == 1.0), as JavaScript compares them.
+fn same(a: &Value, b: &Value) -> bool {
+    match (a, b) {
+        (Value::Number(x), Value::Number(y)) => x.as_f64() == y.as_f64(),
+        (Value::Array(x), Value::Array(y)) => {
+            x.len() == y.len() && x.iter().zip(y).all(|(x, y)| same(x, y))
+        }
+        (Value::Object(x), Value::Object(y)) => {
+            x.len() == y.len() && x.iter().all(|(k, v)| y.get(k).is_some_and(|w| same(v, w)))
+        }
+        _ => a == b,
+    }
+}
+
+#[test]
+fn generating_the_contract_twice_yields_identical_files_equal_to_the_committed_ones() {
+    let (first, second) = (temp_dir(), temp_dir());
+    let files = contracts::contract();
+    contracts::publish(first.path(), false, &files);
+    contracts::publish(second.path(), false, &contracts::contract());
+    for (relative, _) in &files {
+        assert_eq!(
+            fs::read(first.path().join(relative)).unwrap(),
+            fs::read(second.path().join(relative)).unwrap(),
+            "{relative}"
+        );
+    }
+    let stale = contracts::publish(&root(), true, &files);
+    assert!(
+        stale.is_empty(),
+        "Stale contract; run pnpm contracts:generate: {stale:?}"
+    );
+}
+
+#[test]
+fn publishing_detects_stale_and_obsolete_files_without_editing_them_and_repairs_only_its_tree() {
+    let directory = temp_dir();
+    let root = directory.path();
+    let files = contracts::contract();
+    assert_eq!(
+        contracts::publish(root, false, &files),
+        [
+            "contracts/schema/wire.schema.json",
+            "contracts/constants.json"
+        ]
+    );
+    assert!(contracts::publish(root, true, &files).is_empty());
+    assert!(contracts::publish(root, false, &files).is_empty());
+    let constants = root.join("contracts/constants.json");
+    fs::write(&constants, "{}\n").unwrap();
+    assert_eq!(
+        contracts::publish(root, true, &files),
+        ["contracts/constants.json"]
+    );
+    assert_eq!(fs::read_to_string(&constants).unwrap(), "{}\n");
+    contracts::publish(root, false, &files);
+    assert_eq!(fs::read_to_string(&constants).unwrap(), files[1].1);
+    let obsolete = root.join("contracts/schema/obsolete.json");
+    fs::write(&obsolete, "{}").unwrap();
+    assert_eq!(
+        contracts::publish(root, true, &files),
+        ["contracts/schema/obsolete.json"]
+    );
+    assert!(obsolete.exists());
+    contracts::publish(root, false, &files);
+    assert!(!obsolete.exists());
+    let outside = root.join("packages/other.json");
+    fs::create_dir_all(outside.parent().unwrap()).unwrap();
+    fs::write(&outside, "{}").unwrap();
+    assert!(contracts::publish(root, true, &files).is_empty());
+    assert!(outside.exists());
+}

@@ -1,0 +1,581 @@
+[
+  {
+    "type": "Args",
+    "valid": true,
+    "value": {}
+  },
+  {
+    "type": "Args",
+    "valid": true,
+    "value": {
+      "url": "https://example.test/",
+      "format": "jpeg",
+      "quality": 90,
+      "localRefs": ["l1"],
+      "commands": [
+        {
+          "command": "get",
+          "args": {
+            "field": "title"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "type": "Args",
+    "valid": false,
+    "value": {
+      "selector": null
+    }
+  },
+  {
+    "type": "Args",
+    "valid": false,
+    "value": {
+      "depth": -1
+    }
+  },
+  {
+    "type": "Args",
+    "valid": false,
+    "value": {
+      "format": "gif"
+    }
+  },
+  {
+    "type": "Args",
+    "valid": false,
+    "value": {
+      "unrecognised": true
+    }
+  },
+  {
+    "valid": true,
+    "value": {
+      "command": "get",
+      "args": {
+        "field": "title"
+      }
+    }
+  },
+  {
+    "valid": false,
+    "value": {
+      "command": "get"
+    }
+  },
+  {
+    "type": "FileSpec",
+    "valid": true,
+    "value": {
+      "name": "é.txt",
+      "size": 0,
+      "type": "text/plain"
+    }
+  },
+  {
+    "type": "FileSpec",
+    "valid": false,
+    "value": {
+      "name": "file",
+      "size": 1.5,
+      "type": "text/plain"
+    }
+  },
+  {
+    "valid": true,
+    "value": {
+      "name": "name",
+      "value": "value",
+      "httpOnly": false,
+      "sameSite": "lax",
+      "expirationDate": 12345
+    }
+  },
+  {
+    "valid": false,
+    "value": {
+      "name": "name",
+      "value": "v",
+      "sameSite": "None"
+    }
+  },
+  {
+    "valid": false,
+    "value": {
+      "name": "name",
+      "value": "v",
+      "path": null
+    }
+  },
+  {
+    "valid": true
+  },
+  {
+    "valid": true,
+    "value": {
+      "allow": ["open", "snapshot"]
+    }
+  },
+  {
+    "valid": false,
+    "value": {
+      "allow": "open"
+    }
+  },
+  {
+    "valid": false
+  },
+  {
+    "type": "Failure",
+    "valid": true,
+    "value": {
+      "code": "stale_ref",
+      "message": "node changed",
+      "effect_state": "none",
+      "details": {
+        "tab": 17
+      }
+    }
+  },
+  {
+    "type": "Failure",
+    "valid": false,
+    "value": {
+      "code": "error",
+      "message": "m",
+      "details": []
+    }
+  },
+  {
+    "type": "Failure",
+    "valid": false,
+    "value": {
+      "code": "error",
+      "message": "m",
+      "effect_state": "retry"
+    }
+  },
+  {
+    "type": "Request",
+    "valid": true,
+    "value": {
+      "role": "client",
+      "protocol": 6,
+      "command": "click",
+      "args": {
+        "selector": "@e1"
+      },
+      "session": "task",
+      "timeout": 1000,
+      "deadline": 9007199254740991
+    }
+  },
+  {
+    "type": "Request",
+    "valid": true,
+    "value": {
+      "role": "client",
+      "protocol": 6,
+      "command": "drag",
+      "args": {
+        "selector": "@e1",
+        "target": "@e2"
+      },
+      "session": "task",
+      "tab": "docs",
+      "timeout": 1000,
+      "deadline": 9007199254740991
+    }
+  },
+  {
+    "type": "Request",
+    "valid": false,
+    "value": {
+      "role": "client",
+      "json": true,
+      "protocol": 6,
+      "command": "get",
+      "args": {},
+      "session": "task",
+      "timeout": 1000,
+      "deadline": 1
+    }
+  },
+  {
+    "type": "Request",
+    "valid": false,
+    "value": {
+      "role": "extension",
+      "protocol": 6,
+      "command": "get",
+      "args": {},
+      "session": "task",
+      "timeout": 1,
+      "deadline": 1
+    }
+  },
+  {
+    "type": "Rpc",
+    "valid": true,
+    "value": {
+      "type": "rpc",
+      "id": "host-start:1",
+      "protocol": 6,
+      "command": "get",
+      "args": {
+        "field": "title"
+      },
+      "session": "task",
+      "timeout": 1000,
+      "deadline": 1000000
+    }
+  },
+  {
+    "type": "Rpc",
+    "valid": false,
+    "value": {
+      "type": "rpc",
+      "id": "id",
+      "role": "client",
+      "protocol": 6,
+      "command": "get",
+      "args": {},
+      "session": "task",
+      "timeout": 1,
+      "deadline": 1
+    }
+  },
+  {
+    "type": "Rpc",
+    "valid": false,
+    "value": {
+      "type": "rpc",
+      "id": "id",
+      "protocol": 6,
+      "command": "get",
+      "args": {},
+      "session": "task",
+      "timeout": 1,
+      "deadline": 1,
+      "profile": 17
+    }
+  },
+  {
+    "type": "Profile",
+    "valid": true,
+    "value": {
+      "id": "owned-test",
+      "name": "Test",
+      "version": "0.1.0",
+      "origin": "test"
+    }
+  },
+  {
+    "type": "Hello",
+    "valid": true,
+    "value": {
+      "type": "hello",
+      "protocol": 6,
+      "profile": {
+        "id": "owned-test",
+        "name": "Test",
+        "version": "0.1.0",
+        "origin": "test"
+      },
+      "sessions": []
+    }
+  },
+  {
+    "type": "Hello",
+    "valid": false,
+    "value": {
+      "type": "hello",
+      "protocol": 6,
+      "profile": {
+        "id": "test",
+        "name": "Test",
+        "version": "0.1.0",
+        "origin": "test"
+      },
+      "sessions": null
+    }
+  },
+  {
+    "type": "NativeResult",
+    "valid": true,
+    "value": {
+      "type": "result",
+      "id": "request-1",
+      "response": {
+        "success": true,
+        "data": null
+      }
+    }
+  },
+  {
+    "type": "NativeResult",
+    "valid": false,
+    "value": {
+      "type": "result",
+      "id": "request-1",
+      "response": {
+        "success": true,
+        "error": {
+          "code": "x",
+          "message": "m"
+        }
+      }
+    }
+  },
+  {
+    "type": "Success",
+    "valid": true,
+    "value": {
+      "success": true,
+      "data": [1, "x", null]
+    }
+  },
+  {
+    "type": "Success",
+    "valid": false,
+    "value": {
+      "success": false,
+      "data": {}
+    }
+  },
+  {
+    "type": "FailureEnvelope",
+    "valid": true,
+    "value": {
+      "success": false,
+      "error": {
+        "code": "command_timeout",
+        "message": "timeout",
+        "effect_state": "unknown"
+      }
+    }
+  },
+  {
+    "type": "FailureEnvelope",
+    "valid": false,
+    "value": {
+      "success": true,
+      "error": {
+        "code": "x",
+        "message": "m"
+      }
+    }
+  },
+  {
+    "type": "ResultEnvelope",
+    "valid": true,
+    "value": {
+      "success": true,
+      "data": 7
+    }
+  },
+  {
+    "type": "ResultEnvelope",
+    "valid": false,
+    "value": {
+      "success": true
+    }
+  },
+  {
+    "type": "Rect",
+    "valid": true,
+    "value": {
+      "x": -1.5,
+      "y": 0,
+      "width": 12.25,
+      "height": 15
+    }
+  },
+  {
+    "type": "Rect",
+    "valid": false,
+    "value": {
+      "x": 0,
+      "y": 0,
+      "width": "12",
+      "height": 15
+    }
+  },
+  {
+    "type": "SnapshotEntry",
+    "valid": true,
+    "value": {
+      "localRef": "l1",
+      "role": "button",
+      "name": "실행",
+      "depth": 0,
+      "states": [],
+      "box": {
+        "x": 0,
+        "y": 0,
+        "width": 10,
+        "height": 10
+      }
+    }
+  },
+  {
+    "type": "SnapshotEntry",
+    "valid": false,
+    "value": {
+      "localRef": "l1",
+      "role": "button",
+      "name": "name",
+      "depth": 0,
+      "states": [],
+      "box_": {}
+    }
+  },
+  {
+    "type": "DocumentSnapshot",
+    "valid": true,
+    "value": {
+      "documentId": "doc-1",
+      "entries": [],
+      "truncated": false,
+      "visited": 0
+    }
+  },
+  {
+    "type": "DocumentSnapshot",
+    "valid": false,
+    "value": {
+      "documentId": "doc-1",
+      "entries": [],
+      "truncated": false,
+      "visited": -1
+    }
+  },
+  {
+    "type": "Measurement",
+    "valid": true,
+    "value": {
+      "documentId": "doc-1",
+      "width": 10,
+      "height": 20,
+      "scrollX": 0,
+      "scrollY": 0
+    }
+  },
+  {
+    "type": "FrameGeometry",
+    "valid": true,
+    "value": {
+      "documentId": "doc-1",
+      "width": 10,
+      "height": 20,
+      "scrollX": 0,
+      "scrollY": 0,
+      "content": {
+        "x": 0,
+        "y": 0,
+        "width": 10,
+        "height": 20
+      }
+    }
+  },
+  {
+    "type": "FrameGeometry",
+    "valid": false,
+    "value": {
+      "measurement": {
+        "documentId": "wrong nesting"
+      },
+      "content": {
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1
+      }
+    }
+  },
+  {
+    "type": "ContentSuccess",
+    "valid": true,
+    "value": {
+      "ok": true,
+      "data": {
+        "value": null
+      }
+    }
+  },
+  {
+    "type": "ContentSuccess",
+    "valid": false,
+    "value": {
+      "ok": false,
+      "data": null
+    }
+  },
+  {
+    "type": "ContentFailure",
+    "valid": true
+  },
+  {
+    "type": "ContentFailure",
+    "valid": false,
+    "value": {
+      "ok": true,
+      "error": {
+        "code": "x",
+        "message": "m"
+      }
+    }
+  },
+  {
+    "type": "SameSite",
+    "valid": true,
+    "value": "no_restriction"
+  },
+  {
+    "type": "SameSite",
+    "valid": false,
+    "value": "None"
+  },
+  {
+    "type": "ImageFormat",
+    "valid": true,
+    "value": "png"
+  },
+  {
+    "type": "ImageFormat",
+    "valid": false,
+    "value": "webp"
+  },
+  {
+    "type": "EffectState",
+    "valid": true,
+    "value": "unknown"
+  },
+  {
+    "type": "EffectState",
+    "valid": false,
+    "value": "complete"
+  },
+  {
+    "type": "SafeInteger",
+    "valid": true,
+    "value": 9007199254740991
+  },
+  {
+    "type": "SafeInteger",
+    "valid": false,
+    "value": 9007199254740992
+  },
+  {
+    "type": "SafeInteger",
+    "valid": false,
+    "value": -1
+  },
+  {
+    "type": "SafeInteger",
+    "valid": false,
+    "value": 0.5
+  }
+]
