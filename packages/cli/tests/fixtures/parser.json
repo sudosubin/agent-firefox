@@ -1,0 +1,4896 @@
+{
+  "cases": [
+    {
+      "argv": ["--json"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "help",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "help",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "--help"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "help",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "--help"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "help",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "--version"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "version",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "--version"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "version",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "help"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "help",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "help"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "help",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "skill"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "unrecognized subcommand 'skill'"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "skill"
+      ],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "unrecognized subcommand 'skill'"
+        }
+      }
+    },
+    {
+      "argv": ["--json", "open", "example.test"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "open",
+          "args": {
+            "url": "example.test"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "open",
+        "example.test"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "open",
+          "args": {
+            "url": "example.test"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "goto", "https://example.test"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "open",
+          "args": {
+            "url": "https://example.test"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "goto",
+        "https://example.test"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "open",
+          "args": {
+            "url": "https://example.test"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "navigate", "https://example.test"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "open",
+          "args": {
+            "url": "https://example.test"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "navigate",
+        "https://example.test"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "open",
+          "args": {
+            "url": "https://example.test"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "back"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "back",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "back"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "back",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "forward"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "forward",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "forward"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "forward",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "reload"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "reload",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "reload"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "reload",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "close"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "close",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "close"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "close",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "profiles"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "profiles",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "profiles"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "profiles",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "doctor"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "doctor",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "doctor"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "doctor",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "capabilities"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "unrecognized subcommand 'capabilities'"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "capabilities"
+      ],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "unrecognized subcommand 'capabilities'"
+        }
+      }
+    },
+    {
+      "argv": ["--json", "snapshot"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "snapshot",
+          "args": {
+            "interactive": false,
+            "compact": false,
+            "depth": 16
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "snapshot"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "snapshot",
+          "args": {
+            "interactive": false,
+            "compact": false,
+            "depth": 16
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "snapshot", "-i", "-c", "-d", "4", "-s", "#app"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "snapshot",
+          "args": {
+            "selector": "#app",
+            "interactive": true,
+            "compact": true,
+            "depth": 4
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "snapshot",
+        "-i",
+        "-c",
+        "-d",
+        "4",
+        "-s",
+        "#app"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "snapshot",
+          "args": {
+            "selector": "#app",
+            "interactive": true,
+            "compact": true,
+            "depth": 4
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "click", "@e3"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "click",
+          "args": {
+            "selector": "@e3"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "click",
+        "@e3"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "click",
+          "args": {
+            "selector": "@e3"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "focus", "#a"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "focus",
+          "args": {
+            "selector": "#a"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "focus",
+        "#a"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "focus",
+          "args": {
+            "selector": "#a"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "blur", "#a"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "blur",
+          "args": {
+            "selector": "#a"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "blur",
+        "#a"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "blur",
+          "args": {
+            "selector": "#a"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "fill", "#a", "hello"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "fill",
+          "args": {
+            "selector": "#a",
+            "text": "hello"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "fill",
+        "#a",
+        "hello"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "fill",
+          "args": {
+            "selector": "#a",
+            "text": "hello"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "type", "#a", "--", "--literal"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "type",
+          "args": {
+            "selector": "#a",
+            "text": "--literal"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "type",
+        "#a",
+        "--",
+        "--literal"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "type",
+          "args": {
+            "selector": "#a",
+            "text": "--literal"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "select", "#a", "one", "two"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "select",
+          "args": {
+            "selector": "#a",
+            "values": ["one", "two"]
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "select",
+        "#a",
+        "one",
+        "two"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "select",
+          "args": {
+            "selector": "#a",
+            "values": ["one", "two"]
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "check", "#a"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "check",
+          "args": {
+            "selector": "#a"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "check",
+        "#a"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "check",
+          "args": {
+            "selector": "#a"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "uncheck", "#a"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "uncheck",
+          "args": {
+            "selector": "#a"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "uncheck",
+        "#a"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "uncheck",
+          "args": {
+            "selector": "#a"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "scrollintoview", "#a"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "scrollintoview",
+          "args": {
+            "selector": "#a"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "scrollintoview",
+        "#a"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "scrollintoview",
+          "args": {
+            "selector": "#a"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "press", "Tab"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "press",
+          "args": {
+            "key": "Tab"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "press",
+        "Tab"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "press",
+          "args": {
+            "key": "Tab"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "press", "Enter", "--selector", "#a"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "press",
+          "args": {
+            "selector": "#a",
+            "key": "Enter"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "press",
+        "Enter",
+        "--selector",
+        "#a"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "press",
+          "args": {
+            "selector": "#a",
+            "key": "Enter"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "get", "title"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "get",
+          "args": {
+            "field": "title"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "get",
+        "title"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "get",
+          "args": {
+            "field": "title"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "get", "url"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "get",
+          "args": {
+            "field": "url"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "get",
+        "url"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "get",
+          "args": {
+            "field": "url"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "get", "text", "#a"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "get",
+          "args": {
+            "selector": "#a",
+            "field": "text"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "get",
+        "text",
+        "#a"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "get",
+          "args": {
+            "selector": "#a",
+            "field": "text"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "get", "html", "#a"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "get",
+          "args": {
+            "selector": "#a",
+            "field": "html"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "get",
+        "html",
+        "#a"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "get",
+          "args": {
+            "selector": "#a",
+            "field": "html"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "get", "value", "#a"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "get",
+          "args": {
+            "selector": "#a",
+            "field": "value"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "get",
+        "value",
+        "#a"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "get",
+          "args": {
+            "selector": "#a",
+            "field": "value"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "get", "count", "#a"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "get",
+          "args": {
+            "selector": "#a",
+            "field": "count"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "get",
+        "count",
+        "#a"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "get",
+          "args": {
+            "selector": "#a",
+            "field": "count"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "get", "box", "#a"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "get",
+          "args": {
+            "selector": "#a",
+            "field": "box"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "get",
+        "box",
+        "#a"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "get",
+          "args": {
+            "selector": "#a",
+            "field": "box"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "get", "styles", "#a"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "get",
+          "args": {
+            "selector": "#a",
+            "field": "styles"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "get",
+        "styles",
+        "#a"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "get",
+          "args": {
+            "selector": "#a",
+            "field": "styles"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "get", "styles", "#a", "color"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "get",
+          "args": {
+            "selector": "#a",
+            "field": "styles",
+            "attribute": "color"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "get",
+        "styles",
+        "#a",
+        "color"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "get",
+          "args": {
+            "selector": "#a",
+            "field": "styles",
+            "attribute": "color"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "get", "attr", "#a", "href"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "get",
+          "args": {
+            "selector": "#a",
+            "field": "attr",
+            "attribute": "href"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "get",
+        "attr",
+        "#a",
+        "href"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "get",
+          "args": {
+            "selector": "#a",
+            "field": "attr",
+            "attribute": "href"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "is", "visible", "#a"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "is",
+          "args": {
+            "selector": "#a",
+            "state": "visible"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "is",
+        "visible",
+        "#a"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "is",
+          "args": {
+            "selector": "#a",
+            "state": "visible"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "is", "enabled", "#a"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "is",
+          "args": {
+            "selector": "#a",
+            "state": "enabled"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "is",
+        "enabled",
+        "#a"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "is",
+          "args": {
+            "selector": "#a",
+            "state": "enabled"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "is", "checked", "#a"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "is",
+          "args": {
+            "selector": "#a",
+            "state": "checked"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "is",
+        "checked",
+        "#a"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "is",
+          "args": {
+            "selector": "#a",
+            "state": "checked"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "wait", "100"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "wait",
+          "args": {
+            "state": "visible",
+            "target": "100"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "wait",
+        "100"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "wait",
+          "args": {
+            "state": "visible",
+            "target": "100"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "wait", "#a", "--state", "attached"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "wait",
+          "args": {
+            "state": "attached",
+            "target": "#a"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "wait",
+        "#a",
+        "--state",
+        "attached"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "wait",
+          "args": {
+            "state": "attached",
+            "target": "#a"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "wait", "--text", "ready"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "wait",
+          "args": {
+            "text": "ready",
+            "state": "visible"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "wait",
+        "--text",
+        "ready"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "wait",
+          "args": {
+            "text": "ready",
+            "state": "visible"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "wait", "--url", "https://example.test/*"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "wait",
+          "args": {
+            "url": "https://example.test/*",
+            "state": "visible"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "wait",
+        "--url",
+        "https://example.test/*"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "wait",
+          "args": {
+            "url": "https://example.test/*",
+            "state": "visible"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "wait", "--load", "load"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "wait",
+          "args": {
+            "state": "visible",
+            "load": "load"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "wait",
+        "--load",
+        "load"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "wait",
+          "args": {
+            "state": "visible",
+            "load": "load"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "scroll", "down"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "scroll",
+          "args": {
+            "direction": "down",
+            "pixels": 600
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "scroll",
+        "down"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "scroll",
+          "args": {
+            "direction": "down",
+            "pixels": 600
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "scroll", "left", "100", "-s", "#a"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "scroll",
+          "args": {
+            "selector": "#a",
+            "direction": "left",
+            "pixels": 100
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "scroll",
+        "left",
+        "100",
+        "-s",
+        "#a"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "scroll",
+          "args": {
+            "selector": "#a",
+            "direction": "left",
+            "pixels": 100
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "tab"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "tab.list",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "tab"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "tab.list",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "tab", "list", "--all"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "unexpected argument '--all' found"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "tab",
+        "list",
+        "--all"
+      ],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "unexpected argument '--all' found"
+        }
+      }
+    },
+    {
+      "argv": ["--json", "tab", "42"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "tab.select",
+          "args": {
+            "target": "42"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "tab",
+        "42"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "tab.select",
+          "args": {
+            "target": "42"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "tab", "t42"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "tab.select",
+          "args": {
+            "target": "t42"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "tab",
+        "t42"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "tab.select",
+          "args": {
+            "target": "t42"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "tab", "select", "t42"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "tab.select",
+          "args": {
+            "target": "t42"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "tab",
+        "select",
+        "t42"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "tab.select",
+          "args": {
+            "target": "t42"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "tab", "new"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "tab.new",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "tab",
+        "new"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "tab.new",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "tab", "new", "https://example.test"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "tab.new",
+          "args": {
+            "url": "https://example.test"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "tab",
+        "new",
+        "https://example.test"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "tab.new",
+          "args": {
+            "url": "https://example.test"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "tab", "close"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "tab.close",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "tab",
+        "close"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "tab.close",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "tab", "close", "42"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "tab.close",
+          "args": {
+            "target": "42"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "tab",
+        "close",
+        "42"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "tab.close",
+          "args": {
+            "target": "42"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "session"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "session.info",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "session"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "session.info",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "session", "list"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "session.list",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "session",
+        "list"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "session.list",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "session"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "session.info",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "find", "role", "button", "click", "--name", "Save", "--exact"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "find",
+          "args": {
+            "text": "button",
+            "values": [],
+            "name": "Save",
+            "locator": "role",
+            "action": "click",
+            "exact": true
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "find",
+        "role",
+        "button",
+        "click",
+        "--name",
+        "Save",
+        "--exact"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "find",
+          "args": {
+            "text": "button",
+            "values": [],
+            "name": "Save",
+            "locator": "role",
+            "action": "click",
+            "exact": true
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "find", "text", "Value", "count"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "find",
+          "args": {
+            "text": "Value",
+            "values": [],
+            "locator": "text",
+            "action": "count",
+            "exact": false
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "find",
+        "text",
+        "Value",
+        "count"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "find",
+          "args": {
+            "text": "Value",
+            "values": [],
+            "locator": "text",
+            "action": "count",
+            "exact": false
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "find", "label", "Name", "fill", "value"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "find",
+          "args": {
+            "text": "Name",
+            "values": ["value"],
+            "locator": "label",
+            "action": "fill",
+            "exact": false
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "find",
+        "label",
+        "Name",
+        "fill",
+        "value"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "find",
+          "args": {
+            "text": "Name",
+            "values": ["value"],
+            "locator": "label",
+            "action": "fill",
+            "exact": false
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "find", "first", ".a"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "find",
+          "args": {
+            "text": ".a",
+            "values": [],
+            "locator": "first",
+            "action": "click",
+            "exact": false
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "find",
+        "first",
+        ".a"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "find",
+          "args": {
+            "text": ".a",
+            "values": [],
+            "locator": "first",
+            "action": "click",
+            "exact": false
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "find", "last", ".a", "text"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "find",
+          "args": {
+            "text": ".a",
+            "values": [],
+            "locator": "last",
+            "action": "text",
+            "exact": false
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "find",
+        "last",
+        ".a",
+        "text"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "find",
+          "args": {
+            "text": ".a",
+            "values": [],
+            "locator": "last",
+            "action": "text",
+            "exact": false
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "find", "nth", "2", ".a", "focus"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "find",
+          "args": {
+            "text": ".a",
+            "values": [],
+            "locator": "nth",
+            "action": "focus",
+            "exact": false,
+            "index": 2
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "find",
+        "nth",
+        "2",
+        ".a",
+        "focus"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "find",
+          "args": {
+            "text": ".a",
+            "values": [],
+            "locator": "nth",
+            "action": "focus",
+            "exact": false,
+            "index": 2
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "storage", "local"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "storage",
+          "args": {
+            "action": "get",
+            "storage": "local"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "storage",
+        "local"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "storage",
+          "args": {
+            "action": "get",
+            "storage": "local"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "storage", "session", "set", "a", "b"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "storage",
+          "args": {
+            "text": "b",
+            "name": "a",
+            "action": "set",
+            "storage": "session"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "storage",
+        "session",
+        "set",
+        "a",
+        "b"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "storage",
+          "args": {
+            "text": "b",
+            "name": "a",
+            "action": "set",
+            "storage": "session"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "storage", "local", "get", "a"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "storage",
+          "args": {
+            "name": "a",
+            "action": "get",
+            "storage": "local"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "storage",
+        "local",
+        "get",
+        "a"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "storage",
+          "args": {
+            "name": "a",
+            "action": "get",
+            "storage": "local"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "storage", "session", "clear"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "storage",
+          "args": {
+            "action": "clear",
+            "storage": "session"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "storage",
+        "session",
+        "clear"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "storage",
+          "args": {
+            "action": "clear",
+            "storage": "session"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "batch",
+        "[[\"get\",\"title\"],[\"fill\",\"#a\",\"x\"],[\"snapshot\",\"-i\"]]"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "batch",
+          "args": {
+            "commands": [
+              {
+                "command": "get",
+                "args": {
+                  "field": "title"
+                }
+              },
+              {
+                "command": "fill",
+                "args": {
+                  "selector": "#a",
+                  "text": "x"
+                }
+              },
+              {
+                "command": "snapshot",
+                "args": {
+                  "interactive": true,
+                  "compact": false,
+                  "depth": 16
+                }
+              }
+            ]
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "batch",
+        "[[\"get\",\"title\"],[\"fill\",\"#a\",\"x\"],[\"snapshot\",\"-i\"]]"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "batch",
+          "args": {
+            "commands": [
+              {
+                "command": "get",
+                "args": {
+                  "field": "title"
+                }
+              },
+              {
+                "command": "fill",
+                "args": {
+                  "selector": "#a",
+                  "text": "x"
+                }
+              },
+              {
+                "command": "snapshot",
+                "args": {
+                  "interactive": true,
+                  "compact": false,
+                  "depth": 16
+                }
+              }
+            ]
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "unknown"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "unrecognized subcommand 'unknown'"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "unknown"
+      ],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "unrecognized subcommand 'unknown'"
+        }
+      }
+    },
+    {
+      "argv": ["--json", "open"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "the following required arguments were not provided: <URL>"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "open"
+      ],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "the following required arguments were not provided: <URL>"
+        }
+      }
+    },
+    {
+      "argv": ["--json", "fill", "#a"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "the following required arguments were not provided: <TEXT>"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "fill",
+        "#a"
+      ],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "the following required arguments were not provided: <TEXT>"
+        }
+      }
+    },
+    {
+      "argv": ["--json", "get", "unknown"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "unrecognized subcommand 'unknown'"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "get",
+        "unknown"
+      ],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "unrecognized subcommand 'unknown'"
+        }
+      }
+    },
+    {
+      "argv": ["--json", "get", "title", "#a"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "unexpected argument '#a' found"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "get",
+        "title",
+        "#a"
+      ],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "unexpected argument '#a' found"
+        }
+      }
+    },
+    {
+      "argv": ["--json", "get", "attr", "#a"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "the following required arguments were not provided: <ATTRIBUTE>"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "get",
+        "attr",
+        "#a"
+      ],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "the following required arguments were not provided: <ATTRIBUTE>"
+        }
+      }
+    },
+    {
+      "argv": ["--json", "is", "unknown", "#a"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "invalid value 'unknown' for '<STATE>' [possible values: visible, enabled, checked]"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "is",
+        "unknown",
+        "#a"
+      ],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "invalid value 'unknown' for '<STATE>' [possible values: visible, enabled, checked]"
+        }
+      }
+    },
+    {
+      "argv": ["--json", "wait"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "wait needs exactly one selector/ms, --text, --url, --load or --handback"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "wait"
+      ],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "wait needs exactly one selector/ms, --text, --url, --load or --handback"
+        }
+      }
+    },
+    {
+      "argv": ["--json", "wait", "#a", "--url", "*"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "wait needs exactly one selector/ms, --text, --url, --load or --handback"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "wait",
+        "#a",
+        "--url",
+        "*"
+      ],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "wait needs exactly one selector/ms, --text, --url, --load or --handback"
+        }
+      }
+    },
+    {
+      "argv": ["--json", "wait", "100", "--state", "hidden"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "--state requires a selector/ref"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "wait",
+        "100",
+        "--state",
+        "hidden"
+      ],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "--state requires a selector/ref"
+        }
+      }
+    },
+    {
+      "argv": ["--json", "tab", "return", "42"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "tab.return",
+          "args": {
+            "target": "42"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "tab",
+        "return",
+        "42"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "tab.return",
+          "args": {
+            "target": "42"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "tab", "-1"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "unexpected argument '-1' found"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "tab",
+        "-1"
+      ],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "unexpected argument '-1' found"
+        }
+      }
+    },
+    {
+      "argv": ["--json", "tab", "9007199254740992"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "Expected a Firefox tab ID (N or tN) or a session tab label"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "tab",
+        "9007199254740992"
+      ],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "Expected a Firefox tab ID (N or tN) or a session tab label"
+        }
+      }
+    },
+    {
+      "argv": ["--json", "tab", "t1", "extra"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "the subcommand 'extra' cannot be used with '[TARGET]'"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "tab",
+        "t1",
+        "extra"
+      ],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "the subcommand 'extra' cannot be used with '[TARGET]'"
+        }
+      }
+    },
+    {
+      "argv": ["--json", "tab", "close", "42", "extra"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "unexpected argument 'extra' found"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "tab",
+        "close",
+        "42",
+        "extra"
+      ],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "unexpected argument 'extra' found"
+        }
+      }
+    },
+    {
+      "argv": ["--json", "tab", "new", "--all"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "unexpected argument '--all' found"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "tab",
+        "new",
+        "--all"
+      ],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "unexpected argument '--all' found"
+        }
+      }
+    },
+    {
+      "argv": ["--json", "session", "bad"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "unrecognized subcommand 'bad'"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "session",
+        "bad"
+      ],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "unrecognized subcommand 'bad'"
+        }
+      }
+    },
+    {
+      "argv": ["--json", "find", "role", "button", "fill"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "Invalid find action operands"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "find",
+        "role",
+        "button",
+        "fill"
+      ],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "Invalid find action operands"
+        }
+      }
+    },
+    {
+      "argv": ["--json", "find", "nth", "-1", ".a"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "unexpected argument '-1' found"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "find",
+        "nth",
+        "-1",
+        ".a"
+      ],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "unexpected argument '-1' found"
+        }
+      }
+    },
+    {
+      "argv": ["--json", "find", "title", "x", "--name", "x"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "unexpected argument '--name' found"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "find",
+        "title",
+        "x",
+        "--name",
+        "x"
+      ],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "unexpected argument '--name' found"
+        }
+      }
+    },
+    {
+      "argv": ["--json", "find", "first", ".a", "--exact"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "unexpected argument '--exact' found"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "find",
+        "first",
+        ".a",
+        "--exact"
+      ],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "unexpected argument '--exact' found"
+        }
+      }
+    },
+    {
+      "argv": ["--json", "storage", "local", "set", "a"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "the following required arguments were not provided: <VALUE>"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "storage",
+        "local",
+        "set",
+        "a"
+      ],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "the following required arguments were not provided: <VALUE>"
+        }
+      }
+    },
+    {
+      "argv": ["--json", "snapshot", "-i", "--delta"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "snapshot",
+          "args": {
+            "interactive": true,
+            "compact": false,
+            "depth": 16,
+            "delta": true
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "snapshot",
+        "-i",
+        "--delta"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "snapshot",
+          "args": {
+            "interactive": true,
+            "compact": false,
+            "depth": 16,
+            "delta": true
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "get", "title", "--delta"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "unexpected argument '--delta' found"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "get",
+        "title",
+        "--delta"
+      ],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "unexpected argument '--delta' found"
+        }
+      }
+    },
+    {
+      "argv": ["--json", "install"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "install",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "install"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "install",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["dblclick", "@e1"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "dblclick",
+          "args": {
+            "selector": "@e1"
+          },
+          "flags": {
+            "json": false,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": ["drag", "@e1", "@e2"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "drag",
+          "args": {
+            "selector": "@e1",
+            "target": "@e2"
+          },
+          "flags": {
+            "json": false,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": ["drag", "#source", "#target"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "drag",
+          "args": {
+            "selector": "#source",
+            "target": "#target"
+          },
+          "flags": {
+            "json": false,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": ["press", "ArrowDown", "-s", "#a"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "press",
+          "args": {
+            "selector": "#a",
+            "key": "ArrowDown"
+          },
+          "flags": {
+            "json": false,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": ["key", "Enter"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "press",
+          "args": {
+            "key": "Enter"
+          },
+          "flags": {
+            "json": false,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": ["keydown", "Shift"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "keydown",
+          "args": {
+            "key": "Shift"
+          },
+          "flags": {
+            "json": false,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": ["keyup", "a", "--selector", "#a"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "keyup",
+          "args": {
+            "selector": "#a",
+            "key": "a"
+          },
+          "flags": {
+            "json": false,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": ["keyboard", "type", "hello"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "keyboard",
+          "args": {
+            "text": "hello",
+            "action": "type"
+          },
+          "flags": {
+            "json": false,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": ["keyboard", "inserttext", "hello"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "keyboard",
+          "args": {
+            "text": "hello",
+            "action": "inserttext"
+          },
+          "flags": {
+            "json": false,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": ["find", "role", "button", "dblclick", "--name", "Open"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "find",
+          "args": {
+            "text": "button",
+            "values": [],
+            "name": "Open",
+            "locator": "role",
+            "action": "dblclick",
+            "exact": false
+          },
+          "flags": {
+            "json": false,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": ["tab", "new", "--label", "docs"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "tab.new",
+          "args": {
+            "label": "docs"
+          },
+          "flags": {
+            "json": false,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": ["tab", "new", "https://example.test", "--label", "docs-2"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "tab.new",
+          "args": {
+            "url": "https://example.test",
+            "label": "docs-2"
+          },
+          "flags": {
+            "json": false,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": ["tab", "list", "--filter", "mail"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "tab.list",
+          "args": {
+            "filter": "mail"
+          },
+          "flags": {
+            "json": false,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": ["tab", "docs"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "tab.select",
+          "args": {
+            "target": "docs"
+          },
+          "flags": {
+            "json": false,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": ["tab", "select", "docs"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "tab.select",
+          "args": {
+            "target": "docs"
+          },
+          "flags": {
+            "json": false,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": ["tab", "close", "docs"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "tab.close",
+          "args": {
+            "target": "docs"
+          },
+          "flags": {
+            "json": false,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--tab", "t5", "get", "title"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "get",
+          "args": {
+            "field": "title"
+          },
+          "flags": {
+            "json": false,
+            "session": "default",
+            "timeout": 10000,
+            "tab": "t5"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--tab", "docs", "snapshot", "-i"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "snapshot",
+          "args": {
+            "interactive": true,
+            "compact": false,
+            "depth": 16
+          },
+          "flags": {
+            "json": false,
+            "session": "default",
+            "timeout": 10000,
+            "tab": "docs"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--allowed-domains", "A.test,*.b.test", "open", "a.test"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "open",
+          "args": {
+            "url": "a.test"
+          },
+          "flags": {
+            "json": false,
+            "session": "default",
+            "timeout": 10000,
+            "allowedDomains": ["a.test", "*.b.test"]
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--content-boundaries", "--max-output", "100", "snapshot"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "snapshot",
+          "args": {
+            "interactive": false,
+            "compact": false,
+            "depth": 16
+          },
+          "flags": {
+            "json": false,
+            "session": "default",
+            "timeout": 10000,
+            "contentBoundaries": true,
+            "maxOutput": 100
+          }
+        }
+      }
+    },
+    {
+      "argv": ["mcp"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "mcp",
+          "args": {},
+          "flags": {
+            "json": false,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": ["mcp", "--allowed-domains", "a.test"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "mcp",
+          "args": {},
+          "flags": {
+            "json": false,
+            "session": "default",
+            "timeout": 10000,
+            "allowedDomains": ["a.test"]
+          }
+        }
+      }
+    },
+    {
+      "argv": ["scrollinto", "#a"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "scrollintoview",
+          "args": {
+            "selector": "#a"
+          },
+          "flags": {
+            "json": false,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": ["quit"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "close",
+          "args": {},
+          "flags": {
+            "json": false,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": ["batch", "[[\"dblclick\",\"@e1\"],[\"console\"],[\"dialog\",\"accept\"]]"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "batch",
+          "args": {
+            "commands": [
+              {
+                "command": "dblclick",
+                "args": {
+                  "selector": "@e1"
+                }
+              },
+              {
+                "command": "console",
+                "args": {
+                  "clear": false
+                }
+              },
+              {
+                "command": "dialog",
+                "args": {
+                  "action": "accept"
+                }
+              }
+            ]
+          },
+          "flags": {
+            "json": false,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": ["tab", "new", "--label", "Bad"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "Tab labels: lowercase letter first, then a-z/0-9/_/-, max 32, not list/new/select/close"
+        }
+      }
+    },
+    {
+      "argv": ["tab", "new", "--label", "list"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "Tab labels: lowercase letter first, then a-z/0-9/_/-, max 32, not list/new/select/close"
+        }
+      }
+    },
+    {
+      "argv": ["--tab", "bad label", "get", "title"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "Expected a Firefox tab ID (N or tN) or a session tab label"
+        }
+      }
+    },
+    {
+      "argv": ["--allowed-domains", "http://x.test", "open", "x.test"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "--allowed-domains expects host patterns such as example.com or *.example.com"
+        }
+      }
+    },
+    {
+      "argv": ["--max-output", "0", "snapshot"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "invalid value '0' for '--max-output <CHARS>': 0 is not in 1..=16777216"
+        }
+      }
+    },
+    {
+      "argv": ["drag", "@e1"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "the following required arguments were not provided: <TARGET>"
+        }
+      }
+    },
+    {
+      "argv": ["keyboard", "press", "x"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "unrecognized subcommand 'press'"
+        }
+      }
+    }
+  ]
+}

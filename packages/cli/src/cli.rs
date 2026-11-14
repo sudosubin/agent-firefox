@@ -195,6 +195,35 @@ mod tests {
         }
     }
     #[test]
+    fn parser_matches_regression_fixtures() {
+        let fixture: Value =
+            serde_json::from_str(include_str!("../tests/fixtures/parser.json")).unwrap();
+        let cases = fixture["cases"].as_array().unwrap();
+        assert!(!cases.is_empty());
+        for case in cases {
+            let argv: Vec<String> = serde_json::from_value(case["argv"].clone()).unwrap();
+            let expected = &case["expected"];
+            let mut actual = parse_in(&argv, |_| None)
+                .map(|(_, parsed)| success(json!(parsed)))
+                .unwrap_or_else(|error| error.response());
+            js_numbers(&mut actual);
+            if expected["success"] == true {
+                assert_eq!(&actual, expected, "{argv:?}");
+                let command = actual["data"]["command"].as_str().unwrap();
+                assert!(
+                    ["help", "version"].contains(&command) || spec::find(command).is_some(),
+                    "missing from commands/spec.rs: {command}"
+                );
+            } else {
+                assert_eq!(actual["success"], false, "{argv:?}");
+                assert_eq!(
+                    actual["error"]["code"], expected["error"]["code"],
+                    "{argv:?}"
+                );
+            }
+        }
+    }
+    #[test]
     fn reused_clap_tree_matches_a_fresh_one() {
         let fresh = |argv: &[&str]| {
             let input = std::iter::once("agent-firefox").chain(argv.iter().copied());
