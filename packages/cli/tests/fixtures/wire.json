@@ -125,7 +125,10 @@
     }
   },
   {
-    "valid": false
+    "valid": false,
+    "value": {
+      "block": ["eval"]
+    }
   },
   {
     "type": "Failure",

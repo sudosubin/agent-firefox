@@ -3,3 +3,83 @@ import {AgentError, LIMITS, type Args} from "@extension/protocol/index";
 import {atCommit, inPage, loadScript} from "@extension/runtime/page-world";
 import type {Session} from "@extension/runtime/session";
 import {commitHooks, flags, save} from "@extension/runtime/state";
+/** Only after the human enabled it in the popup. */
+async function evaluate(tabId: number, code: string): Promise<Record<string, unknown>> {
+  if (!flags.allowEval)
+    throw new AgentError(
+      "eval_disabled",
+      "eval is off for this profile; the human can enable it in the extension popup",
+      "none",
+    );
+  let results: Awaited<ReturnType<typeof browser.scripting.executeScript>>;
+  try {
+    results = await browser.scripting.executeScript({
+      target: {tabId, frameIds: [0]},
+      world: "MAIN",
+      args: [code],
+      func: async (source: string) => {
+        try {
+          // oxlint-disable-next-line no-eval -- the human-enabled eval command, in the page's world.
+          const run = (code: string): unknown => (0, eval)(code);
+          let value: unknown;
+          try {
+            value = await run(source);
+          } catch (cause) {
+            // Top-level await: retry as an async expression, then as a block.
+            if (!(cause instanceof SyntaxError) || !/await/.test(cause.message)) throw cause;
+            try {
+              value = await run("(async () => (" + source + "\n))()");
+            } catch (inner) {
+              if (!(inner instanceof SyntaxError)) throw inner;
+              value = await run("(async () => {" + source + "\n})()");
+            }
+          }
+          const json = JSON.stringify(value) as string | undefined;
+          return {ok: true, json: json ?? null, type: typeof value};
+        } catch (cause) {
+          return {ok: false, error: String(cause).slice(0, 1024)};
+        }
+      },
+    });
+  } catch (cause) {
+    throw new AgentError("eval_failed", String(cause), "unknown");
+  }
+  const result = results[0]?.result as
+    | {ok: true; json: string | null; type: string}
+    | {ok: false; error: string}
+    | undefined;
+  if (!result) throw new AgentError("eval_failed", "No result from the page", "unknown");
+  if (!result.ok) throw new AgentError("eval_error", result.error, "unknown");
+  if ((result.json?.length || 0) > LIMITS.readBytes)
+    throw new AgentError("result_too_large", "eval result exceeds 256 KiB", "unknown");
+  return {value: result.json === null ? null : JSON.parse(result.json), type: result.type};
+}
+/** At each task-tab commit: unheld init scripts (eval-gated), then the React hook and WebMCP. */
+commitHooks.push((details, owners) => {
+  if (!/^https?:|^file:/.test(details.url)) return;
+  const codes =
+    flags.allowEval && !flags.paused
+      ? owners.flatMap((session) =>
+          session.held ? [] : (session.initScripts ?? []).map((script) => script.code),
+        )
+      : [];
+  if (codes.length)
+    atCommit(
+      details,
+      (sources: string[]) => {
+        for (const source of sources)
+          try {
+            // oxlint-disable-next-line no-eval -- human-enabled init scripts, in the page's world.
+            (0, eval)(source);
+          } catch (cause) {
+            console.error("agent-firefox initscript:", cause);
+          }
+      },
+      [codes],
+    );
+  if (owners.some((session) => session.reactHook))
+    loadScript(details.tabId, "react.js", {frame: details.frameId, immediately: true}).catch(
+      () => {},
+    );
+  if (owners.some((session) => session.webmcp)) atCommit(details, installWebMcp);
+});

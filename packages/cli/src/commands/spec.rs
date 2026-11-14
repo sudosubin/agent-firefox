@@ -55,6 +55,7 @@ commands! {
     FORWARD = "forward", Tab, "b";
     RELOAD = "reload", Tab, "b";
     SNAPSHOT = "snapshot", Tab, "rb";
+    EVAL = "eval", Tab, "";
     FRAME = "frame", Tab, "rb";
     GET = "get", Document, "rb";
     IS = "is", Document, "rb";
