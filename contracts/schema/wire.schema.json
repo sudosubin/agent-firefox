@@ -1,0 +1,832 @@
+{
+  "$id": "https://github.com/sudosubin/agent-firefox/raw/refs/heads/main/contracts/schema/wire.schema.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "WireContract",
+  "type": "object",
+  "properties": {
+    "args": {
+      "$ref": "#/definitions/Args"
+    },
+    "request": {
+      "$ref": "#/definitions/Request"
+    },
+    "rpc": {
+      "$ref": "#/definitions/Rpc"
+    },
+    "hello": {
+      "$ref": "#/definitions/Hello"
+    },
+    "result": {
+      "$ref": "#/definitions/NativeResult"
+    },
+    "document_snapshot": {
+      "$ref": "#/definitions/DocumentSnapshot"
+    },
+    "measurement": {
+      "$ref": "#/definitions/Measurement"
+    },
+    "frame_geometry": {
+      "$ref": "#/definitions/FrameGeometry"
+    },
+    "content_success": {
+      "$ref": "#/definitions/ContentSuccess"
+    },
+    "content_failure": {
+      "$ref": "#/definitions/ContentFailure"
+    },
+    "same_site": {
+      "$ref": "#/definitions/SameSite"
+    },
+    "image_format": {
+      "$ref": "#/definitions/ImageFormat"
+    },
+    "effect_state": {
+      "$ref": "#/definitions/EffectState"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "args",
+    "request",
+    "rpc",
+    "hello",
+    "result",
+    "document_snapshot",
+    "measurement",
+    "frame_geometry",
+    "content_success",
+    "content_failure",
+    "same_site",
+    "image_format",
+    "effect_state"
+  ],
+  "definitions": {
+    "Args": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string"
+        },
+        "selector": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "field": {
+          "type": "string"
+        },
+        "attribute": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "target": {
+          "type": "string"
+        },
+        "interactive": {
+          "type": "boolean"
+        },
+        "compact": {
+          "type": "boolean"
+        },
+        "depth": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "delta": {
+          "type": "boolean"
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "png",
+            "jpeg"
+          ]
+        },
+        "quality": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "frame": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "name": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "direction": {
+          "type": "string"
+        },
+        "pixels": {
+          "type": "number",
+          "format": "double"
+        },
+        "load": {
+          "type": "string"
+        },
+        "localRef": {
+          "type": "string"
+        },
+        "localRefs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "documentId": {
+          "type": "string"
+        },
+        "timeout": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "locator": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "exact": {
+          "type": "boolean"
+        },
+        "index": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "filter": {
+          "type": "string"
+        },
+        "clear": {
+          "type": "boolean"
+        },
+        "token": {
+          "type": "string"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/FileSpec"
+          }
+        },
+        "indexFile": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "data": {
+          "type": "string"
+        },
+        "targetLocalRef": {
+          "type": "string"
+        },
+        "window": {
+          "type": "boolean"
+        },
+        "headers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "features": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "bail": {
+          "type": "boolean"
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "from": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "to": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "threshold": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "detach": {
+          "type": "boolean"
+        },
+        "onlyDynamic": {
+          "type": "boolean"
+        },
+        "noNavigate": {
+          "type": "boolean"
+        },
+        "username": {
+          "type": "string"
+        },
+        "password": {
+          "type": "string"
+        },
+        "usernameSelector": {
+          "type": "string"
+        },
+        "passwordSelector": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "FileSpec": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "size": {
+          "$ref": "#/definitions/SafeInteger"
+        },
+        "type": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "size",
+        "type"
+      ]
+    },
+    "SafeInteger": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "Request": {
+      "type": "object",
+      "properties": {
+        "role": {
+          "const": "client"
+        },
+        "protocol": {
+          "$ref": "#/definitions/SafeInteger"
+        },
+        "command": {
+          "type": "string"
+        },
+        "args": {
+          "$ref": "#/definitions/Args"
+        },
+        "session": {
+          "type": "string"
+        },
+        "profile": {
+          "type": "string"
+        },
+        "tab": {
+          "description": "Command-scoped tab (native ID or session label); selection is unchanged.",
+          "type": "string"
+        },
+        "timeout": {
+          "$ref": "#/definitions/SafeInteger"
+        },
+        "deadline": {
+          "$ref": "#/definitions/SafeInteger"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "role",
+        "protocol",
+        "command",
+        "args",
+        "session",
+        "timeout",
+        "deadline"
+      ]
+    },
+    "Rpc": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "rpc"
+        },
+        "id": {
+          "type": "string"
+        },
+        "protocol": {
+          "$ref": "#/definitions/SafeInteger"
+        },
+        "command": {
+          "type": "string"
+        },
+        "args": {
+          "$ref": "#/definitions/Args"
+        },
+        "session": {
+          "type": "string"
+        },
+        "profile": {
+          "type": "string"
+        },
+        "tab": {
+          "type": "string"
+        },
+        "timeout": {
+          "$ref": "#/definitions/SafeInteger"
+        },
+        "deadline": {
+          "$ref": "#/definitions/SafeInteger"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "id",
+        "protocol",
+        "command",
+        "args",
+        "session",
+        "timeout",
+        "deadline"
+      ]
+    },
+    "Hello": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "hello"
+        },
+        "protocol": {
+          "$ref": "#/definitions/SafeInteger"
+        },
+        "profile": {
+          "$ref": "#/definitions/Profile"
+        },
+        "sessions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "protocol",
+        "profile",
+        "sessions"
+      ]
+    },
+    "Profile": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "origin": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "version",
+        "origin"
+      ]
+    },
+    "NativeResult": {
+      "description": "Result-side shape: schema export and conformance only.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "result"
+        },
+        "id": {
+          "type": "string"
+        },
+        "response": {
+          "$ref": "#/definitions/ResultEnvelope"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "id",
+        "response"
+      ]
+    },
+    "ResultEnvelope": {
+      "description": "Result-side shape: schema export and conformance only.",
+      "anyOf": [
+        {
+          "$ref": "#/definitions/Success"
+        },
+        {
+          "$ref": "#/definitions/FailureEnvelope"
+        }
+      ]
+    },
+    "Success": {
+      "description": "Result-side shape: schema export and conformance only.",
+      "type": "object",
+      "properties": {
+        "success": {
+          "const": true
+        },
+        "data": true
+      },
+      "additionalProperties": false,
+      "required": [
+        "success",
+        "data"
+      ]
+    },
+    "FailureEnvelope": {
+      "description": "Result-side shape: schema export and conformance only.",
+      "type": "object",
+      "properties": {
+        "success": {
+          "const": false
+        },
+        "error": {
+          "$ref": "#/definitions/Failure"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "success",
+        "error"
+      ]
+    },
+    "Failure": {
+      "description": "Result-side shape: schema export and conformance only.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "effect_state": {
+          "description": "Result-side shape: schema export and conformance only.",
+          "type": "string",
+          "enum": [
+            "none",
+            "unknown"
+          ]
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message"
+      ]
+    },
+    "DocumentSnapshot": {
+      "description": "Result-side shape: schema export and conformance only.",
+      "type": "object",
+      "properties": {
+        "documentId": {
+          "type": "string"
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/SnapshotEntry"
+          }
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "visited": {
+          "$ref": "#/definitions/SafeInteger"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "documentId",
+        "entries",
+        "truncated",
+        "visited"
+      ]
+    },
+    "SnapshotEntry": {
+      "description": "Result-side shape: schema export and conformance only.",
+      "type": "object",
+      "properties": {
+        "localRef": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "depth": {
+          "$ref": "#/definitions/SafeInteger"
+        },
+        "states": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "box": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number",
+              "format": "double"
+            },
+            "y": {
+              "type": "number",
+              "format": "double"
+            },
+            "width": {
+              "type": "number",
+              "format": "double"
+            },
+            "height": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "x",
+            "y",
+            "width",
+            "height"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "localRef",
+        "role",
+        "name",
+        "depth",
+        "states"
+      ]
+    },
+    "Measurement": {
+      "description": "Result-side shape: schema export and conformance only.",
+      "type": "object",
+      "properties": {
+        "documentId": {
+          "type": "string"
+        },
+        "width": {
+          "type": "number",
+          "format": "double"
+        },
+        "height": {
+          "type": "number",
+          "format": "double"
+        },
+        "scrollX": {
+          "type": "number",
+          "format": "double"
+        },
+        "scrollY": {
+          "type": "number",
+          "format": "double"
+        },
+        "box": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number",
+              "format": "double"
+            },
+            "y": {
+              "type": "number",
+              "format": "double"
+            },
+            "width": {
+              "type": "number",
+              "format": "double"
+            },
+            "height": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "x",
+            "y",
+            "width",
+            "height"
+          ]
+        },
+        "localRef": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "documentId",
+        "width",
+        "height",
+        "scrollX",
+        "scrollY"
+      ]
+    },
+    "FrameGeometry": {
+      "description": "Result-side shape: schema export and conformance only.",
+      "type": "object",
+      "properties": {
+        "documentId": {
+          "type": "string"
+        },
+        "width": {
+          "type": "number",
+          "format": "double"
+        },
+        "height": {
+          "type": "number",
+          "format": "double"
+        },
+        "scrollX": {
+          "type": "number",
+          "format": "double"
+        },
+        "scrollY": {
+          "type": "number",
+          "format": "double"
+        },
+        "box": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number",
+              "format": "double"
+            },
+            "y": {
+              "type": "number",
+              "format": "double"
+            },
+            "width": {
+              "type": "number",
+              "format": "double"
+            },
+            "height": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "x",
+            "y",
+            "width",
+            "height"
+          ]
+        },
+        "localRef": {
+          "type": "string"
+        },
+        "content": {
+          "$ref": "#/definitions/Rect"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "documentId",
+        "width",
+        "height",
+        "scrollX",
+        "scrollY",
+        "content"
+      ]
+    },
+    "Rect": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number",
+          "format": "double"
+        },
+        "y": {
+          "type": "number",
+          "format": "double"
+        },
+        "width": {
+          "type": "number",
+          "format": "double"
+        },
+        "height": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ]
+    },
+    "ContentSuccess": {
+      "description": "Result-side shape: schema export and conformance only.",
+      "type": "object",
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "data": true
+      },
+      "additionalProperties": false,
+      "required": [
+        "ok",
+        "data"
+      ]
+    },
+    "ContentFailure": {
+      "description": "Result-side shape: schema export and conformance only.",
+      "type": "object",
+      "properties": {
+        "ok": {
+          "const": false
+        },
+        "error": {
+          "$ref": "#/definitions/Failure"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "ok",
+        "error"
+      ]
+    },
+    "SameSite": {
+      "type": "string",
+      "enum": [
+        "no_restriction",
+        "lax",
+        "strict"
+      ]
+    },
+    "ImageFormat": {
+      "type": "string",
+      "enum": [
+        "png",
+        "jpeg"
+      ]
+    },
+    "EffectState": {
+      "description": "Result-side shape: schema export and conformance only.",
+      "type": "string",
+      "enum": [
+        "none",
+        "unknown"
+      ]
+    }
+  }
+}

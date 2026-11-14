@@ -1,3 +1,5 @@
+//! Canonical wire DTOs. Results are forwarded as raw JSON, so result-side shapes are schema-only.
+use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
@@ -33,6 +35,18 @@ impl<'de, T: Deserialize<'de>> Deserialize<'de> for Optional<T> {
         T::deserialize(d).map(|value| Self(Some(value)))
     }
 }
+impl<T: JsonSchema> JsonSchema for Optional<T> {
+    fn schema_name() -> std::borrow::Cow<'static, str> {
+        T::schema_name()
+    }
+    fn inline_schema() -> bool {
+        true
+    }
+    fn json_schema(g: &mut schemars::SchemaGenerator) -> schemars::Schema {
+        T::json_schema(g)
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(try_from = "u64", into = "u64")]
 pub struct SafeInteger(pub u64);
@@ -54,6 +68,43 @@ impl From<SafeInteger> for u64 {
         value.0
     }
 }
+impl JsonSchema for SafeInteger {
+    fn schema_name() -> std::borrow::Cow<'static, str> {
+        "SafeInteger".into()
+    }
+    fn json_schema(_: &mut schemars::SchemaGenerator) -> schemars::Schema {
+        schemars::json_schema!({"type":"integer","minimum":0,"maximum":Self::MAX})
+    }
+}
+
+// Serialized and checked as the plain value.
+macro_rules! literal {
+    ($(#[$meta:meta])* $name:ident, $expected:expr, $owned:ty) => {
+        $(#[$meta])*
+        #[derive(Debug, Clone, PartialEq)]
+        pub struct $name;
+        impl Serialize for $name {
+            fn serialize<S: serde::Serializer>(&self, s: S) -> std::result::Result<S::Ok, S::Error> {
+                $expected.serialize(s)
+            }
+        }
+        impl<'de> Deserialize<'de> for $name {
+            fn deserialize<D: Deserializer<'de>>(d: D) -> std::result::Result<Self, D::Error> {
+                match <$owned>::deserialize(d) {
+                    Ok(value) if value == $expected => Ok(Self),
+                    _ => Err(serde::de::Error::custom("incorrect wire discriminant")),
+                }
+            }
+        }
+        impl JsonSchema for $name {
+            fn schema_name() -> std::borrow::Cow<'static, str> { stringify!($name).into() }
+            fn inline_schema() -> bool { true }
+            fn json_schema(_: &mut schemars::SchemaGenerator) -> schemars::Schema {
+                schemars::json_schema!({"const": $expected})
+            }
+        }
+    };
+}
 literal!(Yes, true, bool);
 literal!(No, false, bool);
 literal!(Client, "client", String);
@@ -61,6 +112,77 @@ literal!(RpcTag, "rpc", String);
 literal!(HelloTag, "hello", String);
 literal!(ResultTag, "result", String);
 
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct FileSpec {
+    pub name: String,
+    pub size: SafeInteger,
+    pub r#type: String,
+}
+/// Result-side shape: schema export and conformance only.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Failure {
+    pub code: String,
+    pub message: String,
+    #[serde(default, skip_serializing_if = "Optional::is_none")]
+    pub effect_state: Optional<EffectState>,
+    #[serde(default, skip_serializing_if = "Optional::is_none")]
+    pub details: Optional<Map<String, Value>>,
+}
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Profile {
+    pub id: String,
+    pub name: String,
+    pub version: String,
+    pub origin: String,
+}
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Hello {
+    pub r#type: HelloTag,
+    pub protocol: SafeInteger,
+    pub profile: Profile,
+    pub sessions: Vec<String>,
+}
+/// Result-side shape: schema export and conformance only.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Success {
+    pub success: Yes,
+    pub data: Value,
+}
+/// Result-side shape: schema export and conformance only.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct FailureEnvelope {
+    pub success: No,
+    pub error: Failure,
+}
+/// Result-side shape: schema export and conformance only.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(untagged)]
+pub enum ResultEnvelope {
+    Success(Success),
+    Failure(FailureEnvelope),
+}
+/// Result-side shape: schema export and conformance only.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct NativeResult {
+    pub r#type: ResultTag,
+    pub id: String,
+    pub response: ResultEnvelope,
+}
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Rect {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
 /// Result-side shape: schema export and conformance only.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
@@ -69,4 +191,18 @@ pub struct DocumentSnapshot {
     pub entries: Vec<SnapshotEntry>,
     pub truncated: bool,
     pub visited: SafeInteger,
+}
+/// Result-side shape: schema export and conformance only.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ContentSuccess {
+    pub ok: Yes,
+    pub data: Value,
+}
+/// Result-side shape: schema export and conformance only.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ContentFailure {
+    pub ok: No,
+    pub error: Failure,
 }

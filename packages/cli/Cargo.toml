@@ -7,7 +7,12 @@ license = "MIT"
 publish = false
 default-run = "agent-firefox"
 
+[[bin]]
+name = "af-contracts"
+path = "src/bin/contracts.rs"
+
 [dependencies]
+schemars = { version = "=1.2.3", features = ["preserve_order"] }
 serde_json = { version = "1", features = ["preserve_order", "raw_value"] }
 serde = { version = "1", features = ["derive"] }
 base64 = "0.22"
