@@ -25,6 +25,7 @@ clap = { version = "4", default-features = false, features = [
   "suggestions",
 ] }
 rustix = { version = "1", features = ["fs", "process"] }
+csv = "1.4"
 mime_guess = { version = "2", default-features = false }
 tokio = { version = "1", default-features = false, features = [
   "rt",
