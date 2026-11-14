@@ -454,6 +454,54 @@ export const hooked: ContentHandlers = {
   errors: ({hook}, args) => hook.execute("errors", args),
   dialog: ({hook}, args) => hook.execute("dialog", args),
 };
+function extract(element: HTMLElement, kind: string): object {
+  let result: object;
+  if (kind === "table") {
+    if (!(element instanceof HTMLTableElement))
+      throw new AgentError("unsupported_target", "extract table requires an HTML table");
+    const all = [...element.rows],
+      selected = all.slice(0, LIMITS.extractRows);
+    if (selected.some((row) => row.cells.length > LIMITS.extractColumns))
+      throw new AgentError("result_too_large", "Table exceeds 50 columns");
+    const rows = selected.map((row) => [...row.cells].map((cell) => normalize(cell.textContent)));
+    const header = selected[0] && [...selected[0].cells].every((cell) => cell.localName === "th");
+    result = {
+      kind,
+      headers: header ? rows.shift() : [],
+      rows,
+      coverage: {
+        source: "loaded-dom-only",
+        truncated: all.length > LIMITS.extractRows,
+        totalDomRows: all.length,
+        spansExpanded: false,
+      },
+    };
+  } else {
+    if (!["ul", "ol"].includes(element.localName))
+      throw new AgentError("unsupported_target", "extract list requires ul or ol");
+    const all = [...element.children].filter((node) => node.localName === "li");
+    result = {
+      kind: "list",
+      items: all.slice(0, LIMITS.extractRows).map((item) => normalize(item.textContent)),
+      coverage: {
+        source: "loaded-dom-only",
+        truncated: all.length > LIMITS.extractRows,
+        totalDomItems: all.length,
+      },
+    };
+  }
+  if (encodedSize(result) > LIMITS.readBytes)
+    throw new AgentError(
+      "result_too_large",
+      "Extraction exceeds 256 KiB; choose a smaller table/list",
+    );
+  return result;
+}
+export const handlers: ContentHandlers = {
+  storage: (_ctx, args) => storage(args),
+  extract: onElement((_ctx, args, element) => extract(element, args.field!)),
+};
+
 function measure(args: Args, refs: DocumentRefs): Measurement {
   let box, localRef;
   if (args.selector || args.localRef) {

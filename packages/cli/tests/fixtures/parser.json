@@ -3396,6 +3396,110 @@
       }
     },
     {
+      "argv": ["--json", "extract", "table", "#a"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "extract",
+          "args": {
+            "selector": "#a",
+            "field": "table"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "extract",
+        "table",
+        "#a"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "extract",
+          "args": {
+            "selector": "#a",
+            "field": "table"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "extract", "list", "#a", "--format", "json"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "extract",
+          "args": {
+            "selector": "#a",
+            "field": "list"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "extract",
+        "list",
+        "#a",
+        "--format",
+        "json"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "extract",
+          "args": {
+            "selector": "#a",
+            "field": "list"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
       "argv": [
         "--json",
         "batch",
@@ -4228,6 +4332,41 @@
         "error": {
           "code": "invalid_arguments",
           "message": "the following required arguments were not provided: <VALUE>"
+        }
+      }
+    },
+    {
+      "argv": ["--json", "extract", "table", "#a", "--format", "bad"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "invalid value 'bad' for '--format <FORMAT>' [possible values: json, csv]"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "extract",
+        "table",
+        "#a",
+        "--format",
+        "bad"
+      ],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "invalid value 'bad' for '--format <FORMAT>' [possible values: json, csv]"
         }
       }
     },

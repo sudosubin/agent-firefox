@@ -127,6 +127,8 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `storage session get [KEY]`: All entries, or one key
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `storage session set <KEY> <VALUE>`: Set one key
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `storage session clear [KEY]`: Remove one key, or all
+- <img src="assets/browserskill.webp" width="16" height="16" alt="BrowserSkill"> `extract [--format <FORMAT>] <KIND> <SELECTOR>`: Extract a loaded table or list
+  - Loaded DOM only; CSV output neutralises formula prefixes.
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `state load <NAME>`: Restore a saved state
   - Only on a page of the saved origin; reload to apply.
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `state list`: Saved states
