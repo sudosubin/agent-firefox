@@ -2,6 +2,8 @@ import fs from "node:fs/promises";
 import {createRequire} from "node:module";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
+import {ADDON_ID, HOST_NAME, VERSION} from "./src/protocol/generated/constants";
+
 const here = path.dirname(fileURLToPath(import.meta.url));
 
 function script(name: string, entry: string): EnvironmentOptions {

@@ -1,4 +1,6 @@
 import type {Args} from "@extension/protocol/types";
+import {COMMANDS, READ_ONLY_ACTIONS} from "@extension/protocol/generated/constants";
+
 /** Command facts from the Rust command table (cli/src/commands/spec.rs, contracts:generate). */
 type Name = keyof typeof COMMANDS;
 type Spec = (typeof COMMANDS)[Name];

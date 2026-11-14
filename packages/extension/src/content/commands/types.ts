@@ -1,3 +1,5 @@
+/** What a content-side command can use: the document's refs, control state and services. */
+import type {COMMANDS} from "@extension/protocol/generated/constants";
 import type {Args} from "@extension/protocol/index";
 import type {DocumentRefs} from "@extension/content/dom";
 type Result = object | Promise<object>;
