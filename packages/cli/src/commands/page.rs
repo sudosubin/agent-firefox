@@ -28,6 +28,24 @@ pub enum Cmd {
         #[arg(long)]
         clear: bool,
     },
+    /// Page dialogs (alert/confirm/prompt) in task tabs
+    ///
+    /// Non-blocking and dismissed by default; run accept [TEXT] or dismiss before the triggering
+    /// action.
+    Dialog {
+        #[command(subcommand)]
+        op: Option<DialogOp>,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+pub enum DialogOp {
+    /// Recorded dialogs and the pending answer
+    Status,
+    /// Accept the next dialog (prompt text optional)
+    Accept { text: Option<String> },
+    /// Dismiss the next dialog
+    Dismiss,
 }
 
 #[derive(ValueEnum, Clone, Copy, Debug)]

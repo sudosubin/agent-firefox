@@ -7,6 +7,7 @@ type Entry = Record<string, unknown> & {kind: string; time: number};
 export class HookBridge {
   private console: Entry[] = [];
   private errors: Entry[] = [];
+  private dialogs: Entry[] = [];
   private dropped = {console: 0, errors: 0, dialogs: 0};
   private next: {action: string; text?: string} | undefined;
   hooked = false;
@@ -30,6 +31,10 @@ export class HookBridge {
   /** Fixed geolocation for the page hook, or null to restore the real API. */
   geolocation(geo: Record<string, number> | null): void {
     this.control({geo});
+  }
+  /** Arms or disarms non-blocking dialogs in the page hook. */
+  arm(armed: boolean): void {
+    this.control({armed});
   }
   private control(value: Record<string, unknown>): void {
     this.target.dispatchEvent(new CustomEvent(HOOK_CONTROL, {detail: JSON.stringify(value)}));

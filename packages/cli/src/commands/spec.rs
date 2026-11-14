@@ -83,6 +83,7 @@ commands! {
     FRAME_OF = "frame.of", Document, "r";
     CONSOLE = "console", Hook, "rb";
     ERRORS = "errors", Hook, "rb";
+    DIALOG = "dialog", Hook, "b";
     PING = "ping", Internal, "r";
     MEASURE = "measure", Internal, "r";
     MEASUREMANY = "measureMany", Internal, "r";

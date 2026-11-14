@@ -89,4 +89,56 @@ export class ContentCommands {
       documentId: target.args.documentId,
     };
   }
+  /** Console/errors read every frame; dialog answers apply to the main document. */
+  private async pageHook(
+    session: Session,
+    rpc: Rpc,
+    tabId: number,
+  ): Promise<Record<string, unknown>> {
+    const {command, args} = rpc;
+    if (command === "dialog" && args.action !== "status") {
+      this.canAct(session);
+      await this.bridge.grant(tabId, 0, rpc, () => this.canAct(session));
+      return this.bridge.send(tabId, 0, command, args, rpc);
+    }
+    const frames = ((await browser.webNavigation.getAllFrames({tabId})) || []).slice(
+      0,
+      LIMITS.frames,
+    );
+    const key = command === "dialog" ? "dialogs" : "entries";
+    const merged: Record<string, unknown>[] = [];
+    const gaps: {frameId: number; reason: string}[] = [];
+    let dropped = 0,
+      hooked = false,
+      pending: unknown = null;
+    for (const frame of frames) {
+      try {
+        const data = await this.bridge.send<Record<string, unknown>>(
+          tabId,
+          frame.frameId,
+          command,
+          args,
+          rpc,
+        );
+        for (const entry of (data[key] as Record<string, unknown>[]) || [])
+          merged.push({...entry, frameId: frame.frameId});
+        dropped += Number(data.dropped || 0);
+        hooked ||= data.hooked === true;
+        if (frame.frameId === 0) pending = data.pending ?? null;
+      } catch (cause) {
+        gaps.push({
+          frameId: frame.frameId,
+          reason: cause instanceof AgentError ? cause.code : "frame_unavailable",
+        });
+      }
+    }
+    merged.sort((a, b) => Number(a.time) - Number(b.time));
+    return {
+      [key]: merged,
+      ...(command === "dialog" ? {pending} : {dropped}),
+      hooked,
+      source: "page-hook",
+      coverage: {frames: frames.length, gaps},
+    };
+  }
 }

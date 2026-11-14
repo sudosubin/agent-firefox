@@ -24,6 +24,11 @@ pub(crate) struct Global {
     #[arg(long, global = true, value_name = "MS",
           value_parser = clap::value_parser!(u64).range(TIMEOUT_MS))]
     timeout: Option<u64>,
+    /// Wrap page-sourced output in nonce markers
+    ///
+    /// Page-sourced output: snapshot, value/text/html, CSV, console and dialog entries. The CLI makes the nonce after the result leaves the browser, so the page cannot know it.
+    #[arg(long, global = true)]
+    content_boundaries: bool,
     /// Print the JSON envelope
     #[arg(long, global = true)]
     json: bool,

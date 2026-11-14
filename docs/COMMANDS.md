@@ -9,6 +9,8 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
 - `--session NAME`: Task session name [env: AGENT_FIREFOX_SESSION] [default: default]
 - `--tab TAB`: Run this command against a tab (N, tN or label) without changing selection
 - `--timeout MS`: Command timeout in milliseconds [default: 10000]
+- `--content-boundaries`: Wrap page-sourced output in nonce markers
+  - Page-sourced output: snapshot, value/text/html, CSV, console and dialog entries. The CLI makes the nonce after the result leaves the browser, so the page cannot know it.
 - `--json`: Print the JSON envelope
 <!-- globals:end -->
 
@@ -97,6 +99,11 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
   - Only messages after the session selected or created the tab; entries are page data.
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `errors [--clear]`: Uncaught page errors from task tabs
   - Hooked and bounded like console.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `dialog [COMMAND]`: Page dialogs (alert/confirm/prompt) in task tabs
+  - Non-blocking and dismissed by default; run accept [TEXT] or dismiss before the triggering action.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `dialog status`: Recorded dialogs and the pending answer
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `dialog accept [TEXT]`: Accept the next dialog (prompt text optional)
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `dialog dismiss`: Dismiss the next dialog
 ### set
 
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `set <COMMAND>`: Emulation for task tabs

@@ -5,6 +5,8 @@ import os from "node:os";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {build} from "vite-plus/pack";
+/** Input, dialog and console surfaces. */
+const agentPage = `<h1>Agent features</h1>
 <button id="dbl" ondblclick="out('dbl')">Double</button>
 <style>#hover:hover{color:rgb(0,128,0)}</style><div id="hover" onmouseenter="out('hover')" style="padding:8px">Hover me</div>
 <ul><li id="drag-a" draggable="true">Drag A</li><li id="drop" style="padding:12px;border:1px dashed">Drop here</li></ul>

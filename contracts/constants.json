@@ -5,7 +5,8 @@
   "ADDON_ID": "agent-firefox@sudosubin.com",
   "READ_ONLY_ACTIONS": {
     "find": ["text","count"],
-    "storage": ["get"]
+    "storage": ["get"],
+    "dialog": ["status"]
   },
   "COMMANDS": {
     "tab.list": {"scope":"profile","readOnly":true,"batch":false,"pausable":true},
@@ -50,6 +51,7 @@
     "frame.of": {"scope":"document","readOnly":true,"batch":false,"pausable":false},
     "console": {"scope":"hook","readOnly":true,"batch":true,"pausable":false},
     "errors": {"scope":"hook","readOnly":true,"batch":true,"pausable":false},
+    "dialog": {"scope":"hook","readOnly":false,"batch":true,"pausable":false},
     "ping": {"scope":"internal","readOnly":true,"batch":false,"pausable":false},
     "measure": {"scope":"internal","readOnly":true,"batch":false,"pausable":false},
     "measureMany": {"scope":"internal","readOnly":true,"batch":false,"pausable":false},

@@ -4595,6 +4595,58 @@
       }
     },
     {
+      "argv": ["dialog"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "dialog",
+          "args": {
+            "action": "status"
+          },
+          "flags": {
+            "json": false,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": ["dialog", "accept", "yes"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "dialog",
+          "args": {
+            "text": "yes",
+            "action": "accept"
+          },
+          "flags": {
+            "json": false,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": ["dialog", "dismiss"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "dialog",
+          "args": {
+            "action": "dismiss"
+          },
+          "flags": {
+            "json": false,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
       "argv": ["tab", "new", "--label", "docs"],
       "expected": {
         "success": true,
@@ -4940,6 +4992,16 @@
         "error": {
           "code": "invalid_arguments",
           "message": "unrecognized subcommand 'press'"
+        }
+      }
+    },
+    {
+      "argv": ["dialog", "accept", "a", "b"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "unexpected argument 'b' found"
         }
       }
     }
