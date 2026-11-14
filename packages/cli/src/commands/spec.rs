@@ -78,6 +78,7 @@ commands! {
     SCROLL = "scroll", Document, "b";
     SCROLLINTOVIEW = "scrollintoview", Document, "b";
     FIND = "find", Document, "b";
+    READ = "read", Document, "rb";
     MOUSE = "mouse", Document, "b";
     TAP = "tap", Document, "b";
     SWIPE = "swipe", Document, "b";
@@ -94,6 +95,16 @@ commands! {
     PROFILES = "profiles", Host, "r";
     DOCTOR = "doctor", Host, "r";
 }
+/// Commands that are read-only only for some actions. "" stands for no action.
+pub const READ_ONLY_ACTIONS: &[(&str, &[&str])] = &[
+    (name::FIND, &["text", "count"]),
+    (name::STORAGE, &["get"]),
+    (name::COOKIES, &["get"]),
+    (name::DIALOG, &["status"]),
+    (name::CLIPBOARD, &["read", "copy"]),
+    (name::INITSCRIPT, &["list"]),
+    (name::WEBMCP, &["list", "result", "enable", ""]),
+];
 pub fn find(name: &str) -> Option<&'static Spec> {
     COMMANDS.iter().find(|spec| spec.name == name)
 }

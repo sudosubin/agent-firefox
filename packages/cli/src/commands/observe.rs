@@ -32,6 +32,10 @@ pub enum Cmd {
         #[command(subcommand)]
         locator: Locator,
     },
+    /// Agent-readable text of the page (or open URL first)
+    ///
+    /// Readability (Reader View) text, falling back to main/article or body.
+    Read { url: Option<String> },
 }
 
 #[derive(Options, Debug)]

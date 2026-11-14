@@ -67,6 +67,7 @@ type Article = {
   siteName?: string | null;
   content?: string | null;
 };
+type ReadabilityClass = new (document: Document) => {parse(): Article | null};
 const BLOCKS = new Set([
   "p",
   "div",
@@ -96,6 +97,40 @@ function blockText(root: Node): string {
   walk(root);
   return text;
 }
+/** Main text via Readability (the Firefox Reader View engine), else main/article/body. */
+function readPage(): object {
+  const Readability = (globalThis as unknown as Record<symbol, ReadabilityClass | undefined>)[
+    Symbol.for("agent-firefox.readability")
+  ];
+  const article = Readability
+    ? new Readability(document.cloneNode(true) as Document).parse()
+    : null;
+  let text: string, source: string;
+  if (article?.content) {
+    text = blockText(new DOMParser().parseFromString(article.content, "text/html").body);
+    source = "readability";
+  } else {
+    const root = document.querySelector<HTMLElement>("main, article, [role=main]") || document.body;
+    text = root?.innerText || "";
+    source = root === document.body ? "body" : root.localName;
+  }
+  text = text
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n[ \t]+/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  const truncated = encodedSize(text) > LIMITS.readBytes;
+  return {
+    title: article?.title || document.title,
+    url: location.href,
+    ...(article?.byline ? {byline: article.byline} : {}),
+    ...(article?.siteName ? {siteName: article.siteName} : {}),
+    text: truncated ? text.slice(0, LIMITS.readBytes / 2) : text,
+    truncated,
+    source,
+  };
+}
+
 function findElements(args: Args): HTMLElement[] {
   const match = (actual: string | null | undefined, expected = args.text!) =>
     args.exact

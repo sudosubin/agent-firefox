@@ -54,6 +54,8 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `find first <SELECTOR> [ACTION] [VALUES]...`: First element matching a selector
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `find last <SELECTOR> [ACTION] [VALUES]...`: Last element matching a selector
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `find nth <INDEX> <SELECTOR> [ACTION] [VALUES]...`: Nth element (0-based) matching a selector
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `read [URL]`: Agent-readable text of the page (or open URL first)
+  - Readability (Reader View) text, falling back to main/article or body.
 ### act
 
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `click <SELECTOR>`: Click an element
