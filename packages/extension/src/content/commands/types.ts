@@ -2,6 +2,7 @@
 import type {COMMANDS} from "@extension/protocol/generated/constants";
 import type {Args} from "@extension/protocol/index";
 import type {DocumentRefs} from "@extension/content/dom";
+import type {HookBridge} from "@extension/content/hook-bridge";
 type Result = object | Promise<object>;
 /** A command on the document as a whole; it resolves any element itself. */
 type DocumentHandler = (ctx: ContentContext, args: Args) => Result;
