@@ -10,7 +10,8 @@
     "contracts:check": "vpx scripts/contracts.ts --check"
   },
   "dependencies": {
-    "dom-accessibility-api": "0.7.1"
+    "dom-accessibility-api": "0.7.1",
+    "valibot": "1.5.0"
   },
   "devDependencies": {
     "json-schema-to-typescript": "16.0.0"

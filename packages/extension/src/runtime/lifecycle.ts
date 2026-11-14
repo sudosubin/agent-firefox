@@ -50,3 +50,14 @@ export function invalidateTab(id: number, frame?: number): void {
   transfers.discard(id);
 }
 export const closedTabs = new ClosedTabs();
+export function forgetTab(id: number): void {
+  invalidateTab(id);
+  activity.delete(id);
+  agentNavigation.delete(id);
+  for (const session of sessions.values()) {
+    const record = recordOf(session, id);
+    if (!record) continue;
+    closedTabs.remember(session, record);
+    session.tabs = session.tabs.filter((tab) => tab !== record);
+  }
+}

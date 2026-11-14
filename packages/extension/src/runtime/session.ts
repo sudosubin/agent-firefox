@@ -1,3 +1,9 @@
+import {
+  AgentError,
+  type Rpc,
+  validateActionPolicy,
+  validateAllowedDomains,
+} from "@extension/protocol/index";
 /** Sessions: creating or matching one per request, holds and hand-back. */
 
 /** Why a session stopped accepting mutations until hand-back. */

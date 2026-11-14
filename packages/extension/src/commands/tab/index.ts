@@ -1,4 +1,13 @@
 import {AgentError, type Rpc} from "@extension/protocol/index";
+import {
+  attach,
+  forgetTab,
+  invalidateTab,
+  listTabs,
+  newTab,
+  selectTab,
+  syncHooks,
+} from "@extension/runtime/lifecycle";
 import {normalizeUrl} from "@extension/runtime/navigation";
 import type {Session} from "@extension/runtime/session";
 import {deadlineOf, sleep} from "@extension/runtime/time";
