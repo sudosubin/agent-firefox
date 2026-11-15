@@ -312,6 +312,24 @@ mod tests {
                 .collect()
         }
     }
+    fn request(command: &str, session: &str) -> Request {
+        Request {
+            role: Client,
+            protocol: SafeInteger(PROTOCOL),
+            command: command.into(),
+            args: Args::default(),
+            session: session.into(),
+            profile: Default::default(),
+            container: Default::default(),
+            tab: Default::default(),
+            allowed_domains: Default::default(),
+            client_token: Default::default(),
+            confirm_actions: Default::default(),
+            action_policy: Default::default(),
+            timeout: SafeInteger(100),
+            deadline: SafeInteger(now() + 10000),
+        }
+    }
     fn waiting(d: Dispatch) -> Waiter {
         match d {
             Dispatch::Wait(w) => w,

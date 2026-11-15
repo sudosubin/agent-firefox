@@ -110,24 +110,28 @@
     }
   },
   {
+    "type": "ActionPolicy",
     "valid": true,
     "value": {
       "deny": ["eval", "network"]
     }
   },
   {
+    "type": "ActionPolicy",
     "valid": true,
     "value": {
       "allow": ["open", "snapshot"]
     }
   },
   {
+    "type": "ActionPolicy",
     "valid": false,
     "value": {
       "allow": "open"
     }
   },
   {
+    "type": "ActionPolicy",
     "valid": false,
     "value": {
       "block": ["eval"]
@@ -191,6 +195,7 @@
       },
       "session": "task",
       "tab": "docs",
+      "allowedDomains": ["a.test", "*.b.test"],
       "timeout": 1000,
       "deadline": 9007199254740991
     }

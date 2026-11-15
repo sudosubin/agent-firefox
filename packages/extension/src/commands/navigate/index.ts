@@ -6,6 +6,7 @@ import {normalizeUrl} from "@extension/runtime/navigation";
 import {globMatches} from "@extension/runtime/traffic";
 import {agentNavigate, newTab} from "@extension/runtime/lifecycle";
 import {inPage} from "@extension/runtime/page-world";
+import {assertAllowed} from "@extension/runtime/policy";
 import type {Session} from "@extension/runtime/session";
 import {
   agentNavigation,

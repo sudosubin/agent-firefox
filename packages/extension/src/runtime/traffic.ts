@@ -1,4 +1,5 @@
 import {AgentError} from "@extension/protocol/index";
+import {hostAllowed} from "@extension/runtime/policy";
 import type {Session} from "@extension/runtime/session";
 import {recordOf} from "@extension/runtime/session-tabs";
 
@@ -86,4 +87,11 @@ export function extraHeaders(
         ...session.headers,
       };
   return merged;
+}
+export function needsShaping(sessions: Iterable<Session>): {requests: boolean; headers: boolean} {
+  const all = [...sessions];
+  return {
+    requests: all.some((s) => s.allowedDomains || s.offline || s.routes?.length),
+    headers: all.some((s) => s.headers || s.userAgent),
+  };
 }

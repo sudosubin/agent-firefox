@@ -91,6 +91,10 @@ export interface Request {
    */
   tab?: string;
   /**
+   * Session navigation/request allow-list; fixed by the first command.
+   */
+  allowedDomains?: string[];
+  /**
    * Commands held for confirmation in this session (fixed at start).
    */
   confirmActions?: string[];
@@ -225,4 +229,8 @@ export interface ContentSuccess {
 export interface ContentFailure {
   ok: false;
   error: Failure;
+}
+export interface ActionPolicy {
+  allow?: string[];
+  deny?: string[];
 }

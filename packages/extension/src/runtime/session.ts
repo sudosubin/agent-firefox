@@ -19,6 +19,7 @@ export interface Session {
   help?: {message: string; requestedAt: number};
   /** Tab group that collects tabs this session creates (presentation only). */
   groupId?: number;
+  allowedDomains?: string[];
   /** Window created by `tab new --window`; only it may be resized. */
   windowId?: number;
   headers?: Record<string, string>;
@@ -38,6 +39,58 @@ export interface Session {
 
 function sameList(a: string[] = [], b: string[] = []): boolean {
   return new Set(a).symmetricDifference(new Set(b)).size === 0;
+}
+function samePolicy(a: Session["actionPolicy"], b: Session["actionPolicy"]): boolean {
+  return (
+    a !== undefined &&
+    b !== undefined &&
+    (a.allow === undefined) === (b.allow === undefined) &&
+    sameList(a.allow ?? a.deny, b.allow ?? b.deny)
+  );
+}
+export function resolveSession(
+  existing: Session | undefined,
+  request: Pick<Rpc, "command" | "session" | "allowedDomains" | "confirmActions" | "actionPolicy">,
+  requested?: string,
+  target?: TabLike,
+): Session {
+  const allowedDomains = validateAllowedDomains(request.allowedDomains);
+  const policy = validateActionPolicy(request.actionPolicy);
+  const confirmActions = request.confirmActions?.length
+    ? [...new Set(request.confirmActions)]
+    : undefined;
+  if (existing) {
+    if (
+      (policy && !samePolicy(policy, existing.actionPolicy)) ||
+      (confirmActions && !sameList(confirmActions, existing.confirmActions))
+    )
+      throw new AgentError(
+        "policy_mismatch",
+        "This session's action policy was fixed when it started; use a new session",
+        "none",
+      );
+    if (requested && existing.container !== requested)
+      throw new AgentError("container_mismatch", "Session is bound to a different container");
+    if (allowedDomains && !sameList(allowedDomains, existing.allowedDomains))
+      throw new AgentError(
+        "policy_mismatch",
+        "This session's allowed-domains policy was fixed when it started; use a new session",
+        "none",
+      );
+    return existing;
+  }
+  if (!["open", "tab.new", "request-help"].includes(request.command) && !target)
+    throw new AgentError("session_not_found", "Start with open, tab new, or tab N");
+  return {
+    name: request.session,
+    nonce: crypto.randomUUID(),
+    container: requested || inferred || "firefox-default",
+    tabs: [],
+    held: false,
+    ...(allowedDomains ? {allowedDomains} : {}),
+    ...(policy ? {actionPolicy: policy} : {}),
+    ...(confirmActions ? {confirmActions} : {}),
+  };
 }
 /** Holds every session tracking the tab. A help request keeps its reason. */
 export function holdTab(sessions: Iterable<Session>, id: number, reason: HoldReason): boolean {

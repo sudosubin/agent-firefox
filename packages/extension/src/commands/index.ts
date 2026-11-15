@@ -8,6 +8,7 @@ import type {
 } from "@extension/commands/registry";
 import {agentNavigate, commandTab, sessionFor} from "@extension/runtime/lifecycle";
 import {normalizeUrl} from "@extension/runtime/navigation";
+import {assertAllowed, checkPolicy} from "@extension/runtime/policy";
 import {acquireLease, getTab, ownedTab, resolveTabTarget} from "@extension/runtime/session-tabs";
 import {handlers as act} from "@extension/commands/act/index";
 import {handlers as navigate} from "@extension/commands/navigate/index";

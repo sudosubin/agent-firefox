@@ -1,5 +1,10 @@
 //! Command-line surface: clap parses, this maps typed commands onto the wire `Args` DTO.
 use crate::commands::{Command, common::tab_target, spec, wire};
+use crate::protocol::{
+    Error, Result, TIMEOUT_MS,
+    dto::{ActionPolicy, Args},
+    invalid, require,
+};
 use clap::{Args as Options, CommandFactory, FromArgMatches, Parser, error::ErrorKind};
 use serde::Serialize;
 use serde_json::Value;
@@ -30,6 +35,11 @@ pub(crate) struct Global {
     #[arg(long, global = true, value_name = "MS",
           value_parser = clap::value_parser!(u64).range(TIMEOUT_MS))]
     timeout: Option<u64>,
+    /// Session domain allow-list, fixed when the session starts (a.com,*.b.com)
+    ///
+    /// `*.b.com` also matches b.com. Another value on an existing session: policy_mismatch. Requests from session tabs (documents, iframes, XHR, WebSocket) to other hosts are cancelled, except while a human holds every tracking session; worker requests without a tab are not covered.
+    #[arg(long, global = true, value_name = "LIST", value_delimiter = ',')]
+    allowed_domains: Option<Vec<String>>,
     /// Wrap page-sourced output in nonce markers
     ///
     /// Page-sourced output: snapshot, value/text/html, CSV, console and dialog entries. The CLI makes the nonce after the result leaves the browser, so the page cannot know it.
@@ -47,8 +57,37 @@ pub(crate) struct Global {
     /// A listed command or group (e.g. network) returns confirmation_required with details.id; `confirm ID` runs it, `deny ID` drops it. Holds expire after 5 minutes.
     #[arg(long, global = true, value_name = "LIST", value_delimiter = ',')]
     confirm_actions: Option<Vec<String>>,
+    /// Session command policy: JSON {"allow":[...]} or {"deny":[...]}, or a file path [env: AGENT_FIREFOX_ACTION_POLICY]
+    ///
+    /// Fixed when the session starts. Other commands fail with action_denied and have no effect.
+    #[arg(long, global = true, value_name = "JSON|PATH")]
+    action_policy: Option<String>,
 }
 
+/// Resolved globals. Only routing/policy fields reach the native host.
+#[derive(Serialize, Debug, Clone, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Flags {
+    pub json: bool,
+    pub session: String,
+    pub timeout: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub profile: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tab: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub allowed_domains: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub content_boundaries: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_output: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub confirm_actions: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub action_policy: Option<ActionPolicy>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub enable: Vec<String>,
+}
 /// Runs a command in the CLI (local files, composed browser commands) instead of one extension request.
 pub type Handler = fn(&Parsed) -> Result<Value>;
 fn nonempty(value: Option<String>) -> Option<String> {
@@ -76,6 +115,23 @@ fn usage_error(error: clap::Error) -> Error {
         .join(" ");
     invalid(message.trim_start_matches("error: "))
 }
+fn domain_pattern(value: &str) -> Result<String> {
+    let pattern = value.trim().to_ascii_lowercase();
+    let host = pattern.strip_prefix("*.").unwrap_or(&pattern);
+    require(
+        !host.is_empty()
+            && host.len() <= 253
+            && host.split('.').all(|part| {
+                !part.is_empty()
+                    && part.len() <= 63
+                    && part
+                        .bytes()
+                        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+            }),
+        "--allowed-domains expects host patterns such as example.com or *.example.com",
+    )?;
+    Ok(pattern)
+}
 /// Session names become CLI file names, so check them first, exactly as the native host does.
 pub(crate) fn session_name(session: &str) -> Result<()> {
     if crate::runtime::valid_session(session) {
@@ -87,6 +143,67 @@ pub(crate) fn session_name(session: &str) -> Result<()> {
         ))
     }
 }
+fn flags(global: &Global, env_value: Env) -> Result<Flags> {
+    let allowed_domains = match &global.allowed_domains {
+        Some(list) => {
+            require(
+                !list.is_empty() && list.len() <= 64,
+                "--allowed-domains takes 1..64 patterns",
+            )?;
+            Some(
+                list.iter()
+                    .map(|d| domain_pattern(d))
+                    .collect::<Result<Vec<_>>>()?,
+            )
+        }
+        None => None,
+    };
+    let session = nonempty(global.session.clone())
+        .or_else(|| env_value("AGENT_FIREFOX_SESSION"))
+        .unwrap_or_else(|| "default".into());
+    session_name(&session)?;
+    Ok(Flags {
+        json: global.json,
+        session,
+        timeout: global.timeout.unwrap_or(10000),
+        profile: nonempty(global.profile.clone()).or_else(|| env_value("AGENT_FIREFOX_PROFILE")),
+        container: global.container.clone(),
+        tab: global.tab.as_deref().map(tab_target).transpose()?,
+        allowed_domains,
+        content_boundaries: global.content_boundaries,
+        max_output: global.max_output,
+        confirm_actions: global.confirm_actions.clone().or_else(|| {
+            env_value("AGENT_FIREFOX_CONFIRM_ACTIONS")
+                .map(|list| list.split(',').map(|s| s.trim().to_owned()).collect())
+        }),
+        init_scripts: global.init_scripts.clone(),
+        enable: global.enable.clone(),
+        capture_flow: global.capture.iter().any(|c| c == "flow")
+            || env_value("AGENT_FIREFOX_CAPTURE")
+                .is_some_and(|v| v.split(',').any(|c| c.trim() == "flow")),
+        action_policy: nonempty(global.action_policy.clone())
+            .or_else(|| env_value("AGENT_FIREFOX_ACTION_POLICY"))
+            .as_deref()
+            .map(|text| -> Result<ActionPolicy> {
+                // Inline JSON, or a file path ("@" prefix optional).
+                let json = if text.trim_start().starts_with('{') {
+                    text.to_owned()
+                } else {
+                    std::fs::read_to_string(text.strip_prefix('@').unwrap_or(text))?
+                };
+                let policy: ActionPolicy = serde_json::from_str(&json).map_err(|_| {
+                    invalid(r#"--action-policy takes {"allow":[...]} or {"deny":[...]}"#)
+                })?;
+                require(
+                    policy.allow.is_none() != policy.deny.is_none(),
+                    "--action-policy needs exactly one of allow or deny",
+                )?;
+                Ok(policy)
+            })
+            .transpose()?,
+    })
+}
+
 /// A typed command: one table command with its wire arguments, plus what the CLI needs to run it.
 pub(crate) struct Wire {
     pub command: &'static str,
@@ -127,6 +244,25 @@ impl Wire {
     }
 }
 
+/// `help`/`version` read no environment or policy file, so a broken AGENT_FIREFOX_ACTION_POLICY cannot hide help.
+fn local_only(command: &str, help: Option<String>, argv: &[String]) -> Result<Parsed> {
+    Ok(Parsed {
+        command: command.into(),
+        args: Args::default(),
+        flags: Flags {
+            json: json_requested(argv),
+            ..flags(&Global::default(), |_| None)?
+        },
+        output: None,
+        name: None,
+        files: Vec::new(),
+        local: Local {
+            help,
+            ..Local::default()
+        },
+        run: None,
+    })
+}
 pub(crate) fn parse_with_globals(argv: &[String]) -> Result<(Global, Parsed)> {
     parse_in(argv, env_value)
 }

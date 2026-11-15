@@ -1,6 +1,8 @@
 /** Network: requests, capture, routes, replay. */
 import type {Handler, Handlers} from "@extension/commands/registry";
 import {AgentError, type Args} from "@extension/protocol/index";
+import {updatePolicyListener} from "@extension/runtime/requests";
+import {assertAllowed} from "@extension/runtime/policy";
 import type {Session} from "@extension/runtime/session";
 import {assertControl, content, networkFor, save} from "@extension/runtime/state";
 import {addRoute, removeRoute, resourceTypes} from "@extension/runtime/traffic";

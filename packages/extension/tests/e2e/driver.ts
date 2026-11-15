@@ -64,6 +64,60 @@ export class Driver {
       throw new Error("WebDriver " + endpoint + ": " + JSON.stringify(data));
     return data.value;
   }
+  async start(xpi: string): Promise<void> {
+    const {root, env, firefox, driverBinary, originalProcesses} = this.options;
+    const port = await freePort();
+    this.base = `http://127.0.0.1:${port}`;
+    const directory = path.join(root, this.label);
+    await fs.mkdir(directory);
+    this.browserProfile = path.join(directory, "profile");
+    await fs.mkdir(this.browserProfile);
+    await this.options.prepareProfile?.(this.browserProfile);
+    const home = path.join(directory, "home");
+    await fs.mkdir(home);
+    const fd = fsSync.openSync(path.join(directory, "geckodriver.log"), "w");
+    // The test plays the human in the chrome context (popup, tab moves).
+    const args = ["--host", "127.0.0.1", "--port", String(port), "--allow-system-access"];
+    this.child = spawn(driverBinary, args, {
+      stdio: ["ignore", fd, fd],
+      env: {
+        ...env,
+        HOME: home,
+        MOZ_APP_DATA: path.join(directory, "appdata"),
+        MOZ_LOCAL_APP_DATA: path.join(directory, "cache"),
+      },
+    });
+    fsSync.closeSync(fd);
+    await until(
+      () => this.api("/status"),
+      (value) => value.ready === true,
+    );
+    const value = await this.api("/session", "POST", {
+      capabilities: {
+        alwaysMatch: {
+          browserName: "firefox",
+          "moz:firefoxOptions": {
+            binary: firefox,
+            args: ["-headless", "-no-remote", "-profile", this.browserProfile],
+            prefs: {
+              "browser.shell.checkDefaultBrowser": false,
+              "browser.startup.page": 0,
+              "browser.startup.homepage": "about:blank",
+              "browser.newtabpage.enabled": false,
+              "privacy.userContext.enabled": true,
+              "datareporting.policy.dataSubmissionEnabled": false,
+              "toolkit.telemetry.enabled": false,
+            },
+          },
+        },
+      },
+    });
+    this.id = value.sessionId;
+    this.pid = value.capabilities["moz:processID"];
+    assert(!originalProcesses.includes(this.pid), "Must not attach to an existing Firefox");
+    assert.equal(path.resolve(value.capabilities["moz:profile"]), this.browserProfile);
+    await this.command("moz/addon/install", "POST", {path: xpi, temporary: true});
+  }
   command(endpoint: string, method = "GET", body?: unknown) {
     return this.api(`/session/${this.id}/${endpoint}`, method, body);
   }

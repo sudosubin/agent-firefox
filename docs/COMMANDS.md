@@ -11,12 +11,16 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
 - `--session NAME`: Task session name [env: AGENT_FIREFOX_SESSION] [default: default]
 - `--tab TAB`: Run this command against a tab (N, tN or label) without changing selection
 - `--timeout MS`: Command timeout in milliseconds [default: 10000]
+- `--allowed-domains LIST`: Session domain allow-list, fixed when the session starts (a.com,*.b.com)
+  - `*.b.com` also matches b.com. Another value on an existing session: policy_mismatch. Requests from session tabs (documents, iframes, XHR, WebSocket) to other hosts are cancelled, except while a human holds every tracking session; worker requests without a tab are not covered.
 - `--content-boundaries`: Wrap page-sourced output in nonce markers
   - Page-sourced output: snapshot, value/text/html, CSV, console and dialog entries. The CLI makes the nonce after the result leaves the browser, so the page cannot know it.
 - `--max-output CHARS`: Truncate page-sourced text output to this many characters
 - `--json`: Print the JSON envelope
 - `--confirm-actions LIST`: Hold these commands for "confirm ID" (fixed when the session starts) [env: AGENT_FIREFOX_CONFIRM_ACTIONS]
   - A listed command or group (e.g. network) returns confirmation_required with details.id; `confirm ID` runs it, `deny ID` drops it. Holds expire after 5 minutes.
+- `--action-policy JSON|PATH`: Session command policy: JSON {"allow":[...]} or {"deny":[...]}, or a file path [env: AGENT_FIREFOX_ACTION_POLICY]
+  - Fixed when the session starts. Other commands fail with action_denied and have no effect.
 <!-- globals:end -->
 
 ## Commands
@@ -168,6 +172,7 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
   - AES-256-GCM in ~/.agent-firefox/auth/; passwords are never printed.
 ### session
 
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `session [COMMAND]`: This session's tabs and policy; "session list" for all sessions
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `session list`: All sessions in the profile
 - <img src="assets/browserskill.webp" width="16" height="16" alt="BrowserSkill"> `request-help <MESSAGE>`: Ask the human for help; the task stays held until hand-back
   - Only the human's hand-back in the popup releases it; wait with wait --handback.

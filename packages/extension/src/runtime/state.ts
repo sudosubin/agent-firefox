@@ -1,6 +1,7 @@
 import {ContentBridge} from "@extension/runtime/content-bridge";
 import {ContentCommands} from "@extension/runtime/content-commands";
 import {NetworkLog} from "@extension/runtime/network-log";
+import {Confirmations} from "@extension/runtime/policy";
 import {References} from "@extension/runtime/references";
 import {type Session, canAct} from "@extension/runtime/session";
 import {recordOf} from "@extension/runtime/session-tabs";

@@ -9,6 +9,7 @@ import {
   syncHooks,
 } from "@extension/runtime/lifecycle";
 import {normalizeUrl} from "@extension/runtime/navigation";
+import {assertAllowed} from "@extension/runtime/policy";
 import type {Session} from "@extension/runtime/session";
 import {assertControl, badges, flags, logError, save, sessions} from "@extension/runtime/state";
 import {deadlineOf, sleep} from "@extension/runtime/time";

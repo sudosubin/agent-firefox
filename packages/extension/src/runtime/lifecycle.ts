@@ -1,6 +1,7 @@
 /** Task tabs and session lifecycle: binding tabs, hooks, navigation, hold and close. */
 import {AgentError, type Rpc} from "@extension/protocol/index";
 import {navigate} from "@extension/runtime/navigation";
+import {updatePolicyListener} from "@extension/runtime/requests";
 import {ClosedTabs, stamp} from "@extension/runtime/tab-keys";
 
 export async function syncHooks(tabId: number, frameId?: number): Promise<void> {

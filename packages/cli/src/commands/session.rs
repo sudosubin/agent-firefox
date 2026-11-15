@@ -12,6 +12,11 @@ use clap::Subcommand;
 
 #[derive(Subcommand, Debug)]
 pub enum Cmd {
+    /// This session's tabs and policy; "session list" for all sessions
+    Session {
+        #[command(subcommand)]
+        op: Option<SessionOp>,
+    },
     /// Ask the human for help; the task stays held until hand-back
     ///
     /// Only the human's hand-back in the popup releases it; wait with wait --handback.

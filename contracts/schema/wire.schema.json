@@ -34,6 +34,9 @@
     "content_failure": {
       "$ref": "#/definitions/ContentFailure"
     },
+    "action_policy": {
+      "$ref": "#/definitions/ActionPolicy"
+    },
     "same_site": {
       "$ref": "#/definitions/SameSite"
     },
@@ -56,6 +59,7 @@
     "frame_geometry",
     "content_success",
     "content_failure",
+    "action_policy",
     "same_site",
     "image_format",
     "effect_state"
@@ -320,12 +324,38 @@
           "description": "Command-scoped tab (native ID or session label); selection is unchanged.",
           "type": "string"
         },
+        "allowedDomains": {
+          "description": "Session navigation/request allow-list; fixed by the first command.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "confirmActions": {
           "description": "Commands held for confirmation in this session (fixed at start).",
           "type": "array",
           "items": {
             "type": "string"
           }
+        },
+        "actionPolicy": {
+          "description": "Allow or deny list of commands for this session (fixed at start).",
+          "type": "object",
+          "properties": {
+            "allow": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "deny": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false
         },
         "timeout": {
           "$ref": "#/definitions/SafeInteger"
@@ -372,12 +402,37 @@
         "tab": {
           "type": "string"
         },
+        "allowedDomains": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "confirmActions": {
           "description": "Commands held for confirmation in this session (fixed at start).",
           "type": "array",
           "items": {
             "type": "string"
           }
+        },
+        "actionPolicy": {
+          "description": "Allow or deny list of commands for this session (fixed at start).",
+          "type": "object",
+          "properties": {
+            "allow": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "deny": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false
         },
         "timeout": {
           "$ref": "#/definitions/SafeInteger"
@@ -821,6 +876,24 @@
         "ok",
         "error"
       ]
+    },
+    "ActionPolicy": {
+      "type": "object",
+      "properties": {
+        "allow": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "deny": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
     },
     "SameSite": {
       "type": "string",

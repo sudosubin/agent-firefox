@@ -161,6 +161,10 @@ pub struct Failure {
     #[serde(default, skip_serializing_if = "Optional::is_none")]
     pub details: Optional<Map<String, Value>>,
 }
+optional!(ActionPolicy {
+    allow: Vec<String>,
+    deny: Vec<String>,
+});
 // Request and Rpc repeat fields instead of #[serde(flatten)], which breaks deny_unknown_fields.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
@@ -175,11 +179,67 @@ pub struct Request {
     /// Command-scoped tab (native ID or session label); selection is unchanged.
     #[serde(default, skip_serializing_if = "Optional::is_none")]
     pub tab: Optional<String>,
+    /// Session navigation/request allow-list; fixed by the first command.
+    #[serde(default, skip_serializing_if = "Optional::is_none")]
+    pub allowed_domains: Optional<Vec<String>>,
     /// Commands held for confirmation in this session (fixed at start).
     #[serde(default, skip_serializing_if = "Optional::is_none")]
     pub confirm_actions: Optional<Vec<String>>,
+    /// Allow or deny list of commands for this session (fixed at start).
+    #[serde(default, skip_serializing_if = "Optional::is_none")]
+    pub action_policy: Optional<ActionPolicy>,
     pub timeout: SafeInteger,
     pub deadline: SafeInteger,
+}
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Rpc {
+    pub r#type: RpcTag,
+    pub id: String,
+    pub protocol: SafeInteger,
+    pub command: String,
+    pub args: Args,
+    pub session: String,
+    #[serde(default, skip_serializing_if = "Optional::is_none")]
+    pub profile: Optional<String>,
+    #[serde(default, skip_serializing_if = "Optional::is_none")]
+    pub container: Optional<String>,
+    #[serde(default, skip_serializing_if = "Optional::is_none")]
+    pub tab: Optional<String>,
+    #[serde(default, skip_serializing_if = "Optional::is_none")]
+    pub allowed_domains: Optional<Vec<String>>,
+    /// Paired-client secret; required only when the profile demands pairing.
+    #[serde(default, skip_serializing_if = "Optional::is_none")]
+    pub client_token: Optional<String>,
+    /// Commands held for confirmation in this session (fixed at start).
+    #[serde(default, skip_serializing_if = "Optional::is_none")]
+    pub confirm_actions: Optional<Vec<String>>,
+    /// Allow or deny list of commands for this session (fixed at start).
+    #[serde(default, skip_serializing_if = "Optional::is_none")]
+    pub action_policy: Optional<ActionPolicy>,
+    pub timeout: SafeInteger,
+    pub deadline: SafeInteger,
+}
+impl Rpc {
+    pub fn from_request(request: Request, id: String) -> Self {
+        Self {
+            r#type: RpcTag,
+            id,
+            protocol: request.protocol,
+            command: request.command,
+            args: request.args,
+            session: request.session,
+            profile: request.profile,
+            container: request.container,
+            tab: request.tab,
+            allowed_domains: request.allowed_domains,
+            client_token: request.client_token,
+            confirm_actions: request.confirm_actions,
+            action_policy: request.action_policy,
+            timeout: request.timeout,
+            deadline: request.deadline,
+        }
+    }
 }
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
