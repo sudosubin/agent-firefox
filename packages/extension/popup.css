@@ -1,8 +1,30 @@
+/* Proton panels, as in Multi-Account Containers. Task colours match the tab groups. */
+@font-face {
+  font-family: "Inter";
+  font-weight: 400;
+  src: url("./fonts/Inter-Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-weight: 500;
+  src: url("./fonts/Inter-Medium.woff2") format("woff2");
+}
 * {
   box-sizing: border-box;
 }
 html {
   background: var(--panel-bg);
+}
+body {
+  width: 352px;
+  margin: 0;
+  background: var(--panel-bg);
+  color: var(--text);
+  font:
+    13px/1.4 "Inter",
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.125px;
 }
 [hidden] {
   display: none !important;
@@ -44,6 +66,40 @@ p {
   background-color: currentColor;
   mask: var(--icon) center / 16px no-repeat;
 }
+[data-icon="arrow-left"] {
+  --icon: url("/icons/arrow-left.svg");
+}
+[data-icon="arrow-right"] {
+  --icon: url("/icons/arrow-right.svg");
+}
+[data-icon="open-in-new"] {
+  --icon: url("/icons/open-in-new.svg");
+}
+[data-icon="help"] {
+  --icon: url("/icons/help.svg");
+}
+[data-icon="delete"] {
+  --icon: url("/icons/delete.svg");
+}
+[data-icon="close"] {
+  --icon: url("/icons/close.svg");
+}
+[data-icon="globe"] {
+  --icon: url("/icons/globe.svg");
+}
+[data-icon="key"] {
+  --icon: url("/icons/key.svg");
+}
+[data-icon="pause"] {
+  --icon: url("/icons/pause.svg");
+}
+[data-icon="play"] {
+  --icon: url("/icons/play.svg");
+}
+[data-icon="move-tab"] {
+  --icon: url("/icons/move-tab.svg");
+}
+
 /* Panel header: 48px centred title, 32px corner buttons 8px from the edge. */
 .panel-header {
   position: relative;
