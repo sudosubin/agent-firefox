@@ -123,6 +123,7 @@ const POPUP: PopupHandlers = {
     return {handedBack: Boolean(task)};
   },
   "ui:pause": ({paused}) => setPaused(paused),
+  "ui:eval": toggle("allowEval"),
 };
 
 browser.runtime.onMessage.addListener((message, sender) => {
