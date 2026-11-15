@@ -12,6 +12,7 @@ import * as navigate from "@extension-tests/e2e/groups/navigate";
 import * as observe from "@extension-tests/e2e/groups/observe";
 import * as act from "@extension-tests/e2e/groups/act";
 import * as tab from "@extension-tests/e2e/groups/tab";
+import * as network from "@extension-tests/e2e/groups/network";
 interface Group {
   verify: (context: Context) => Promise<void>;
   /** Destructive checks, run after every group and the lifecycle checks. */
