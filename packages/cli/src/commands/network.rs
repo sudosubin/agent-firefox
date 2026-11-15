@@ -31,6 +31,23 @@ pub enum NetworkOp {
         #[arg(long)]
         clear: bool,
     },
+    /// Abort or replace responses for matching URLs in this session's tabs
+    ///
+    /// Status code and response headers cannot be changed (Firefox MV3 limits).
+    Route {
+        /// URL glob, * matches any characters
+        url: String,
+        #[arg(long, conflicts_with = "body")]
+        abort: bool,
+        /// Replacement response body (the request still reaches the server)
+        #[arg(long)]
+        body: Option<String>,
+        /// Only these request types, e.g. xmlhttprequest,script,image
+        #[arg(long, value_delimiter = ',')]
+        resource_type: Vec<String>,
+    },
+    /// Remove one route, or all routes
+    Unroute { url: Option<String> },
 }
 
 pub fn wire(command: Cmd) -> Result<Wire> {

@@ -113,6 +113,9 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `network requests [--filter <FILTER>] [--clear]`: Captured requests
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `network request <ID>`: One captured request with its response body
   - The body exists only for requests made during `network har start`; secret headers are masked.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `network route [--abort] [--body <BODY>] [--resource-type <RESOURCE_TYPE>] <URL>`: Abort or replace responses for matching URLs in this session's tabs
+  - Status code and response headers cannot be changed (Firefox MV3 limits).
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `network unroute [URL]`: Remove one route, or all routes
 ### set
 
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `set <COMMAND>`: Emulation for task tabs

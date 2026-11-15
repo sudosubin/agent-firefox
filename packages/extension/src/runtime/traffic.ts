@@ -2,6 +2,14 @@ import {AgentError} from "@extension/protocol/index";
 import type {Session} from "@extension/runtime/session";
 import {recordOf} from "@extension/runtime/session-tabs";
 
+/** A session route: abort, or replace the response body of matching requests. */
+export interface Route {
+  url: string;
+  action: "abort" | "fulfill";
+  body?: string;
+  /** webRequest resource types this route applies to (all when absent). */
+  types?: string[];
+}
 /** CDP resource type names mapped to Firefox webRequest types. */
 const TYPE_ALIASES: Record<string, string> = {
   xhr: "xmlhttprequest",
@@ -23,4 +31,45 @@ const MAX_ROUTES = 32;
 export function globMatches(pattern: string, url: string): boolean {
   const source = pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replaceAll("*", ".*");
   return new RegExp("^" + source + "$").test(url);
+}
+export function addRoute(session: Session, route: Route): Route[] {
+  if (!route.url || (route.action !== "abort" && route.action !== "fulfill"))
+    throw new AgentError("invalid_arguments", "Invalid route", "none");
+  const routes = (session.routes || []).filter((item) => item.url !== route.url);
+  if (routes.length >= MAX_ROUTES)
+    throw new AgentError("route_limit", "At most 32 routes per session", "none");
+  session.routes = [...routes, route];
+  return session.routes;
+}
+export function removeRoute(session: Session, url?: string): number {
+  const before = session.routes?.length || 0;
+  session.routes = url ? (session.routes || []).filter((item) => item.url !== url) : [];
+  if (!session.routes.length) session.routes = undefined;
+  return before - (session.routes?.length || 0);
+}
+type Verdict =
+  | {kind: "pass"}
+  | {kind: "cancel"; reason: "policy" | "offline" | "route"}
+  | {kind: "fulfill"; route: Route};
+/** What to do with a tab's request: the strictest unheld tracking session wins. */
+export function verdict(
+  sessions: Iterable<Session>,
+  tabId: number,
+  url: string,
+  type = "other",
+): Verdict {
+  if (tabId < 0) return {kind: "pass"};
+  let fulfill: Route | undefined;
+  for (const session of sessions) {
+    if (session.held || !recordOf(session, tabId)) continue;
+    if (session.allowedDomains && !hostAllowed(session.allowedDomains, url))
+      return {kind: "cancel", reason: "policy"};
+    if (session.offline) return {kind: "cancel", reason: "offline"};
+    const route = session.routes?.find(
+      (item) => globMatches(item.url, url) && (!item.types || item.types.includes(type)),
+    );
+    if (route?.action === "abort") return {kind: "cancel", reason: "route"};
+    if (route) fulfill ??= route;
+  }
+  return fulfill ? {kind: "fulfill", route: fulfill} : {kind: "pass"};
 }

@@ -9,10 +9,12 @@ import {build} from "vite-plus/pack";
 const agentPage = `<h1>Agent features</h1>
 <button id="dbl" ondblclick="out('dbl')">Double</button>
 <style>#hover:hover{color:rgb(0,128,0)}</style><div id="hover" onmouseenter="out('hover')" style="padding:8px">Hover me</div>
+<button id="fetch-status" onclick="fetch('/api?route=1').then(async r=>out(r.status+' '+await r.text()),()=>out('failed'))">Status</button>
 <ul><li id="drag-a" draggable="true">Drag A</li><li id="drop" style="padding:12px;border:1px dashed">Drop here</li></ul>
 <label>Keys <input id="keys"></label><label>Choice <select id="choice"><option>one</option><option>two</option></select></label>
 <button id="prompt" onclick="out(prompt('Name?','fallback'))">Prompt</button>
 <button id="log" onclick="console.log('clicked',{n:1});setTimeout(()=>{throw new Error('boom')})">Log</button>
+<button id="fetch" onclick="fetch('/api?route=1').then(r=>r.text()).then(out,()=>out('failed'))">Fetch</button>
 <button id="geo" onclick="navigator.geolocation.getCurrentPosition(p=>out(p.coords.latitude+','+p.coords.longitude),e=>out('geo-error'))">Where</button>
 <p id="out">idle</p>
 <script>function out(v){document.querySelector('#out').textContent=String(v)}
@@ -40,3 +42,23 @@ const loginPage = `<form id="login" onsubmit="event.preventDefault();document.qu
 const surfaceFramePage = `<button id="frame-button" onclick="document.querySelector('#frame-out').textContent='frame clicked'">Frame button</button><p id="frame-out"></p>`;
 const framePage = `<label>Frame value <input id="frame-value"></label><button onclick="document.querySelector('#frame-result').textContent='Frame clicked'">Frame action</button><p id="frame-result"></p><label>Frame files <input type="file" id="frame-file"></label>`;
 const nextPage = `<h1>Next page</h1><a href="/app">Return</a>`;
+/** The HTML body for `url`: exact routes first, then prefix routes, else the automation page. */
+function pageBody(url: string, origin: string): string {
+  const exact: Record<string, string> = {
+    "/login": loginPage,
+    "/article": articlePage,
+    "/frame": framePage,
+    "/next": nextPage,
+    "/state": statePage,
+  };
+  if (Object.hasOwn(exact, url)) return exact[url]!;
+  // Ordered: /surface-frame also starts with /surface.
+  const prefixed: [string, () => string][] = [
+    ["/surface-frame", () => surfaceFramePage],
+    ["/surface", () => surfacePage(origin)],
+    ["/parity", () => parityFixture(origin, url)],
+    ["/agent", () => agentPage],
+  ];
+  return prefixed.find(([prefix]) => url.startsWith(prefix))?.[1]() ?? automationPage(origin);
+}
+

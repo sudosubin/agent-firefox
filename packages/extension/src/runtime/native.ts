@@ -31,6 +31,8 @@ browser.webRequest.onBeforeRedirect.addListener((event) => {
   recordNetwork(event, "redirected");
 }, networkFilter);
 const encoder = new TextEncoder();
+/** Requests whose body a route replaces; their length/encoding headers are dropped. */
+const fulfilled = new Set<string>();
 function shape(
   event: browser.webRequest._OnBeforeRequestDetails,
 ): browser.webRequest.BlockingResponse {

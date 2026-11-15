@@ -4,6 +4,7 @@ import {
   validateActionPolicy,
   validateAllowedDomains,
 } from "@extension/protocol/index";
+import type {Route} from "@extension/runtime/traffic";
 /** Sessions: creating or matching one per request, holds and hand-back. */
 
 /** Why a session stopped accepting mutations until hand-back. */
@@ -21,6 +22,7 @@ export interface Session {
   headers?: Record<string, string>;
   offline?: boolean;
   geo?: {latitude: number; longitude: number; accuracy: number};
+  routes?: Route[];
   /** set device: preset name and the User-Agent sent from task tabs. */
   device?: string;
   userAgent?: string;

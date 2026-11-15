@@ -51,6 +51,8 @@ commands! {
     TAB_CLOSE = "tab.close", Session, "";
     NETWORK_REQUESTS = "network.requests", Session, "rb";
     NETWORK_REQUEST = "network.request", Session, "rb";
+    NETWORK_ROUTE = "network.route", Session, "b";
+    NETWORK_UNROUTE = "network.unroute", Session, "b";
     SET = "set", Session, "b";
     OPEN = "open", Tab, "b";
     BACK = "back", Tab, "b";
