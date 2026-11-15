@@ -1,5 +1,22 @@
 import {AgentError, type Rpc} from "@extension/protocol/index";
+import {closeTask, handBack, repaint, syncHooks} from "@extension/runtime/lifecycle";
 import {deadlineOf, sleep} from "@extension/runtime/time";
+async function requestHelp(session: Session, message: string): Promise<Record<string, unknown>> {
+  session.held = true;
+  session.holdReason = "help_requested";
+  session.help = {message: message.slice(0, 500), requestedAt: Date.now()};
+  for (const tab of session.tabs) await syncHooks(tab.nativeTabId);
+  await repaint(session);
+  await save();
+  await browser.notifications
+    .create("af-help:" + session.name, {
+      type: "basic",
+      title: `agent-firefox: "${session.name}" needs help`,
+      message: session.help.message,
+    })
+    .catch(logError);
+  return {requested: true, status: "pending", next: "wait --handback"};
+}
 export async function waitHandback(session: Session, rpc: Rpc): Promise<Record<string, unknown>> {
   const deadline = deadlineOf(rpc);
   while (session.held) {
@@ -15,6 +32,19 @@ export const handlers: Handlers = {
       const closed: Record<string, unknown> = {};
       for (const session of sessions.values()) closed[session.name] = await closeTask(session);
       return {sessions: closed};
+    },
+  },
+  "request-help": {session: ({session, args}) => requestHelp(session, args.text || "")},
+  resume: {
+    session: async ({session}) => {
+      if (session.holdReason === "help_requested")
+        throw new AgentError(
+          "help_pending",
+          "Only the human can hand back a help request (extension popup)",
+          "none",
+        );
+      await handBack(session);
+      return {resumed: true, next: "Take a fresh snapshot before acting"};
     },
   },
   close: {session: ({session}) => closeTask(session)},

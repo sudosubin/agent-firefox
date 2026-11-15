@@ -10,6 +10,8 @@
   },
   "COMMANDS": {
     "tab.list": {"scope":"profile","readOnly":true,"batch":false,"pausable":true},
+    "request-help": {"scope":"session","readOnly":false,"batch":false,"pausable":true},
+    "resume": {"scope":"session","readOnly":false,"batch":false,"pausable":false},
     "close": {"scope":"session","readOnly":false,"batch":false,"pausable":true},
     "close.all": {"scope":"session","readOnly":false,"batch":false,"pausable":true},
     "tab.new": {"scope":"session","readOnly":false,"batch":false,"pausable":false},

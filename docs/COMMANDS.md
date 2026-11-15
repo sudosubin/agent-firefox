@@ -28,6 +28,8 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `back`: Go back in history
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `forward`: Go forward in history
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `reload`: Reload the page
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `wait [--text <TEXT>] [--url <GLOB>] [--load <LOAD>] [--state <STATE>] [--handback] [TARGET]`: Wait for an element, milliseconds, text, URL, load state or hand-back
+  - <img src="assets/browserskill.webp" width="16" height="16" alt="BrowserSkill"> `--handback`: Use after request-help or while the session is held.
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `window <OP> [URL]`: New background agent window
 
 ### observe
@@ -165,6 +167,10 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
 ### session
 
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `session list`: All sessions in the profile
+- <img src="assets/browserskill.webp" width="16" height="16" alt="BrowserSkill"> `request-help <MESSAGE>`: Ask the human for help; the task stays held until hand-back
+  - Only the human's hand-back in the popup releases it; wait with wait --handback.
+- <img src="assets/browserskill.webp" width="16" height="16" alt="BrowserSkill"> `resume`: Resume after reconciling human input
+  - Releases this session's hold (after browser_restart, check tab list first); a global pause is released only in the popup.
 ### system
 
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `profiles`: Connected Firefox profiles

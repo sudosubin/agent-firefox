@@ -91,3 +91,12 @@ export async function hold(tabId: number, reason: HoldReason): Promise<void> {
   await repaint(...trackers(tabId));
   await save();
 }
+export async function handBack(session: Session): Promise<void> {
+  release(session);
+  content.clear(undefined, session.nonce);
+  refs.clearSession(session.nonce);
+  for (const tab of session.tabs) await syncHooks(tab.nativeTabId);
+  await repaint(session);
+  await browser.notifications.clear("af-help:" + session.name).catch(() => {});
+  await save();
+}

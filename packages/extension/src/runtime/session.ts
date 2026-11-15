@@ -53,3 +53,27 @@ export function release(session: Session): void {
   session.holdReason = undefined;
   session.help = undefined;
 }
+export function canAct(session: Session, paused: boolean): void {
+  if (paused)
+    throw new AgentError(
+      "automation_paused",
+      "Resume automation in the Firefox extension UI",
+      "none",
+    );
+  if (session.held && session.holdReason === "help_requested")
+    throw new AgentError(
+      "help_pending",
+      "Waiting for the human to hand back in the extension popup; use wait --handback",
+      "none",
+    );
+  if (session.held)
+    throw new AgentError(
+      "human_intervention",
+      session.holdReason === "browser_restart"
+        ? "Firefox restarted and tab IDs changed. Run tab list, then resume."
+        : session.holdReason === "human_navigation"
+          ? "User navigated this task's tab. Reconcile state and resume only after hand-back."
+          : "User interacted with this task. Reconcile state and resume only after hand-back.",
+      "none",
+    );
+}

@@ -56,6 +56,8 @@ macro_rules! commands {
 }
 commands! {
     TAB_LIST = "tab.list", Profile, "rp";
+    REQUEST_HELP = "request-help", Session, "p";
+    RESUME = "resume", Session, "";
     CLOSE = "close", Session, "p";
     CLOSE_ALL = "close.all", Session, "p";
     TAB_NEW = "tab.new", Session, "";

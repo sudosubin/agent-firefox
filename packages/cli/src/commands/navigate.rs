@@ -38,6 +38,25 @@ pub enum Cmd {
     },
 }
 
+#[derive(Options, Debug)]
+pub struct WaitOptions {
+    /// Selector/ref, or milliseconds
+    target: Option<String>,
+    #[arg(long)]
+    text: Option<String>,
+    #[arg(long, value_name = "GLOB")]
+    url: Option<String>,
+    #[arg(long, value_enum)]
+    load: Option<LoadState>,
+    #[arg(long, value_enum)]
+    state: Option<WaitState>,
+    /// Until the human hands the session back
+    ///
+    /// Use after request-help or while the session is held.
+    #[arg(long)]
+    handback: bool,
+}
+
 #[derive(ValueEnum, Clone, Copy, Debug)]
 pub enum LoadState {
     Load,
@@ -71,3 +90,36 @@ pub fn wire(command: Cmd) -> Result<Wire> {
     })
 }
 
+pub(crate) fn wait(o: WaitOptions) -> Result<Wire> {
+    let conditions = [
+        o.target.is_some(),
+        o.text.is_some(),
+        o.url.is_some(),
+        o.load.is_some(),
+        o.handback,
+    ];
+    require(
+        conditions.iter().filter(|c| **c).count() == 1,
+        "wait needs exactly one selector/ms, --text, --url, --load or --handback",
+    )?;
+    if o.state.is_some() {
+        require(
+            o.target
+                .as_deref()
+                .is_some_and(|t| !t.is_empty() && !t.bytes().all(|b| b.is_ascii_digit())),
+            "--state requires a selector/ref",
+        )?;
+    }
+    Ok(Wire::new(
+        name::WAIT,
+        Args {
+            target: o.target.into(),
+            text: o.text.into(),
+            url: o.url.into(),
+            load: o.load.map(name_of).into(),
+            handback: o.handback.then_some(true).into(),
+            state: some(o.state.map(name_of).unwrap_or_else(|| "visible".into())),
+            ..Args::default()
+        },
+    ))
+}

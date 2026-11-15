@@ -513,6 +513,49 @@
       }
     },
     {
+      "argv": ["--json", "resume"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "resume",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "resume"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "resume",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
       "argv": ["--json", "profiles"],
       "expected": {
         "success": true,
@@ -5082,6 +5125,41 @@
       }
     },
     {
+      "argv": ["request-help", "Solve the CAPTCHA, then hand back"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "request-help",
+          "args": {
+            "text": "Solve the CAPTCHA, then hand back"
+          },
+          "flags": {
+            "json": false,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": ["wait", "--handback"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "wait",
+          "args": {
+            "state": "visible",
+            "handback": true
+          },
+          "flags": {
+            "json": false,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
       "argv": ["mcp"],
       "expected": {
         "success": true,
@@ -5217,6 +5295,26 @@
         "error": {
           "code": "invalid_arguments",
           "message": "--allowed-domains expects host patterns such as example.com or *.example.com"
+        }
+      }
+    },
+    {
+      "argv": ["wait", "--handback", "--text", "x"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "wait needs exactly one selector/ms, --text, --url, --load or --handback"
+        }
+      }
+    },
+    {
+      "argv": ["request-help", " "],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "request-help needs a 1..500 character message"
         }
       }
     },

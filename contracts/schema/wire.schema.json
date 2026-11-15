@@ -197,6 +197,9 @@
         "data": {
           "type": "string"
         },
+        "handback": {
+          "type": "boolean"
+        },
         "targetLocalRef": {
           "type": "string"
         },

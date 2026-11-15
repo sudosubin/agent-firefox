@@ -1,6 +1,14 @@
 /** Messages from content scripts and the extension popup. */
 import type {Profile} from "@extension/protocol/index";
 import {ready} from "@extension/runtime/boot";
+import {
+  closeTask,
+  handBack,
+  hold,
+  invalidateTab,
+  repaint,
+  syncHooks,
+} from "@extension/runtime/lifecycle";
 import type {HoldReason, Session} from "@extension/runtime/session";
 import {recordOf} from "@extension/runtime/session-tabs";
 /** One task as the popup shows it. */
@@ -108,6 +116,11 @@ const POPUP: PopupHandlers = {
     if (!task) return {ended: false};
     await closeTask(task).catch(logError);
     return {ended: true};
+  },
+  "ui:handback": async ({session}) => {
+    const task = sessions.get(session);
+    if (task) await handBack(task);
+    return {handedBack: Boolean(task)};
   },
   "ui:pause": ({paused}) => setPaused(paused),
 };

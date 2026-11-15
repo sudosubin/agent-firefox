@@ -9,6 +9,19 @@ const GLOBALS: (&str, &str) = (
     "<!-- globals:start (pnpm contracts:generate) -->",
     "<!-- globals:end -->",
 );
+/// Commands and options that come from BrowserSkill; `containers` from neither tool; the rest from agent-browser.
+const BROWSERSKILL: &[&str] = &[
+    "blur",
+    "extract",
+    "network replay",
+    "pair",
+    "request-help",
+    "resume",
+    "tab borrow",
+    "tab return",
+    "unpair",
+    "wait --handback",
+];
 /// The text after the one-line summary, as paragraphs.
 fn notes(long: Option<&clap::builder::StyledStr>, short: &str) -> Vec<String> {
     let long = long.map(|l| l.to_string()).unwrap_or_default();
