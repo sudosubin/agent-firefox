@@ -1,6 +1,7 @@
 /** What a content-side command can use: the document's refs, control state and services. */
 import type {COMMANDS} from "@extension/protocol/generated/constants";
 import type {Args} from "@extension/protocol/index";
+import type {DomControl} from "@extension/content/control";
 import type {DocumentRefs} from "@extension/content/dom";
 import type {HookBridge} from "@extension/content/hook-bridge";
 type Result = object | Promise<object>;

@@ -1,3 +1,5 @@
+/** Task tabs and session lifecycle: binding tabs, hooks, navigation, hold and close. */
+import {AgentError, type Rpc} from "@extension/protocol/index";
 import {navigate} from "@extension/runtime/navigation";
 import {ClosedTabs, stamp} from "@extension/runtime/tab-keys";
 
@@ -81,4 +83,11 @@ export function forgetTab(id: number): void {
     closedTabs.remember(session, record);
     session.tabs = session.tabs.filter((tab) => tab !== record);
   }
+}
+export async function hold(tabId: number, reason: HoldReason): Promise<void> {
+  if (!holdTab(sessions.values(), tabId, reason)) return;
+  invalidateTab(tabId);
+  await syncHooks(tabId);
+  await repaint(...trackers(tabId));
+  await save();
 }

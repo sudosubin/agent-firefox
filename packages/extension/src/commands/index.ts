@@ -32,3 +32,59 @@ export const REGISTRY: Handlers = {
   ...capture,
   ...data,
 };
+export async function dispatch(rpc: Rpc): Promise<Output> {
+  const {command, args} = rpc;
+  if (Date.now() > rpc.deadline || rpc.protocol !== PROTOCOL)
+    throw new AgentError("deadline_expired", "Expired or incompatible request", "none");
+  const handler: Handler | undefined = REGISTRY[command as CommandName];
+  if (handler?.unpaired) return handler.unpaired(rpc);
+  await pairing.assert(rpc.clientToken);
+  if (flags.paused && !allowedWhilePaused(command, args))
+    throw new AgentError("automation_paused", "Resume in the extension UI", "none");
+  handler?.prepare?.(rpc);
+  if (handler?.profile) return handler.profile(rpc, dispatch);
+  const existing = sessions.get(rpc.session);
+  const target =
+    handler?.targetsTab && args.target !== undefined
+      ? await getTab(resolveTabTarget(existing, args.target))
+      : undefined;
+  // Checked before binding, so a refused tab never starts a session.
+  if (handler?.ownedTarget && target) ownedTab(existing, target.id!);
+  if (rpc.tab !== undefined) ownedTab(existing, resolveTabTarget(existing, rpc.tab));
+  const session = await sessionFor(rpc, target);
+  const context: SessionContext = {rpc, args, session, target, dispatch};
+  if (handler?.beforePolicy) return handler.beforePolicy(context);
+  checkPolicy(session, command, args);
+  if (confirmations.needs(session, rpc)) confirmations.hold(session, rpc);
+  if (handler?.session) {
+    // Undefined means "not handled here": continue to the tab stage.
+    const result = await handler.session(context);
+    if (result !== undefined) return result;
+  }
+  const tab = await commandTab(session, rpc);
+  const tabId = tab.id!;
+  // Navigation may leave an error page showing a blocked URL; request blocking polices the target.
+  const visit = handler?.visit === true && Boolean(args.url);
+  if (handler?.checkUrl === "argument" || visit) assertAllowed(session, normalizeUrl(args.url!));
+  else if (handler?.checkUrl !== "none") assertAllowed(session, tab.url);
+  const mutating = mutates(command, args) || visit;
+  if (mutating) {
+    assertControl(session);
+    acquireLease(sessions.values(), session, tabId);
+    activity.set(tabId, Date.now() + rpc.timeout + 3000);
+  }
+  try {
+    if (visit) {
+      content.clear(tabId);
+      await agentNavigate(tabId, "open", normalizeUrl(args.url!), rpc);
+    }
+    // Undefined from a tab handler means "not handled here": the page runs it.
+    const result =
+      (await handler?.tab?.({...context, tab, tabId})) ??
+      (await content.execute(session, rpc, tab));
+    if (handler?.persist?.(args)) await save();
+    return result;
+  } finally {
+    if (mutating) activity.set(tabId, Date.now() + AGENT_ACTIVITY_MS);
+  }
+}

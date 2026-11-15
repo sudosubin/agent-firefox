@@ -1,7 +1,19 @@
 /** Messages from content scripts and the extension popup. */
 import type {Profile} from "@extension/protocol/index";
 import {ready} from "@extension/runtime/boot";
+import type {HoldReason, Session} from "@extension/runtime/session";
 import {recordOf} from "@extension/runtime/session-tabs";
+/** One task as the popup shows it. */
+export interface PopupSession {
+  name: string;
+  held: boolean;
+  holdReason: HoldReason | null;
+  help: {message: string; requestedAt: number} | null;
+  tabs: number;
+  hosts: string[];
+  allowedDomains: string[] | null;
+  borrow: {tabId: number; title: string} | null;
+}
 /** The answer to "ui:status". */
 export interface PopupStatus {
   profile: Profile;
@@ -37,6 +49,18 @@ async function hosts(session: Session): Promise<string[]> {
   }
   return [...names];
 }
+/** A paused task waits for hand-back, as after human input. */
+async function holdTask(session: Session): Promise<void> {
+  session.held = true;
+  session.holdReason ??= "human_input";
+  for (const tab of session.tabs) {
+    invalidateTab(tab.nativeTabId);
+    await syncHooks(tab.nativeTabId);
+  }
+  await repaint(session);
+  await save();
+}
+
 async function showTask(session: Session): Promise<boolean> {
   const id = recordOf(session, session.selected)?.nativeTabId ?? session.tabs[0]?.nativeTabId;
   if (id === undefined) return false;
@@ -45,6 +69,19 @@ async function showTask(session: Session): Promise<boolean> {
   return true;
 }
 
+async function setPaused(paused: boolean): Promise<{paused: boolean}> {
+  await setFlag("paused", paused);
+  if (paused) {
+    content.clear();
+    transfers.discard();
+    for (const session of sessions.values())
+      for (const tab of session.tabs)
+        browser.tabs.sendMessage(tab.nativeTabId, {type: "af:pause"}).catch(() => {});
+  } else
+    for (const session of sessions.values())
+      for (const tab of session.tabs) await syncHooks(tab.nativeTabId);
+  return {paused};
+}
 const toggle =
   (name: PersistedFlag) =>
   async ({allowed}: {allowed: boolean}) => {
@@ -57,6 +94,11 @@ type PopupHandlers = {
 };
 const POPUP: PopupHandlers = {
   "ui:status": status,
+  "ui:hold": async ({session}) => {
+    const task = sessions.get(session);
+    if (task) await holdTask(task);
+    return {held: Boolean(task)};
+  },
   "ui:show": async ({session}) => {
     const task = sessions.get(session);
     return {shown: task ? await showTask(task) : false};
@@ -67,6 +109,7 @@ const POPUP: PopupHandlers = {
     await closeTask(task).catch(logError);
     return {ended: true};
   },
+  "ui:pause": ({paused}) => setPaused(paused),
 };
 
 browser.runtime.onMessage.addListener((message, sender) => {

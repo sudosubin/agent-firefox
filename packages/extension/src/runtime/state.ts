@@ -43,11 +43,19 @@ export async function setFlag(name: PersistedFlag, value: boolean): Promise<void
 export const host: {native?: browser.runtime.Port; profile: Profile} = {
   profile: undefined as unknown as Profile,
 };
+export function assertControl(session: Session): void {
+  canAct(session, flags.paused);
+}
 export function trackers(tabId: number): Session[] {
   return sessions
     .values()
     .filter((session) => recordOf(session, tabId))
     .toArray();
+}
+/** Non-blocking dialogs only while an unheld session controls the tab. */
+export function armed(tabId: number): boolean {
+  const owners = trackers(tabId);
+  return !flags.paused && owners.length > 0 && owners.every((session) => !session.held);
 }
 export function networkFor(session: Session): NetworkLog {
   let log = networkLogs.get(session.nonce);

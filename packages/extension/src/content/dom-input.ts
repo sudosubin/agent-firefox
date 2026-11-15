@@ -1,5 +1,6 @@
 /** Shared building blocks of synthetic DOM input (commands/act.ts wires them to commands). */
 import {AgentError, LIMITS} from "@extension/protocol/index";
+import {DomControl} from "@extension/content/control";
 import {descendants, enabled, normalize, role, visible} from "@extension/content/dom";
 import {edit, textControl} from "@extension/content/dom-edit";
 import {graphemes, keyboardInit, parseChord, type Chord} from "@extension/content/dom-keys";

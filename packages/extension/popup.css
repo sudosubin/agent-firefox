@@ -184,6 +184,74 @@ button.title:hover {
 button.menu-item:hover {
   background: var(--menu-hover);
 }
+button.menu-item:active {
+  background: var(--menu-active);
+}
+.menu-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 23px;
+  margin-right: 8px;
+}
+.menu-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.menu-text.wrap {
+  padding: 7px 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.menu-count {
+  min-width: 24px;
+  margin: 0 4px 0 16px;
+  opacity: 0.7;
+  text-align: center;
+}
+.menu-arrow {
+  opacity: 0.9;
+}
+.menu-item.destructive {
+  color: var(--destructive);
+}
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--task-off);
+}
+.dot.working {
+  background-color: var(--task-working);
+}
+.dot.paused {
+  background-color: var(--task-paused);
+}
+.dot.help {
+  background-color: var(--task-help);
+}
+.empty {
+  padding: 6px 8px;
+  color: var(--text-muted);
+}
+.note {
+  padding: 0 16px 12px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.note:empty {
+  display: none;
+}
+.note code {
+  font-size: 11px;
+}
+.footnote {
+  padding-top: 12px;
+}
+
 /* Requests: a row, its detail, then footer-style buttons. */
 .request {
   padding: 8px 8px 12px;

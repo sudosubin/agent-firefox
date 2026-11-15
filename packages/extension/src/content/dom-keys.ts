@@ -5,6 +5,17 @@ const segmenter = new Intl.Segmenter(undefined, {granularity: "grapheme"});
 export function graphemes(text: string): string[] {
   return Array.from(segmenter.segment(text), (part) => part.segment);
 }
+export interface Chord {
+  key: string;
+  code: string;
+  keyCode: number;
+  ctrlKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+  metaKey: boolean;
+  /** Produces a character when no command modifier is held. */
+  printable: boolean;
+}
 const ALIASES: Record<string, string> = {
   Esc: "Escape",
   Del: "Delete",

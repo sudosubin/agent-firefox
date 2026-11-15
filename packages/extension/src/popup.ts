@@ -1,6 +1,17 @@
+// Types only: the popup bundle never loads background code.
+import type {HoldReason} from "@extension/runtime/session";
 import type {PopupSession, PopupStatus as Status, UiMessage} from "@extension/runtime/ui";
 type Panel = "main" | "task" | "end" | "settings";
+type Kind = "help" | "paused" | "working";
+
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+const HELD: Record<HoldReason, string> = {
+  human_input: "Paused: you used its tab",
+  human_navigation: "Paused: you navigated its tab",
+  help_requested: "Waiting for your help",
+  browser_restart: "Paused: Firefox restarted",
+};
+
 let state: Status | undefined;
 let shown = "";
 let panel: Panel = "main";
@@ -64,6 +75,15 @@ function row(
 function plural(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
+function kindOf(session: PopupSession, status: Status): Kind {
+  if (session.help) return "help";
+  return session.held || status.paused ? "paused" : "working";
+}
+function stateOf(session: PopupSession, status: Status): string {
+  if (session.help) return `Asked for help: ${session.help.message}`;
+  if (session.held) return HELD[session.holdReason ?? "human_input"];
+  return status.paused ? "Paused with all tasks" : "Working";
+}
 function closeSoon(): void {
   setTimeout(() => window.close(), 100);
 }
@@ -92,6 +112,51 @@ function request(
   return node;
 }
 
+function renderTask(status: Status): void {
+  const session = status.sessions.find((item) => item.name === current);
+  if (!session) {
+    if (panel === "task" || panel === "end") go("main");
+    return;
+  }
+  $("#task-title").textContent = session.name;
+  $("#end-title").textContent = session.name;
+  $("#task-icon").className = "dot " + kindOf(session, status);
+  $("#task-state").textContent = stateOf(session, status);
+  const rows: HTMLElement[] = [];
+  if (session.tabs)
+    rows.push(
+      row(icon("open-in-new"), "Show Tab", {
+        onClick: () => {
+          void send({type: "ui:show", session: session.name});
+          closeSoon();
+        },
+      }),
+    );
+  if (session.held)
+    rows.push(
+      row(icon("play"), "Hand Back to Agent", {
+        onClick: () => void send({type: "ui:handback", session: session.name}),
+      }),
+    );
+  else if (!status.paused)
+    rows.push(
+      row(icon("pause"), "Pause This Task", {
+        onClick: () => void send({type: "ui:hold", session: session.name}),
+      }),
+    );
+  rows.push(row(icon("close"), "End Task", {className: "destructive", onClick: () => go("end")}));
+  $("#task-actions").replaceChildren(...rows);
+  const sites = session.hosts.map((host) => row(icon("globe"), host));
+  if (!sites.length) sites.push(element("p", "empty", "No open pages"));
+  $("#task-sites").replaceChildren(...sites);
+  $("#task-allowed").textContent = session.allowedDomains?.length
+    ? "Allowed sites: " + session.allowedDomains.join(", ")
+    : "";
+  $("#end-message").textContent = session.tabs
+    ? `This closes the ${plural(session.tabs, "tab")} it opened. Tabs you used or it borrowed stay open.`
+    : "The agent can no longer act in this task.";
+}
+
 async function refresh(): Promise<void> {
   state = (await browser.runtime.sendMessage({type: "ui:status"} satisfies UiMessage)) as Status;
   render();
@@ -101,6 +166,7 @@ function unavailable(): void {
   connectionDot.className = "dot off";
 }
 
+toggle.addEventListener("click", () => void send({type: "ui:pause", paused: !state?.paused}));
 $("#open-settings").addEventListener("click", () => go("settings"));
 for (const back of document.querySelectorAll<HTMLElement>(".back"))
   back.addEventListener("click", () => go(panel === "end" ? "task" : "main"));

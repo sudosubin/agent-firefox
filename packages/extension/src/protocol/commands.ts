@@ -21,3 +21,6 @@ export function isReadOnly(command: string, args: Args): boolean {
   if (actions) return actions.includes(args.action ?? "");
   return spec(command)?.readOnly === true;
 }
+export function allowedWhilePaused(command: string, args: Args): boolean {
+  return spec(command)?.pausable === true || isReadOnly(command, args);
+}

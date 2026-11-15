@@ -14,6 +14,8 @@ export interface Session {
   nonce: string;
   selected?: number;
   tabs: TaskTab[];
+  held: boolean;
+  holdReason?: HoldReason;
   help?: {message: string; requestedAt: number};
   /** Tab group that collects tabs this session creates (presentation only). */
   groupId?: number;
@@ -32,4 +34,22 @@ export interface Session {
 
 function sameList(a: string[] = [], b: string[] = []): boolean {
   return new Set(a).symmetricDifference(new Set(b)).size === 0;
+}
+/** Holds every session tracking the tab. A help request keeps its reason. */
+export function holdTab(sessions: Iterable<Session>, id: number, reason: HoldReason): boolean {
+  let affected = false;
+  for (const session of sessions) {
+    const tab = recordOf(session, id);
+    if (!tab) continue;
+    if (session.holdReason !== "help_requested") session.holdReason = reason;
+    session.held = true;
+    tab.touched = true;
+    affected = true;
+  }
+  return affected;
+}
+export function release(session: Session): void {
+  session.held = false;
+  session.holdReason = undefined;
+  session.help = undefined;
 }

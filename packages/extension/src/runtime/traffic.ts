@@ -73,3 +73,17 @@ export function verdict(
   }
   return fulfill ? {kind: "fulfill", route: fulfill} : {kind: "pass"};
 }
+export function extraHeaders(
+  sessions: Iterable<Session>,
+  tabId: number,
+): Record<string, string> | undefined {
+  let merged: Record<string, string> | undefined;
+  for (const session of sessions)
+    if ((session.headers || session.userAgent) && !session.held && recordOf(session, tabId))
+      merged = {
+        ...merged,
+        ...(session.userAgent ? {"User-Agent": session.userAgent} : {}),
+        ...session.headers,
+      };
+  return merged;
+}

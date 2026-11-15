@@ -1,4 +1,6 @@
 import {AgentError} from "@extension/protocol/index";
+import {asAgent} from "@extension/content/control";
+
 const textTypes = new Set([
   "text",
   "password",

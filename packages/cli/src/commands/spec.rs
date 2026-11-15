@@ -13,6 +13,18 @@ impl Scope {
         }
     }
 }
+/// Fields the CLI does not read are exported to the extension by contracts.
+#[derive(Clone, Copy, Debug)]
+pub struct Spec {
+    pub name: &'static str,
+    pub scope: Scope,
+    /// Never mutates; READ_ONLY_ACTIONS covers commands read-only only for some actions.
+    pub read_only: bool,
+    /// Allowed inside `batch` and flows.
+    pub batch: bool,
+    /// Allowed while automation is paused or the session is held.
+    pub pausable: bool,
+}
 const fn has(flags: &str, flag: u8) -> bool {
     let bytes = flags.as_bytes();
     let mut i = 0;

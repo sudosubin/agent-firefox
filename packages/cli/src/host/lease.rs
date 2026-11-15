@@ -13,6 +13,43 @@ pub(super) struct Lease {
     _guard: fs::File,
 }
 impl Lease {
+    /// None when another live host already serves this profile.
+    pub fn acquire(profile: &str) -> Result<Option<Self>> {
+        let location = ipc::profile_socket(profile)?;
+        // Never unlink the lock file: a new inode would let two owners hold the lock.
+        let guard = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .mode(0o600)
+            .custom_flags((OFlags::NOFOLLOW | OFlags::CLOEXEC).bits() as i32)
+            .open(location.with_extension("lock"))?;
+        let metadata = guard.metadata()?;
+        if !metadata.is_file() || !private(&metadata) {
+            return Err(Error::new("unsafe_lock", "Refusing unsafe profile lock"));
+        }
+        match guard.try_lock() {
+            Ok(()) => {}
+            Err(TryLockError::WouldBlock) => return Ok(None),
+            Err(TryLockError::Error(error)) => return Err(error.into()),
+        }
+        if let Ok(m) = fs::symlink_metadata(&location) {
+            if !m.file_type().is_socket() || !private(&m) {
+                return Err(Error::new(
+                    "unsafe_socket",
+                    "Refusing to replace unsafe socket",
+                ));
+            }
+            // We hold the lock, so this socket belongs to a dead host.
+            fs::remove_file(&location)?;
+        }
+        Ok(Some(Self {
+            location,
+            socket_inode: None,
+            _guard: guard,
+        }))
+    }
     pub fn bound(&mut self) -> Result<()> {
         self.socket_inode = Some(fs::symlink_metadata(&self.location)?.ino());
         fs::set_permissions(&self.location, fs::Permissions::from_mode(0o600))?;

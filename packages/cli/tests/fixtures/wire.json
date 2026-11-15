@@ -518,7 +518,14 @@
   },
   {
     "type": "ContentFailure",
-    "valid": true
+    "valid": true,
+    "value": {
+      "ok": false,
+      "error": {
+        "code": "human_intervention",
+        "message": "held"
+      }
+    }
   },
   {
     "type": "ContentFailure",

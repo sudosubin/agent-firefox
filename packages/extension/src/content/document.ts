@@ -1,4 +1,5 @@
 import {AgentError, isReadOnly, type Args} from "@extension/protocol/index";
+import {DomControl} from "@extension/content/control";
 import {DocumentRefs} from "@extension/content/dom";
 import {HookBridge} from "@extension/content/hook-bridge";
 import {HANDLERS} from "@extension/content/commands/index";

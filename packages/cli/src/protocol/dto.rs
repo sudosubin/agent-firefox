@@ -175,6 +175,9 @@ pub struct Request {
     /// Command-scoped tab (native ID or session label); selection is unchanged.
     #[serde(default, skip_serializing_if = "Optional::is_none")]
     pub tab: Optional<String>,
+    /// Commands held for confirmation in this session (fixed at start).
+    #[serde(default, skip_serializing_if = "Optional::is_none")]
+    pub confirm_actions: Optional<Vec<String>>,
     pub timeout: SafeInteger,
     pub deadline: SafeInteger,
 }

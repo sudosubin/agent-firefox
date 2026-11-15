@@ -9,6 +9,10 @@ const STATE = {
   help: {suffix: " · needs help", color: "red", badge: "?", background: "#c92a2a"},
 } as const;
 type State = keyof typeof STATE;
+function state(session: Session): State {
+  if (session.holdReason === "help_requested") return "help";
+  return session.held ? "held" : "active";
+}
 export function groupTitle(session: Session): string {
   return `agent · ${session.name}${STATE[state(session)].suffix}`;
 }
@@ -92,4 +96,7 @@ export class TabBadges {
       .setTitle({tabId, title: "agent-firefox: an agent task uses this tab"})
       .catch(() => {});
   }
+}
+function rank(value: State): number {
+  return {active: 0, held: 1, help: 2}[value];
 }
