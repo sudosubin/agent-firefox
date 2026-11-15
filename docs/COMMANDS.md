@@ -6,6 +6,8 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
 
 <!-- globals:start (pnpm contracts:generate) -->
 
+- `--profile UUID|NAME`: Firefox profile UUID or name (defaults to the only connected profile)
+  - A name works only when set in the popup and unique. A session never moves to another profile.
 - `--session NAME`: Task session name [env: AGENT_FIREFOX_SESSION] [default: default]
 - `--tab TAB`: Run this command against a tab (N, tN or label) without changing selection
 - `--timeout MS`: Command timeout in milliseconds [default: 10000]
@@ -107,6 +109,8 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `dialog status`: Recorded dialogs and the pending answer
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `dialog accept [TEXT]`: Accept the next dialog (prompt text optional)
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `dialog dismiss`: Dismiss the next dialog
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `eval <SCRIPT>`: Evaluate JavaScript in the page (needs popup opt-in)
+  - Needs "Allow page JavaScript" in the popup; returns the JSON value.
 ### network
 
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `network <COMMAND>`: Session network capture, routes, HAR and replay

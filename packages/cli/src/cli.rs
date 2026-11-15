@@ -15,6 +15,11 @@ Task close preserves existing/human-touched/shared tabs.";
 
 #[derive(Options, Debug, Default, PartialEq)]
 pub(crate) struct Global {
+    /// Firefox profile UUID or name (defaults to the only connected profile)
+    ///
+    /// A name works only when set in the popup and unique. A session never moves to another profile.
+    #[arg(long, global = true, value_name = "UUID|NAME")]
+    profile: Option<String>,
     /// Task session name [env: AGENT_FIREFOX_SESSION] [default: default]
     #[arg(long, global = true, value_name = "NAME")]
     session: Option<String>,

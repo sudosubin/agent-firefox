@@ -36,6 +36,10 @@ pub enum Cmd {
         #[command(subcommand)]
         op: Option<DialogOp>,
     },
+    /// Evaluate JavaScript in the page (needs popup opt-in)
+    ///
+    /// Needs "Allow page JavaScript" in the popup; returns the JSON value.
+    Eval { script: String },
 }
 
 #[derive(Subcommand, Debug)]

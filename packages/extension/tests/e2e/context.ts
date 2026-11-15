@@ -13,6 +13,62 @@ export interface Profile {
   id: string;
   origin: string;
 }
+export interface Context {
+  /** `agent-firefox --json ARGS`, asserting `success`; returns data or error. */
+  run: Run;
+  /** A runner bound to `--profile ID --session NAME [extra global flags]`. */
+  as: (session: string, ...extra: string[]) => Run;
+  /** `@eN` of the snapshot row named `name`. */
+  ref: (data: {refs: Record<string, {name: string}>}, name: string) => string;
+  /** Runs `action` in the popup opened as a tab, then returns to the previous window. */
+  inPopup: (action: () => Promise<void>) => Promise<void>;
+  /** Clicks one popup control (waiting for it to render). */
+  toggle: (selector: string) => Promise<void>;
+  log: (name: string) => void;
+  profile: Profile;
+  origin: string;
+  driver: Driver;
+  cli: string;
+  env: NodeJS.ProcessEnv;
+  root: string;
+  fixture: Fixture;
+  /** Upload sources written by the runner at boot. */
+  files: {upload: string; secondFile: string};
+  /** Values that end up in report.json when the check producing them ran. */
+  report: Record<string, unknown>;
+}
+
+export function createContext(base: Omit<Context, "as" | "ref" | "inPopup" | "toggle">): Context {
+  const {run, profile, driver} = base;
+  const as =
+    (session: string, ...extra: string[]) =>
+    (args: string[], success = true) =>
+      run(["--profile", profile.id, "--session", session, ...extra, ...args], success);
+  const ref = (data: {refs: Record<string, {name: string}>}, name: string) => {
+    const entry = Object.entries(data.refs).find(([, value]) => value.name === name);
+    assert(entry, "Missing snapshot ref: " + name);
+    return "@" + entry[0];
+  };
+  const inPopup = async (action: () => Promise<void>) => {
+    const original = await driver.command("window");
+    await driver.extensionUI(profile.origin + "popup.html");
+    try {
+      await action();
+    } finally {
+      await driver.command("window", "DELETE");
+      await driver.command("window", "POST", {handle: original});
+    }
+  };
+  const toggle = (selector: string) =>
+    inPopup(async () => {
+      // Permission toggles sit in the settings panel.
+      await driver.click("#open-settings");
+      await driver.waitFor(selector);
+      await driver.click(selector);
+    });
+  return {...base, as, ref, inPopup, toggle};
+}
+
 /** The context with every PASS label prefixed by "[group]". */
 export function forGroup(context: Context, group: string): Context {
   return {...context, log: (name: string) => context.log(`[${group}] ${name}`)};

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <body>
+    <!-- Main panel: the profile, its connection, requests and tasks. -->
+    <div id="main-panel" class="panel">
+      <hr />
+      <div class="menu">
+        <div class="menu-item">
+          <span class="menu-icon"><span id="connection-dot" class="dot"></span></span>
+          <span id="connection" class="menu-text">Connecting…</span>
+        </div>
+        <button id="toggle" class="menu-item" type="button">
+          <span class="menu-icon"
+            ><span id="toggle-icon" class="icon" data-icon="pause"></span
+          ></span>
+          <span id="toggle-label" class="menu-text">Pause All Tasks</span>
+        </button>
+      </div>
+      <p id="banner" class="note" role="status" hidden></p>
+
+      <section id="attention" hidden>
+        <hr />
+        <h2 class="sub-header">Requests</h2>
+        <div id="attention-list"></div>
+      </section>
+
+      <hr />
+      <h2 class="sub-header">Tasks</h2>
+      <div id="tasks" class="menu"></div>
+      <button id="open-settings" class="button bottom" type="button">Settings</button>
+    </div>
+
+    <!-- Task panel: one task's actions and sites. -->
+    <div id="task-panel" class="panel" hidden>
+      <header class="panel-header">
+        <button class="icon-button back" type="button" title="Back">
+          <span class="icon" data-icon="arrow-left"></span>
+        </button>
+        <h1 id="task-title" class="title"></h1>
+      </header>
+      <hr />
+      <div class="menu">
+        <div class="menu-item">
+          <span class="menu-icon"><span id="task-icon" class="dot"></span></span>
+          <span id="task-state" class="menu-text wrap"></span>
+        </div>
+        <div id="task-actions"></div>
+      </div>
+      <hr />
+      <h2 class="sub-header">Sites</h2>
+      <div id="task-sites" class="menu"></div>
+      <p id="task-allowed" class="note"></p>
+    </div>
+
+    <!-- Settings panel: permissions and paired clients. -->
+    <div id="settings-panel" class="panel" hidden>
+      <header class="panel-header">
+        <button class="icon-button back" type="button" title="Back">
+          <span class="icon" data-icon="arrow-left"></span>
+        </button>
+        <h1 class="title">Settings</h1>
+      </header>
+      <hr />
+      <hr />
+      <div id="clients" class="menu"></div>
+      <hr />
+      <p class="note footnote">
+        Agents act in this profile with your sign-ins. Using a task's tab pauses that task until you
+        hand it back.
+      </p>
+    </div>
+    <script type="module" src="./src/popup.ts"></script>
+  </body>
+</html>

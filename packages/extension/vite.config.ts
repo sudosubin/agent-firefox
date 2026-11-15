@@ -20,6 +20,12 @@ function script(name: string, entry: string): EnvironmentOptions {
   };
 }
 
+/** Glyphs kept in the popup fonts; others (a non-Latin task name) fall back to system-ui. */
+const FONT_TEXT =
+  String.fromCharCode(...Array.from({length: 0x7f - 0x20}, (_, i) => 0x20 + i)) +
+  String.fromCharCode(...Array.from({length: 0x100 - 0xa0}, (_, i) => 0xa0 + i)) +
+  "…·–—‘’“”•→←×";
+
 export default defineConfig({
   root: here,
   base: "./",
@@ -34,5 +40,14 @@ export default defineConfig({
     // Fonts stay separate files next to their licence notice.
     assetsInlineLimit: 0,
     modulePreload: false,
+  },
+  builder: {
+    async buildApp(builder) {
+      const {client, ...scripts} = builder.environments;
+      // The popup build empties the output directory, so it runs first.
+      await builder.build(client!);
+      await Promise.all(Object.values(scripts).map((environment) => builder.build(environment)));
+      await pack(path.resolve(here, client!.config.build.outDir));
+    },
   },
 });

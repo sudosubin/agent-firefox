@@ -70,6 +70,18 @@ export class Driver {
   async page(url: string): Promise<void> {
     await this.command("url", "POST", {url});
   }
+  async extensionUI(url: string): Promise<void> {
+    // Only the isolated test instance uses privileged access to its extension UI.
+    await this.chrome(
+      "const w=Services.wm.getMostRecentWindow('navigator:browser');w.gBrowser.selectedTab=w.gBrowser.addTab(arguments[0],{triggeringPrincipal:Services.scriptSecurityManager.getSystemPrincipal()});",
+      [url],
+    );
+    for (const handle of await this.command("window/handles")) {
+      await this.command("window", "POST", {handle});
+      if ((await this.command("url")) === url) return;
+    }
+    throw new Error("Extension popup did not open");
+  }
   /** Runs `script` in the chrome context, where WebDriver plays the human on browser UI. */
   async chrome<T = any>(script: string, args: unknown[] = []): Promise<T> {
     await this.command("moz/context", "POST", {context: "chrome"});
@@ -82,6 +94,18 @@ export class Driver {
   async element(selector: string, using = "css selector"): Promise<string> {
     const data = await this.command("element", "POST", {using, value: selector});
     return data[ELEMENT];
+  }
+  /** Waits until `selector` matches (e.g. a control the popup renders late); returns its element id. */
+  async waitFor(selector: string, using = "css selector"): Promise<string> {
+    const found = await until(
+      async () =>
+        (await this.command("elements", "POST", {using, value: selector}))[0] as Record<
+          string,
+          string
+        >,
+      Boolean,
+    );
+    return found[ELEMENT];
   }
   async click(selector: string, using = "css selector"): Promise<void> {
     await this.command(`element/${await this.element(selector, using)}/click`, "POST", {});
