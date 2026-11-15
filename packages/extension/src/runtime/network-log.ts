@@ -77,6 +77,8 @@ export class NetworkLog {
   private sequence = 0;
   private entries: Entry[] = [];
   private pending = new Map<string, Entry>();
+  /** Unredacted URL and method per entry, only for network replay; never read out. */
+  private raw = new Map<number, {url: string; method: string}>();
   start(event: NetworkEvent): void {
     const entry: Entry = {
       id: ++this.sequence,
@@ -130,6 +132,11 @@ export class NetworkLog {
     return (
       this.pending.get(requestId) || this.entries.findLast((entry) => entry.requestId === requestId)
     );
+  }
+  replayable(id: number): {url: string; method: string} {
+    const raw = this.raw.get(id);
+    if (!raw) throw new AgentError("request_not_found", "No captured request with this ID", "none");
+    return raw;
   }
   clear(): void {
     this.bodyBytes = 0;

@@ -63,6 +63,7 @@ commands! {
     SNAPSHOT = "snapshot", Tab, "rb";
     EVAL = "eval", Tab, "";
     FRAME = "frame", Tab, "rb";
+    NETWORK_REPLAY = "network.replay", Document, "";
     GET = "get", Document, "rb";
     IS = "is", Document, "rb";
     WAIT = "wait", Document, "rb";

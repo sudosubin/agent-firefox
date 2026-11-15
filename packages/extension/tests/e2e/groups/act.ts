@@ -3,6 +3,38 @@ import path from "node:path";
 import {until} from "@extension-tests/e2e/driver";
 import {openParity, text, type Context} from "@extension-tests/e2e/context";
 
+async function verifyParityEditing(context: Context): Promise<void> {
+  const {task} = await openParity(context, "parity-edit");
+  await task(["click", "#select-input"]);
+  await task(["type", "#edit", "XY"]);
+  assert.equal((await task(["get", "value", "#edit"])).value, "abXYef");
+  assert.equal((await task(["get", "attr", "body", "data-caret"])).value, "4");
+  assert.equal((await task(["get", "attr", "body", "data-input-trusted"])).value, "true");
+  await task(["click", "#select-rich"]);
+  await task(["type", "#rich", "X"]);
+  assert.match(
+    (await task(["get", "html", "#rich"])).value,
+    /<strong id="strong">aXc<\/strong><em>def<\/em>/,
+  );
+  await task(["fill", "#rich", "new"]);
+  await task(["type", "#rich", " value"]);
+  assert.equal((await task(["get", "text", "#rich"])).value, "new value");
+  assert.equal((await task(["type", "#cancel", "bad"], false)).code, "page_cancelled");
+  assert.equal((await task(["get", "value", "#cancel"])).value, "original");
+  const reverted = await task(["fill", "#revert", "bad"], false);
+  assert.equal(reverted.code, "edit_not_applied");
+  assert.equal(reverted.effect_state, "unknown");
+  assert.equal((await task(["get", "attr", "body", "data-reverted"])).value, "1");
+  assert.equal((await task(["fill", "#replace-edit", "bad"], false)).code, "edit_not_applied");
+  assert.equal((await task(["get", "value", "#replace-edit"])).value, "replacement");
+  assert.equal((await task(["type", "#move-edit", "bad"], false)).code, "edit_not_applied");
+  assert.equal((await task(["get", "value", "#move-edit"])).value, "abcdef");
+  await task(["close"]);
+  context.log(
+    "parity: caret replacement, rich-DOM-preserving type, fill caret, cancelled/reverted/replaced editing without replay",
+  );
+}
+
 /** Input, console/errors and non-blocking dialogs. */
 async function verifyInput(context: Context): Promise<void> {
   const {run, as, profile, origin, log} = context;
