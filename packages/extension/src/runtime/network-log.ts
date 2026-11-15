@@ -43,8 +43,32 @@ interface Body {
 /** Per-response and per-log body budgets; bodies stay in memory only. */
 export const BODY_LIMIT = 256 * 1024;
 const BODY_BUDGET = 4 * 1024 * 1024;
+function safeHeaders(headers: {name: string; value?: string}[] | undefined): Header[] {
+  return (headers || []).slice(0, 100).map(({name, value}) => ({
+    name,
+    value: SECRET_HEADERS.has(name.toLowerCase()) ? "[REDACTED]" : (value || "").slice(0, 4096),
+  }));
+}
 const TEXTUAL =
   /^(text\/|application\/(json|xml|javascript|x-www-form-urlencoded)|[^;]*\+(json|xml))/;
+export function safeUrl(raw: string): string {
+  try {
+    const url = new URL(raw);
+    url.username = "";
+    url.password = "";
+    url.hash = "";
+    for (const key of new Set(url.searchParams.keys()))
+      if (
+        /token|key|secret|pass|auth|session|signature|code|credential|jwt|csrf|xsrf|bearer/i.test(
+          key,
+        )
+      )
+        url.searchParams.set(key, "[REDACTED]");
+    return url.href.slice(0, 2048);
+  } catch {
+    return "[unavailable]";
+  }
+}
 /** Bounded metadata for tabs explicitly selected or created by a session. */
 export class NetworkLog {
   private bodyBytes = 0;
