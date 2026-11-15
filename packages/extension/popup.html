@@ -67,6 +67,25 @@
       <p id="task-allowed" class="note"></p>
     </div>
 
+    <!-- End confirmation, like Firefox's remove-container panel. -->
+    <div id="end-panel" class="panel" hidden>
+      <header class="panel-header">
+        <button class="icon-button back" type="button" title="Back">
+          <span class="icon" data-icon="arrow-left"></span>
+        </button>
+        <h1 id="end-title" class="title"></h1>
+      </header>
+      <hr />
+      <div class="panel-content">
+        <h2 class="confirm-title">End This Task?</h2>
+        <p id="end-message"></p>
+      </div>
+      <div class="panel-footer">
+        <button type="button" class="button back">Cancel</button>
+        <button type="button" id="end-confirm" class="button destructive">End Task</button>
+      </div>
+    </div>
+
     <!-- Settings panel: permissions and paired clients. -->
     <div id="settings-panel" class="panel" hidden>
       <header class="panel-header">

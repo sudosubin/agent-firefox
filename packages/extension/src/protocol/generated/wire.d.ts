@@ -90,6 +90,46 @@ export interface Request {
    * Command-scoped tab (native ID or session label); selection is unchanged.
    */
   tab?: string;
+  /**
+   * Commands held for confirmation in this session (fixed at start).
+   */
+  confirmActions?: string[];
+  /**
+   * Allow or deny list of commands for this session (fixed at start).
+   */
+  actionPolicy?: {
+    allow?: string[];
+    deny?: string[];
+  };
+  timeout: SafeInteger;
+  deadline: SafeInteger;
+}
+export interface Rpc {
+  type: "rpc";
+  id: string;
+  protocol: SafeInteger;
+  command: string;
+  args: Args;
+  session: string;
+  profile?: string;
+  container?: string;
+  tab?: string;
+  allowedDomains?: string[];
+  /**
+   * Paired-client secret; required only when the profile demands pairing.
+   */
+  clientToken?: string;
+  /**
+   * Commands held for confirmation in this session (fixed at start).
+   */
+  confirmActions?: string[];
+  /**
+   * Allow or deny list of commands for this session (fixed at start).
+   */
+  actionPolicy?: {
+    allow?: string[];
+    deny?: string[];
+  };
   timeout: SafeInteger;
   deadline: SafeInteger;
 }

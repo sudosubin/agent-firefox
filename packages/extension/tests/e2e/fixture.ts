@@ -12,6 +12,7 @@ const agentPage = `<h1>Agent features</h1>
 <button id="fetch-status" onclick="fetch('/api?route=1').then(async r=>out(r.status+' '+await r.text()),()=>out('failed'))">Status</button>
 <ul><li id="drag-a" draggable="true">Drag A</li><li id="drop" style="padding:12px;border:1px dashed">Drop here</li></ul>
 <label>Keys <input id="keys"></label><label>Choice <select id="choice"><option>one</option><option>two</option></select></label>
+<button id="confirm" onclick="out(confirm('Delete?')?'confirmed':'cancelled')">Delete</button>
 <button id="prompt" onclick="out(prompt('Name?','fallback'))">Prompt</button>
 <button id="log" onclick="console.log('clicked',{n:1});setTimeout(()=>{throw new Error('boom')})">Log</button>
 <button id="fetch" onclick="fetch('/api?route=1').then(r=>r.text()).then(out,()=>out('failed'))">Fetch</button>

@@ -15,6 +15,8 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
   - Page-sourced output: snapshot, value/text/html, CSV, console and dialog entries. The CLI makes the nonce after the result leaves the browser, so the page cannot know it.
 - `--max-output CHARS`: Truncate page-sourced text output to this many characters
 - `--json`: Print the JSON envelope
+- `--confirm-actions LIST`: Hold these commands for "confirm ID" (fixed when the session starts) [env: AGENT_FIREFOX_CONFIRM_ACTIONS]
+  - A listed command or group (e.g. network) returns confirmation_required with details.id; `confirm ID` runs it, `deny ID` drops it. Holds expire after 5 minutes.
 <!-- globals:end -->
 
 ## Commands
@@ -171,6 +173,10 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
   - Only the human's hand-back in the popup releases it; wait with wait --handback.
 - <img src="assets/browserskill.webp" width="16" height="16" alt="BrowserSkill"> `resume`: Resume after reconciling human input
   - Releases this session's hold (after browser_restart, check tab list first); a global pause is released only in the popup.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `confirm <ID>`: Approve an action held by --confirm-actions
+  - Held actions expire after 5 minutes.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `deny <ID>`: Deny an action held by --confirm-actions
+
 ### system
 
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `profiles`: Connected Firefox profiles

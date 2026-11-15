@@ -20,3 +20,7 @@ const CommandList = v.pipe(
   v.maxLength(64),
   v.transform((list) => unique(list).sort()),
 );
+const ActionPolicy = v.union([
+  v.object({allow: CommandList, deny: v.optional(v.undefined())}),
+  v.object({deny: CommandList, allow: v.optional(v.undefined())}),
+]);

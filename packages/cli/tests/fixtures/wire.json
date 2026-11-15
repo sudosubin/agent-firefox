@@ -110,7 +110,10 @@
     }
   },
   {
-    "valid": true
+    "valid": true,
+    "value": {
+      "deny": ["eval", "network"]
+    }
   },
   {
     "valid": true,

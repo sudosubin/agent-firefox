@@ -320,6 +320,13 @@
           "description": "Command-scoped tab (native ID or session label); selection is unchanged.",
           "type": "string"
         },
+        "confirmActions": {
+          "description": "Commands held for confirmation in this session (fixed at start).",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "timeout": {
           "$ref": "#/definitions/SafeInteger"
         },
@@ -364,6 +371,13 @@
         },
         "tab": {
           "type": "string"
+        },
+        "confirmActions": {
+          "description": "Commands held for confirmation in this session (fixed at start).",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         },
         "timeout": {
           "$ref": "#/definitions/SafeInteger"

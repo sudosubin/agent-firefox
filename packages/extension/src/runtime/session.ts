@@ -25,6 +25,10 @@ export interface Session {
   offline?: boolean;
   geo?: {latitude: number; longitude: number; accuracy: number};
   routes?: Route[];
+  /** Commands held for "confirm ID" (fixed when the session starts). */
+  confirmActions?: string[];
+  /** Allow or deny list of commands (fixed when the session starts). */
+  actionPolicy?: {allow?: string[]; deny?: string[]};
   /** set device: preset name and the User-Agent sent from task tabs. */
   device?: string;
   userAgent?: string;

@@ -14,6 +14,8 @@
     "resume": {"scope":"session","readOnly":false,"batch":false,"pausable":false},
     "close": {"scope":"session","readOnly":false,"batch":false,"pausable":true},
     "close.all": {"scope":"session","readOnly":false,"batch":false,"pausable":true},
+    "confirm": {"scope":"session","readOnly":false,"batch":false,"pausable":false},
+    "deny": {"scope":"session","readOnly":false,"batch":false,"pausable":true},
     "tab.new": {"scope":"session","readOnly":false,"batch":false,"pausable":false},
     "tab.select": {"scope":"session","readOnly":false,"batch":false,"pausable":false},
     "tab.close": {"scope":"session","readOnly":false,"batch":false,"pausable":false},

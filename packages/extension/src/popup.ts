@@ -170,6 +170,10 @@ toggle.addEventListener("click", () => void send({type: "ui:pause", paused: !sta
 $("#open-settings").addEventListener("click", () => go("settings"));
 for (const back of document.querySelectorAll<HTMLElement>(".back"))
   back.addEventListener("click", () => go(panel === "end" ? "task" : "main"));
+$("#end-confirm").addEventListener("click", () => {
+  if (current !== undefined) void send({type: "ui:end", session: current});
+  go("main");
+});
 for (const [input, type] of [
   [allowEval, "ui:eval"],
   [allowClipboard, "ui:clipboard"],

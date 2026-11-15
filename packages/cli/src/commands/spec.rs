@@ -60,6 +60,8 @@ commands! {
     RESUME = "resume", Session, "";
     CLOSE = "close", Session, "p";
     CLOSE_ALL = "close.all", Session, "p";
+    CONFIRM = "confirm", Session, "";
+    DENY = "deny", Session, "p";
     TAB_NEW = "tab.new", Session, "";
     TAB_SELECT = "tab.select", Session, "";
     TAB_CLOSE = "tab.close", Session, "";

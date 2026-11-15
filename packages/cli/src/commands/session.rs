@@ -1,3 +1,5 @@
+//! Task lifecycle and human control: session, close, resume, request-help, confirm, deny, containers.
+use super::{common::*, spec::name};
 use crate::{
     cli::Wire,
     protocol::{
@@ -19,6 +21,12 @@ pub enum Cmd {
     /// Releases this session's hold (after browser_restart, check tab list first); a global pause
     /// is released only in the popup.
     Resume,
+    /// Approve an action held by --confirm-actions
+    ///
+    /// Held actions expire after 5 minutes.
+    Confirm { id: String },
+    /// Deny an action held by --confirm-actions
+    Deny { id: String },
 }
 
 #[derive(Subcommand, Debug)]

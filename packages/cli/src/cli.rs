@@ -42,6 +42,11 @@ pub(crate) struct Global {
     /// Print the JSON envelope
     #[arg(long, global = true)]
     json: bool,
+    /// Hold these commands for "confirm ID" (fixed when the session starts) [env: AGENT_FIREFOX_CONFIRM_ACTIONS]
+    ///
+    /// A listed command or group (e.g. network) returns confirmation_required with details.id; `confirm ID` runs it, `deny ID` drops it. Holds expire after 5 minutes.
+    #[arg(long, global = true, value_name = "LIST", value_delimiter = ',')]
+    confirm_actions: Option<Vec<String>>,
 }
 
 /// Runs a command in the CLI (local files, composed browser commands) instead of one extension request.

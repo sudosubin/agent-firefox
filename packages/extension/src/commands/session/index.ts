@@ -1,5 +1,8 @@
+/** session, request-help, resume, close, confirm, deny, containers. */
+import type {Handlers} from "@extension/commands/registry";
 import {AgentError, type Rpc} from "@extension/protocol/index";
 import {closeTask, handBack, repaint, syncHooks} from "@extension/runtime/lifecycle";
+import {confirmations, logError, save, sessions} from "@extension/runtime/state";
 import {deadlineOf, sleep} from "@extension/runtime/time";
 async function requestHelp(session: Session, message: string): Promise<Record<string, unknown>> {
   session.held = true;
@@ -34,6 +37,8 @@ export const handlers: Handlers = {
       return {sessions: closed};
     },
   },
+  confirm: {beforePolicy: ({session, rpc, dispatch}) => dispatch(confirmations.take(session, rpc))},
+  deny: {beforePolicy: ({session, args}) => confirmations.drop(session, args.token || "")},
   "request-help": {session: ({session, args}) => requestHelp(session, args.text || "")},
   resume: {
     session: async ({session}) => {
