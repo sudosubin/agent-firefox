@@ -19,6 +19,45 @@ fn notes(long: Option<&clap::builder::StyledStr>, short: &str) -> Vec<String> {
         .collect()
 }
 
+/// One line per command (usage with its own options, and the summary), its
+/// long help as sub-items, then its subcommands. Parents that need a
+/// subcommand and have no long help are skipped.
+fn lines(node: &Value, out: &mut Vec<String>) {
+    let children = node["commands"].as_array().unwrap();
+    let details = node["details"].as_array().unwrap();
+    if children.is_empty() || node["runnable"] == true || !details.is_empty() {
+        let options: Vec<&str> = node["options"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|o| o.as_str().unwrap())
+            .collect();
+        let options = options
+            .iter()
+            .map(|o| format!("[{o}]"))
+            .collect::<Vec<_>>()
+            .join(" ");
+        let first = node["usage"].as_str().unwrap().lines().next().unwrap_or("");
+        let usage = first
+            .strip_prefix("agent-firefox ")
+            .unwrap_or(first)
+            .replacen("[OPTIONS]", &options, 1);
+        let usage = usage.split_whitespace().collect::<Vec<_>>().join(" ");
+        let about = node["about"].as_str().unwrap_or("");
+        let origin = badge(node["path"].as_str().unwrap_or(""));
+        out.push(if about.is_empty() {
+            format!("- {origin}`{usage}`")
+        } else {
+            format!("- {origin}`{usage}`: {about}")
+        });
+        for detail in details {
+            out.push(format!("  - {}", detail.as_str().unwrap()));
+        }
+    }
+    for child in children {
+        lines(child, out);
+    }
+}
 /// The global options: flag, value, summary, then long help as sub-items.
 fn globals() -> String {
     use clap::CommandFactory;

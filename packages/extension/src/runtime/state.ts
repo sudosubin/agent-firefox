@@ -4,6 +4,7 @@ import {NetworkLog} from "@extension/runtime/network-log";
 import {References} from "@extension/runtime/references";
 import {type Session, canAct} from "@extension/runtime/session";
 import {recordOf} from "@extension/runtime/session-tabs";
+import {TabBadges} from "@extension/runtime/tab-badges";
 export const sessions = new Map<string, Session>();
 export const logError = (cause: unknown) =>
   console.error("agent-firefox background: " + String(cause));

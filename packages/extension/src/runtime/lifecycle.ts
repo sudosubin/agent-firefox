@@ -30,6 +30,27 @@ export async function attachHooks(tabId: number, frameId?: number): Promise<void
     .catch(() => {});
   await syncHooks(tabId, frameId);
 }
+export async function repaint(...affected: Session[]): Promise<void> {
+  for (const session of affected) {
+    await badges.paint(session);
+    for (const tab of session.tabs) await badges.paintTab(sessions.values(), tab.nativeTabId);
+  }
+}
+export async function attach(
+  session: Session,
+  tab: browser.tabs.Tab,
+  created = false,
+): Promise<TaskTab> {
+  const known = recordOf(session, tab.id);
+  const record = trackTab(session, tab, created);
+  if (!known) {
+    await stamp(tab.id!, record.key!);
+    networkFor(session);
+    await attachHooks(tab.id!);
+    await badges.paintTab(sessions.values(), tab.id!);
+  }
+  return record;
+}
 /** Runs an agent navigation; commits during it and 1s after (late redirects) are the agent's. */
 export async function agentNavigate(
   tabId: number,
