@@ -30,6 +30,10 @@ pub(crate) struct Global {
     /// Page-sourced output: snapshot, value/text/html, CSV, console and dialog entries. The CLI makes the nonce after the result leaves the browser, so the page cannot know it.
     #[arg(long, global = true)]
     content_boundaries: bool,
+    /// Truncate page-sourced text output to this many characters
+    #[arg(long, global = true, value_name = "CHARS",
+          value_parser = clap::value_parser!(u64).range(1..=16_777_216))]
+    max_output: Option<u64>,
     /// Print the JSON envelope
     #[arg(long, global = true)]
     json: bool,

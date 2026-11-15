@@ -51,6 +51,8 @@ commands! {
     TAB_CLOSE = "tab.close", Session, "";
     NETWORK_REQUESTS = "network.requests", Session, "rb";
     NETWORK_REQUEST = "network.request", Session, "rb";
+    NETWORK_HAR_START = "network.har.start", Session, "b";
+    NETWORK_HAR_STOP = "network.har.stop", Session, "r";
     NETWORK_ROUTE = "network.route", Session, "b";
     NETWORK_UNROUTE = "network.unroute", Session, "b";
     SET = "set", Session, "b";
@@ -96,6 +98,7 @@ commands! {
     MEASUREMANY = "measureMany", Internal, "r";
     FRAMEGEOMETRY = "frameGeometry", Internal, "r";
     INSTALL = "install", Cli, "";
+    NETWORK_HAR = "network.har", Cli, "";
     DOCTOR_FIX = "doctor.fix", Cli, "";
     PROFILES = "profiles", Host, "r";
     DOCTOR = "doctor", Host, "r";

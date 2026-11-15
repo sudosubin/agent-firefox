@@ -11,6 +11,7 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
 - `--timeout MS`: Command timeout in milliseconds [default: 10000]
 - `--content-boundaries`: Wrap page-sourced output in nonce markers
   - Page-sourced output: snapshot, value/text/html, CSV, console and dialog entries. The CLI makes the nonce after the result leaves the browser, so the page cannot know it.
+- `--max-output CHARS`: Truncate page-sourced text output to this many characters
 - `--json`: Print the JSON envelope
 <!-- globals:end -->
 
@@ -116,6 +117,9 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `network route [--abort] [--body <BODY>] [--resource-type <RESOURCE_TYPE>] <URL>`: Abort or replace responses for matching URLs in this session's tabs
   - Status code and response headers cannot be changed (Firefox MV3 limits).
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `network unroute [URL]`: Remove one route, or all routes
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `network har start`: Start capturing requests with headers and bodies
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `network har stop [--overwrite] <PATH>`: Write the capture as HAR 1.2 to PATH, then stop capturing
+
 ### set
 
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `set <COMMAND>`: Emulation for task tabs

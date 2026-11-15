@@ -1,3 +1,5 @@
+//! Network: requests, capture, routes, HAR, replay.
+mod har;
 use super::spec::name;
 use crate::{
     cli::{Parsed, Wire},
@@ -31,6 +33,14 @@ pub enum NetworkOp {
         #[arg(long)]
         clear: bool,
     },
+    /// One captured request with its response body
+    ///
+    /// The body exists only for requests made during `network har start`; secret headers are
+    /// masked.
+    Request {
+        #[arg(value_parser = clap::value_parser!(u64).range(1..))]
+        id: u64,
+    },
     /// Abort or replace responses for matching URLs in this session's tabs
     ///
     /// Status code and response headers cannot be changed (Firefox MV3 limits).
@@ -48,6 +58,23 @@ pub enum NetworkOp {
     },
     /// Remove one route, or all routes
     Unroute { url: Option<String> },
+    /// HAR 1.2: "har start" captures with bodies, "har stop PATH" exports and stops
+    Har {
+        #[command(subcommand)]
+        op: HarOp,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+pub enum HarOp {
+    /// Start capturing requests with headers and bodies
+    Start,
+    /// Write the capture as HAR 1.2 to PATH, then stop capturing
+    Stop {
+        path: String,
+        #[arg(long)]
+        overwrite: bool,
+    },
 }
 
 pub fn wire(command: Cmd) -> Result<Wire> {
@@ -124,3 +151,16 @@ pub fn wire(command: Cmd) -> Result<Wire> {
     })
 }
 
+/// `har stop PATH`: export the capture, then stop it.
+fn har_stop(p: &Parsed) -> Result<Value> {
+    let path = p.output.as_deref().unwrap_or_default();
+    files::assert_output(path, p.local.overwrite)?;
+    let all = Args {
+        full: some(true),
+        ..Args::default()
+    };
+    let data = ipc::request(name::NETWORK_REQUESTS, all, &p.flags)?;
+    let written = har::write_har(&data, path, p.local.overwrite)?;
+    ipc::request(name::NETWORK_HAR_STOP, Args::default(), &p.flags)?;
+    Ok(written)
+}

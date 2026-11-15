@@ -119,6 +119,13 @@ export class NetworkLog {
     if (kind === "request") entry.requestHeaders = safeHeaders(headers);
     else entry.responseHeaders = safeHeaders(headers);
   }
+  /** One request with its headers and body, when they were captured (network har start). */
+  entry(id: number): Record<string, unknown> {
+    const entry = this.entries.find((item) => item.id === id);
+    if (!entry)
+      throw new AgentError("request_not_found", "No captured request with this ID", "none");
+    return {...entry, ...(entry.body ? {} : {body: null})};
+  }
   private find(requestId: string): Entry | undefined {
     return (
       this.pending.get(requestId) || this.entries.findLast((entry) => entry.requestId === requestId)
