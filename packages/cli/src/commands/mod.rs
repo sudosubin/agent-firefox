@@ -5,6 +5,7 @@ pub mod data;
 #[cfg(test)]
 mod docs;
 pub mod navigate;
+pub mod network;
 pub mod observe;
 pub mod page;
 pub mod session;
@@ -42,7 +43,58 @@ pub const GROUPS: &[Group] = &[
         tool: "af_page",
         commands: group::<page::Cmd>,
     },
+    Group {
+        name: "network",
+        about: "Network capture, routes, HAR and replay.",
+        tool: "af_network",
+        commands: group::<network::Cmd>,
+    },
 ];
+#[derive(Subcommand, Debug)]
+pub enum Command {
+    #[command(flatten)]
+    Navigate(navigate::Cmd),
+    #[command(flatten)]
+    Observe(observe::Cmd),
+    #[command(flatten)]
+    Act(act::Cmd),
+    #[command(flatten)]
+    Tab(tab::Cmd),
+    #[command(flatten)]
+    Page(page::Cmd),
+    #[command(flatten)]
+    Network(network::Cmd),
+    #[command(flatten)]
+    Set(set::Cmd),
+    #[command(flatten)]
+    Data(data::Cmd),
+    #[command(flatten)]
+    Capture(capture::Cmd),
+    #[command(flatten)]
+    Automation(automation::Cmd),
+    #[command(flatten)]
+    Session(session::Cmd),
+    #[command(flatten)]
+    System(system::Cmd),
+}
+
+pub fn wire(command: Command) -> Result<Wire> {
+    match command {
+        Command::Navigate(c) => navigate::wire(c),
+        Command::Observe(c) => observe::wire(c),
+        Command::Act(c) => act::wire(c),
+        Command::Tab(c) => tab::wire(c),
+        Command::Page(c) => page::wire(c),
+        Command::Network(c) => network::wire(c),
+        Command::Set(c) => set::wire(c),
+        Command::Data(c) => data::wire(c),
+        Command::Capture(c) => capture::wire(c),
+        Command::Automation(c) => automation::wire(c),
+        Command::Session(c) => session::wire(c),
+        Command::System(c) => system::wire(c),
+    }
+}
+
 /// Prelude hooks, then the CLI handler or one extension request, then output shaping.
 pub(crate) fn dispatch(mut p: Parsed) -> Result<Value> {
     let registered = page::prelude(&p)?;

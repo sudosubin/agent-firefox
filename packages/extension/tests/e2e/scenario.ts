@@ -17,6 +17,20 @@ interface Group {
   /** Destructive checks, run after every group and the lifecycle checks. */
   finish?: (context: Context) => Promise<void>;
 }
+const GROUPS: Record<string, Group> = {
+  navigate,
+  observe,
+  act,
+  tab,
+  page,
+  network,
+  set,
+  data,
+  capture,
+  automation,
+  session,
+  system,
+};
 const requested = (process.env.E2E_GROUPS ?? "")
   .split(",")
   .map((name) => name.trim())

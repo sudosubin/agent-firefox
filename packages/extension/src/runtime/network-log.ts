@@ -1,0 +1,133 @@
+import {AgentError, LIMITS} from "@extension/protocol/index";
+
+export interface NetworkEvent {
+  requestId: string;
+  tabId: number;
+  url: string;
+  method: string;
+  type: string;
+  timeStamp: number;
+  statusCode?: number;
+  error?: string;
+  fromCache?: boolean;
+}
+interface Entry {
+  id: number;
+  requestId: string;
+  tabId: number;
+  url: string;
+  method: string;
+  type: string;
+  startedAt: number;
+  status?: number;
+  error?: string;
+  durationMs?: number;
+  fromCache?: boolean;
+  state: string;
+  requestHeaders?: Header[];
+  responseHeaders?: Header[];
+  body?: Body;
+}
+interface Header {
+  name: string;
+  value: string;
+}
+interface Body {
+  size: number;
+  captured: number;
+  truncated: boolean;
+  mimeType: string;
+  text?: string;
+  base64?: string;
+}
+/** Per-response and per-log body budgets; bodies stay in memory only. */
+export const BODY_LIMIT = 256 * 1024;
+const BODY_BUDGET = 4 * 1024 * 1024;
+const TEXTUAL =
+  /^(text\/|application\/(json|xml|javascript|x-www-form-urlencoded)|[^;]*\+(json|xml))/;
+/** Bounded metadata for tabs explicitly selected or created by a session. */
+export class NetworkLog {
+  private bodyBytes = 0;
+  since = Date.now();
+  dropped = 0;
+  private sequence = 0;
+  private entries: Entry[] = [];
+  private pending = new Map<string, Entry>();
+  start(event: NetworkEvent): void {
+    const entry: Entry = {
+      id: ++this.sequence,
+      requestId: event.requestId,
+      tabId: event.tabId,
+      url: safeUrl(event.url),
+      method: event.method,
+      type: event.type,
+      startedAt: event.timeStamp,
+      state: "pending",
+    };
+    this.entries.push(entry);
+    this.pending.set(event.requestId, entry);
+    this.raw.set(entry.id, {url: event.url, method: event.method});
+    if (this.entries.length > LIMITS.networkEntries) {
+      const old = this.entries.shift()!;
+      this.raw.delete(old.id);
+      if (this.pending.get(old.requestId) === old) this.pending.delete(old.requestId);
+      this.dropped++;
+    }
+  }
+  finish(event: NetworkEvent, state: string): void {
+    const entry = this.pending.get(event.requestId);
+    if (!entry) return;
+    entry.state = state;
+    entry.status = event.statusCode;
+    entry.error = event.error?.slice(0, 256);
+    entry.fromCache = event.fromCache;
+    entry.durationMs = Math.max(0, event.timeStamp - entry.startedAt);
+    this.pending.delete(event.requestId);
+  }
+  headers(
+    requestId: string,
+    kind: "request" | "response",
+    headers?: {name: string; value?: string}[],
+  ): void {
+    if (!this.bodies) return;
+    const entry = this.find(requestId);
+    if (!entry) return;
+    if (kind === "request") entry.requestHeaders = safeHeaders(headers);
+    else entry.responseHeaders = safeHeaders(headers);
+  }
+  private find(requestId: string): Entry | undefined {
+    return (
+      this.pending.get(requestId) || this.entries.findLast((entry) => entry.requestId === requestId)
+    );
+  }
+  clear(): void {
+    this.bodyBytes = 0;
+    this.raw.clear();
+    this.entries = [];
+    this.pending.clear();
+    this.dropped = 0;
+    this.since = Date.now();
+  }
+  read(filter?: string, full = false) {
+    return {
+      requests: this.entries
+        .filter((entry) => !filter || entry.url.includes(filter))
+        .map(({body, ...entry}) => ({
+          ...entry,
+          ...(body ? (full ? {body} : {body: {size: body.size, captured: body.captured}}) : {}),
+        })),
+      coverage: {
+        complete: false,
+        since: this.since,
+        dropped: this.dropped,
+        scope: "session-tracked-tabs-only",
+        metadataOnly: !this.bodies,
+        bodies: this.bodies ? "captured-in-memory-bounded" : "off",
+        queryRedaction: "known-sensitive-keys-only",
+        notes: [
+          "No traffic before tab selection/creation or capture, during pause/human hold, or unattributed worker traffic. No headers/bodies. State is in memory only.",
+        ],
+      },
+    };
+  }
+}

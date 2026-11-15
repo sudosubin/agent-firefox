@@ -3,6 +3,7 @@ import type {Handlers, TabContext} from "@extension/commands/registry";
 import {waitHandback} from "@extension/commands/session/index";
 import {AgentError, type Rpc} from "@extension/protocol/index";
 import {normalizeUrl} from "@extension/runtime/navigation";
+import {globMatches} from "@extension/runtime/traffic";
 import {agentNavigate, newTab} from "@extension/runtime/lifecycle";
 import {inPage} from "@extension/runtime/page-world";
 import type {Session} from "@extension/runtime/session";

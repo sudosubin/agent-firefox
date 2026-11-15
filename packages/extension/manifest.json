@@ -16,8 +16,12 @@
     "scripting",
     "sessions",
     "webNavigation",
+    "webRequest",
+    "webRequestBlocking",
+    "webRequestFilterResponse",
     "notifications",
-    "browserSettings"
+    "browserSettings",
+    "webRequestAuthProvider"
   ],
   "host_permissions": ["<all_urls>"],
   "incognito": "not_allowed",

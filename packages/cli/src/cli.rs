@@ -330,6 +330,60 @@ mod tests {
         assert!(words("click \"open").is_err());
     }
     #[test]
+    fn parity_surface() {
+        for (argv, command) in [
+            (vec!["read"], "read"),
+            (vec!["mouse", "wheel", "-120"], "mouse"),
+            (vec!["tap", "#a"], "tap"),
+            (vec!["swipe", "up"], "swipe"),
+            (vec!["clipboard", "read"], "clipboard"),
+            (vec!["a11y", "--tags", "wcag2a,wcag2aa"], "a11y"),
+            (vec!["pushstate", "/next"], "pushstate"),
+            (vec!["removeinitscript", "i1"], "initscript"),
+            (vec!["install", "--host-name", "test_host"], "install"),
+            (vec!["frame", "main"], "frame"),
+            (vec!["window", "new"], "tab.new"),
+            (vec!["diff", "url", "a", "b"], "diff.url"),
+            (vec!["trace", "start"], "trace.start"),
+            (vec!["record", "start", "v.webm"], "record.start"),
+            (vec!["state", "save", "s"], "state.save"),
+            (vec!["flow", "run", "f", "--param", "k=v"], "flow.run"),
+            (vec!["auth", "login", "site"], "auth.login"),
+            (vec!["confirm", "c1"], "confirm"),
+            (vec!["skills"], "skills.list"),
+            (vec!["close", "--all"], "close.all"),
+            (vec!["set", "device", "iphone-15"], "set"),
+            (vec!["set", "credentials", "clear"], "set"),
+            (vec!["network", "har", "start"], "network.har.start"),
+            (vec!["network", "request", "3"], "network.request"),
+            (vec!["flow", "list"], "flow.list"),
+            (vec!["network", "replay", "3"], "network.replay"),
+            (vec!["tab", "keep", "live"], "tab.keep"),
+        ] {
+            assert_eq!(p(&argv).unwrap().command, command, "{argv:?}");
+        }
+        let policy = p(&["--action-policy", r#"{"deny":["eval"]}"#, "open", "x.test"]).unwrap();
+        assert_eq!(
+            policy.flags.action_policy.unwrap().deny.get().unwrap(),
+            &["eval"]
+        );
+        for bad in [
+            vec![
+                "--action-policy",
+                r#"{"allow":[],"deny":[]}"#,
+                "open",
+                "x.test",
+            ],
+            vec!["clipboard", "write"],
+            vec!["record", "start"],
+            vec!["flow", "run", "f", "--param", "novalue"],
+            vec!["auth", "save", "s", "--url", "u", "--username", "n"],
+            vec!["set", "credentials", "user"],
+        ] {
+            assert!(p(&bad).is_err(), "{bad:?}");
+        }
+    }
+    #[test]
     fn agent_browser_surface() {
         let drag = p(&["drag", "@e1", "@e2"]).unwrap();
         assert_eq!(drag.args.target.get().unwrap(), "@e2");

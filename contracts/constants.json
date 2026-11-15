@@ -1,6 +1,6 @@
 {
   "VERSION": "0.1.0",
-  "PROTOCOL": 2,
+  "PROTOCOL": 3,
   "HOST_NAME": "agent_firefox",
   "ADDON_ID": "agent-firefox@sudosubin.com",
   "READ_ONLY_ACTIONS": {

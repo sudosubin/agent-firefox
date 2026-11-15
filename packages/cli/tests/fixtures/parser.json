@@ -3184,6 +3184,90 @@
       }
     },
     {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "network",
+        "requests"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "network.requests",
+          "args": {
+            "clear": false
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "network", "requests", "--filter", "/api", "--clear"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "network.requests",
+          "args": {
+            "filter": "/api",
+            "clear": true
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "network",
+        "requests",
+        "--filter",
+        "/api",
+        "--clear"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "network.requests",
+          "args": {
+            "filter": "/api",
+            "clear": true
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
       "argv": ["--json", "storage", "local"],
       "expected": {
         "success": true,
@@ -4298,6 +4382,38 @@
         "error": {
           "code": "invalid_arguments",
           "message": "unexpected argument '--exact' found"
+        }
+      }
+    },
+    {
+      "argv": ["--json", "network", "unknown"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "unrecognized subcommand 'unknown'"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "network",
+        "unknown"
+      ],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "unrecognized subcommand 'unknown'"
         }
       }
     },

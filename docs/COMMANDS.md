@@ -106,6 +106,13 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `dialog status`: Recorded dialogs and the pending answer
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `dialog accept [TEXT]`: Accept the next dialog (prompt text optional)
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `dialog dismiss`: Dismiss the next dialog
+### network
+
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `network <COMMAND>`: Session network capture, routes, HAR and replay
+  - Task tabs only. Metadata is always kept; headers and bodies only during `network har start`.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `network requests [--filter <FILTER>] [--clear]`: Captured requests
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `network request <ID>`: One captured request with its response body
+  - The body exists only for requests made during `network har start`; secret headers are masked.
 ### set
 
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `set <COMMAND>`: Emulation for task tabs

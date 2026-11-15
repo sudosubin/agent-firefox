@@ -1,5 +1,6 @@
 import {ContentBridge} from "@extension/runtime/content-bridge";
 import {ContentCommands} from "@extension/runtime/content-commands";
+import {NetworkLog} from "@extension/runtime/network-log";
 import {References} from "@extension/runtime/references";
 import {type Session, canAct} from "@extension/runtime/session";
 import {recordOf} from "@extension/runtime/session-tabs";
@@ -24,6 +25,7 @@ export function perSession<T>(onClose?: () => void): Map<string, T> {
   return values;
 }
 
+export const networkLogs = perSession<NetworkLog>();
 export const refs = new References(),
   bridge = new ContentBridge(),
   confirmations = new Confirmations();
@@ -45,4 +47,12 @@ export function trackers(tabId: number): Session[] {
     .values()
     .filter((session) => recordOf(session, tabId))
     .toArray();
+}
+export function networkFor(session: Session): NetworkLog {
+  let log = networkLogs.get(session.nonce);
+  if (!log) {
+    log = new NetworkLog();
+    networkLogs.set(session.nonce, log);
+  }
+  return log;
 }
