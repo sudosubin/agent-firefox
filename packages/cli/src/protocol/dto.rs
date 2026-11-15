@@ -112,6 +112,37 @@ literal!(RpcTag, "rpc", String);
 literal!(HelloTag, "hello", String);
 literal!(ResultTag, "result", String);
 
+macro_rules! optional {
+    ($name:ident { $($field:ident: $ty:ty),* $(,)? }) => {
+        #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+        #[serde(deny_unknown_fields, rename_all = "camelCase")]
+        pub struct $name {
+            $(#[serde(default, skip_serializing_if = "Optional::is_none")]
+            pub $field: Optional<$ty>),*
+        }
+    };
+}
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum SameSite {
+    NoRestriction,
+    Lax,
+    Strict,
+}
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum ImageFormat {
+    Png,
+    Jpeg,
+}
+/// Result-side shape: schema export and conformance only.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum EffectState {
+    None,
+    Unknown,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct FileSpec {
@@ -129,6 +160,23 @@ pub struct Failure {
     pub effect_state: Optional<EffectState>,
     #[serde(default, skip_serializing_if = "Optional::is_none")]
     pub details: Optional<Map<String, Value>>,
+}
+// Request and Rpc repeat fields instead of #[serde(flatten)], which breaks deny_unknown_fields.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Request {
+    pub role: Client,
+    pub protocol: SafeInteger,
+    pub command: String,
+    pub args: Args,
+    pub session: String,
+    #[serde(default, skip_serializing_if = "Optional::is_none")]
+    pub profile: Optional<String>,
+    /// Command-scoped tab (native ID or session label); selection is unchanged.
+    #[serde(default, skip_serializing_if = "Optional::is_none")]
+    pub tab: Optional<String>,
+    pub timeout: SafeInteger,
+    pub deadline: SafeInteger,
 }
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -182,6 +230,18 @@ pub struct Rect {
     pub y: f64,
     pub width: f64,
     pub height: f64,
+}
+/// Result-side shape: schema export and conformance only.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct SnapshotEntry {
+    pub local_ref: String,
+    pub role: String,
+    pub name: String,
+    pub depth: SafeInteger,
+    pub states: Vec<String>,
+    #[serde(default, skip_serializing_if = "Optional::is_none", rename = "box")]
+    pub box_: Optional<Rect>,
 }
 /// Result-side shape: schema export and conformance only.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]

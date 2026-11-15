@@ -55,6 +55,38 @@ impl Serialize for Entries<'_> {
     }
 }
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Entry<'a> {
+    started_date_time: String,
+    time: f64,
+    request: Request<'a>,
+    response: Response<'a>,
+    cache: Empty,
+    timings: Timings,
+    #[serde(rename = "_resourceType")]
+    resource_type: &'a Value,
+    #[serde(rename = "_state")]
+    state: &'a Value,
+    #[serde(rename = "_error")]
+    error: &'a Value,
+    #[serde(rename = "_fromCache")]
+    from_cache: &'a Value,
+}
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Response<'a> {
+    status: u64,
+    status_text: &'static str,
+    http_version: &'static str,
+    cookies: [(); 0],
+    headers: &'a Value,
+    content: Content<'a>,
+    #[serde(rename = "redirectURL")]
+    redirect_url: &'static str,
+    headers_size: i8,
+    body_size: i8,
+}
+#[derive(Serialize)]
 struct Empty {}
 #[derive(Serialize)]
 struct Timings {
@@ -62,6 +94,24 @@ struct Timings {
     wait: f64,
     receive: u8,
 }
+#[derive(Serialize)]
+#[serde(untagged)]
+enum Content<'a> {
+    #[serde(rename_all = "camelCase")]
+    Missing { size: i8, mime_type: &'static str },
+    #[serde(rename_all = "camelCase")]
+    Captured {
+        size: &'a Value,
+        mime_type: &'a Value,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        text: Option<&'a str>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        encoding: Option<&'static str>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        comment: Option<&'static str>,
+    },
+}
+
 impl<'a> Content<'a> {
     fn new(body: &'a Value) -> Self {
         if body.is_null() {

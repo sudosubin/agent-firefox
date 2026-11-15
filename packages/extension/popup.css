@@ -122,6 +122,44 @@ p {
 button.title:hover {
   background: var(--secondary-hover);
 }
+/* 32px icon buttons: the header back button and a client's revoke. */
+.icon-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+}
+.icon-button:hover {
+  background: var(--secondary-hover);
+}
+.icon-button:active {
+  background: var(--secondary-active);
+}
+.panel-header .icon-button {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+}
+.rename {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+}
+.rename input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--input-border);
+  border-radius: 4px;
+  background: var(--panel-bg);
+}
+.rename .button {
+  padding: 0 10px;
+}
+
 /* Sub headers and 32px menu rows. */
 .sub-header {
   margin-top: 12px;

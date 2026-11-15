@@ -128,6 +128,70 @@ fn same(a: &Value, b: &Value) -> bool {
 }
 
 #[test]
+fn one_corpus_agrees_across_rust_serde_and_the_json_schema_with_every_dto_covered() {
+    let (schemas, schema) = Schemas::get();
+    let mut registered: Vec<String> = contracts::names().into_iter().map(Into::into).collect();
+    registered.sort();
+    assert_eq!(
+        registered,
+        schemas.names(),
+        "DTO registry and schema differ"
+    );
+    let mut cases: Vec<Value> =
+        serde_json::from_value(read_json("packages/cli/tests/fixtures/wire.json")).unwrap();
+    let first_valid = |name: &str| {
+        cases
+            .iter()
+            .find(|c| c["type"] == name && c["valid"] == true)
+            .map(|c| c["value"].clone())
+            .unwrap_or_else(|| panic!("Missing valid fixture {name}"))
+    };
+    let inventory: Map<String, Value> = schema["properties"]
+        .as_object()
+        .unwrap()
+        .iter()
+        .map(|(key, property)| {
+            let name = property["$ref"]
+                .as_str()
+                .unwrap()
+                .rsplit('/')
+                .next()
+                .unwrap();
+            (key.clone(), first_valid(name))
+        })
+        .collect();
+    cases.push(json!({"type": "WireContract", "valid": true, "value": inventory}));
+    for name in schemas.names() {
+        assert!(
+            cases
+                .iter()
+                .any(|c| c["type"] == name && c["valid"] == true),
+            "No valid fixture for {name}"
+        );
+    }
+    for case in &cases {
+        let (name, expected) = (case["type"].as_str().unwrap(), case["valid"] == true);
+        assert_eq!(
+            schemas.valid(name, &case["value"]),
+            expected,
+            "JSON Schema: {case}"
+        );
+        let decoded = contracts::roundtrip(name, case["value"].clone());
+        assert_eq!(decoded.is_ok(), expected, "Serde: {case} → {decoded:?}");
+        if let Ok(value) = decoded {
+            assert!(
+                same(&value, &case["value"]),
+                "Serde wire rename/optional-field drift: {case} → {value}"
+            );
+            assert!(
+                schemas.valid(name, &value),
+                "Rust serialization rejected by the schema: {value}"
+            );
+        }
+    }
+}
+
+#[test]
 fn generating_the_contract_twice_yields_identical_files_equal_to_the_committed_ones() {
     let (first, second) = (temp_dir(), temp_dir());
     let files = contracts::contract();

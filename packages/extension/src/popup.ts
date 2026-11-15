@@ -110,6 +110,26 @@ for (const [input, type] of [
   [autoBorrow, "ui:auto-borrow"],
 ] as const)
   input.addEventListener("change", () => void send({type, allowed: input.checked}));
+function editing(on: boolean): void {
+  rename.hidden = !on;
+  profileButton.hidden = on;
+  if (on) {
+    nameInput.value = state?.profile.name ?? "";
+    nameInput.focus();
+    nameInput.select();
+  }
+}
 profileButton.addEventListener("click", () => editing(true));
+$("#rename-cancel").addEventListener("click", () => editing(false));
+rename.addEventListener("submit", (event) => {
+  event.preventDefault();
+  browser.runtime
+    .sendMessage({type: "ui:rename", name: nameInput.value} satisfies UiMessage)
+    .then(() => {
+      editing(false);
+      return refresh();
+    })
+    .catch(unavailable);
+});
 refresh().catch(unavailable);
 setInterval(() => refresh().catch(unavailable), 500);

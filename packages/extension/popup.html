@@ -3,6 +3,21 @@
   <body>
     <!-- Main panel: the profile, its connection, requests and tasks. -->
     <div id="main-panel" class="panel">
+      <header class="panel-header">
+        <button id="profile" class="title" title="Rename this profile (used by --profile NAME)">
+          <span id="profile-label">agent-firefox</span>
+        </button>
+        <form id="rename" class="rename" hidden>
+          <input
+            id="profile-name"
+            maxlength="80"
+            required
+            aria-label="Profile name (for --profile NAME)"
+          />
+          <button type="submit" class="button primary">Save</button>
+          <button type="button" id="rename-cancel" class="button">Cancel</button>
+        </form>
+      </header>
       <hr />
       <div class="menu">
         <div class="menu-item">

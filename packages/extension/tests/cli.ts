@@ -25,6 +25,22 @@ async function cargoBinary(name = "agent-firefox"): Promise<string> {
   );
   return path.join(metadata.target_directory, "release", name);
 }
+/** Builds the release CLI; replaces DESTINATION, as macOS kills a signed binary edited in place. */
+export async function buildCli(destination = binary): Promise<void> {
+  await exec("cargo", ["build", "--release", "--locked", "--bin", "agent-firefox"], {
+    cwd: root,
+    timeout: 600000,
+    maxBuffer: 16 * 1024 * 1024,
+  });
+  await fsp.mkdir(path.dirname(destination), {recursive: true});
+  const temporary = destination + "." + randomUUID();
+  try {
+    await fsp.copyFile(await cargoBinary(), temporary);
+    await fsp.rename(temporary, destination);
+  } finally {
+    await fsp.rm(temporary, {force: true});
+  }
+}
 /** A private temporary directory removed when the test finishes. */
 export function tempDir(t: TestContext): string {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "af-unit-"));
