@@ -49,6 +49,8 @@ commands! {
     TAB_NEW = "tab.new", Session, "";
     TAB_SELECT = "tab.select", Session, "";
     TAB_CLOSE = "tab.close", Session, "";
+    NETWORK_REQUESTS = "network.requests", Session, "rb";
+    NETWORK_REQUEST = "network.request", Session, "rb";
     SET = "set", Session, "b";
     OPEN = "open", Tab, "b";
     BACK = "back", Tab, "b";

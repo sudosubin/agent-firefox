@@ -6,6 +6,8 @@ use std::{
 
 pub mod constants;
 pub use constants::*;
+// Requests are built and decoded through these DTOs; result payloads are forwarded as raw bytes.
+pub mod dto;
 pub type Result<T> = std::result::Result<T, Error>;
 
 #[derive(Debug, Clone)]

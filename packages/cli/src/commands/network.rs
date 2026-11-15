@@ -22,6 +22,17 @@ pub enum Cmd {
     },
 }
 
+#[derive(Subcommand, Debug)]
+pub enum NetworkOp {
+    /// Captured requests
+    Requests {
+        #[arg(long)]
+        filter: Option<String>,
+        #[arg(long)]
+        clear: bool,
+    },
+}
+
 pub fn wire(command: Cmd) -> Result<Wire> {
     let Cmd::Network { op } = command;
     let entry = |command, id| {
