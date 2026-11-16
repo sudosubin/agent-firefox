@@ -14,6 +14,7 @@
     "tabs",
     "tabGroups",
     "scripting",
+    "storage",
     "sessions",
     "webNavigation",
     "cookies",

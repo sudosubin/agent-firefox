@@ -19,6 +19,13 @@ pub enum Cmd {
         #[command(subcommand)]
         op: Option<CookiesOp>,
     },
+    /// localStorage/sessionStorage of the selected document
+    ///
+    /// clear without a key wipes the whole area.
+    Storage {
+        #[command(subcommand)]
+        area: StorageArea,
+    },
     /// Extract a loaded table or list
     ///
     /// Loaded DOM only; CSV output neutralises formula prefixes.

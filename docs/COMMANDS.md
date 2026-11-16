@@ -152,6 +152,8 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `cookies get [NAME]`: Cookies of the selected tab's site, or one by name
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `cookies set <COOKIE> [VALUE]`: NAME VALUE, or one JSON object
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `cookies clear [NAME]`: Delete one cookie, or all for the site
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `storage <COMMAND>`: localStorage/sessionStorage of the selected document
+  - clear without a key wipes the whole area.
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `storage local [COMMAND]`
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `storage local get [KEY]`: All entries, or one key
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `storage local set <KEY> <VALUE>`: Set one key

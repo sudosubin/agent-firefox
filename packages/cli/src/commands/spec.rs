@@ -103,6 +103,7 @@ commands! {
     SCROLLINTOVIEW = "scrollintoview", Document, "b";
     FIND = "find", Document, "b";
     EXTRACT = "extract", Document, "rb";
+    STORAGE = "storage", Document, "b";
     READ = "read", Document, "rb";
     MOUSE = "mouse", Document, "b";
     TAP = "tap", Document, "b";

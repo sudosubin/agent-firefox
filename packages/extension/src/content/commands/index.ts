@@ -527,6 +527,30 @@ function extract(element: HTMLElement, kind: string): object {
     );
   return result;
 }
+function storage(args: Args): object {
+  const store = args.storage === "local" ? localStorage : sessionStorage;
+  if (args.action === "set") {
+    store.setItem(args.name!, args.text!);
+    return {applied: true};
+  }
+  if (args.action === "clear") {
+    if (args.name === undefined) store.clear();
+    else store.removeItem(args.name);
+    return {applied: true};
+  }
+  const value =
+    args.name !== undefined
+      ? store.getItem(args.name)
+      : Object.fromEntries(
+          Array.from({length: store.length}, (_, index) => store.key(index)!).map((key) => [
+            key,
+            store.getItem(key),
+          ]),
+        );
+  if (encodedSize(JSON.stringify(value)) > LIMITS.readBytes)
+    throw new AgentError("result_too_large", "Storage read exceeds 256 KiB; specify a key");
+  return {value};
+}
 export const handlers: ContentHandlers = {
   storage: (_ctx, args) => storage(args),
   extract: onElement((_ctx, args, element) => extract(element, args.field!)),
