@@ -96,6 +96,9 @@
             "type": "string"
           }
         },
+        "state": {
+          "type": "string"
+        },
         "target": {
           "type": "string"
         },

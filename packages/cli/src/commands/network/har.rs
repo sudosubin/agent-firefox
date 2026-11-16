@@ -245,6 +245,24 @@ mod tests {
         let requests = data["requests"].as_array().cloned().unwrap_or_default();
         serde_json::to_value(har(&requests)).unwrap()
     }
+    #[test]
+    fn har_is_well_formed_metadata() {
+        assert_eq!(iso8601(0.0), "1970-01-01T00:00:00.000Z");
+        assert_eq!(iso8601(1_763_545_200_123.0), "2025-11-19T09:40:00.123Z");
+        assert_eq!(iso8601(f64::NAN), "1970-01-01T00:00:00.000Z");
+        let log = log(
+            json!({"requests":[{"url":"https://a.test/","method":"GET","type":"main_frame","startedAt":0.0,"durationMs":12.5,"status":200,"state":"complete"}]}),
+        );
+        assert_eq!(log["log"]["version"], "1.2");
+        assert_eq!(log["log"]["entries"][0]["response"]["status"], 200);
+        assert_eq!(log["log"]["entries"][0]["time"], 12.5);
+        let full = self::log(
+            json!({"requests":[{"url":"u","method":"GET","startedAt":0.0,"requestHeaders":[{"name":"Accept","value":"*/*"}],"body":{"size":2,"mimeType":"application/json","text":"{}","truncated":false}}]}),
+        );
+        let entry = &full["log"]["entries"][0];
+        assert_eq!(entry["request"]["headers"][0]["name"], "Accept");
+        assert_eq!(entry["response"]["content"]["text"], "{}");
+    }
     /// Pins the byte-for-byte output layout.
     #[test]
     fn har_layout_is_stable() {
