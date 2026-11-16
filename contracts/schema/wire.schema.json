@@ -34,6 +34,9 @@
     "content_failure": {
       "$ref": "#/definitions/ContentFailure"
     },
+    "cookie": {
+      "$ref": "#/definitions/CookieInput"
+    },
     "action_policy": {
       "$ref": "#/definitions/ActionPolicy"
     },
@@ -59,6 +62,7 @@
     "frame_geometry",
     "content_success",
     "content_failure",
+    "cookie",
     "action_policy",
     "same_site",
     "image_format",
@@ -178,6 +182,43 @@
         },
         "clear": {
           "type": "boolean"
+        },
+        "cookie": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
+            },
+            "secure": {
+              "type": "boolean"
+            },
+            "httpOnly": {
+              "type": "boolean"
+            },
+            "sameSite": {
+              "type": "string",
+              "enum": [
+                "no_restriction",
+                "lax",
+                "strict"
+              ]
+            },
+            "expirationDate": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "value"
+          ]
         },
         "token": {
           "type": "string"
@@ -875,6 +916,43 @@
       "required": [
         "ok",
         "error"
+      ]
+    },
+    "CookieInput": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "secure": {
+          "type": "boolean"
+        },
+        "httpOnly": {
+          "type": "boolean"
+        },
+        "sameSite": {
+          "type": "string",
+          "enum": [
+            "no_restriction",
+            "lax",
+            "strict"
+          ]
+        },
+        "expirationDate": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "value"
       ]
     },
     "ActionPolicy": {

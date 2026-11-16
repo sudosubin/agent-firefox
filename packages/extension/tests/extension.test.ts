@@ -99,3 +99,25 @@ test("network metadata ring: redaction, completion, filtering, clear/stop and bo
   log.clear();
   assert.equal(log.read().requests.length, 0);
 });
+test("cookie input is validated strictly before any cookie write", async () => {
+  const {validateCookie} = await import("@extension/protocol/validation");
+  assert.deepEqual(validateCookie({name: "a", value: "b", path: "/", sameSite: "lax"}), {
+    name: "a",
+    value: "b",
+    path: "/",
+    sameSite: "lax",
+  });
+  for (const bad of [
+    {name: "", value: "x"},
+    {name: "a;b", value: "x"},
+    {name: "a", value: "x\n"},
+    {name: "a", value: "x", path: "relative"},
+    {name: "a", value: "x", sameSite: "none"},
+    {name: "a", value: "x", expirationDate: -1},
+    {name: "a", value: "x", domain: "evil.test"},
+    {name: "a", value: "y".repeat(5000)},
+    "a=b",
+  ])
+    assert.throws(() => validateCookie(bad), /Invalid cookie/, JSON.stringify(bad));
+});
+

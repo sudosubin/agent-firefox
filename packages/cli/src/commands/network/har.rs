@@ -74,6 +74,18 @@ struct Entry<'a> {
 }
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
+struct Request<'a> {
+    method: &'a Value,
+    url: &'a Value,
+    http_version: &'static str,
+    cookies: [(); 0],
+    headers: &'a Value,
+    query_string: [(); 0],
+    headers_size: i8,
+    body_size: i8,
+}
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct Response<'a> {
     status: u64,
     status_text: &'static str,
@@ -134,6 +146,48 @@ impl<'a> Content<'a> {
         }
     }
 }
+impl<'a> Entry<'a> {
+    fn new(entry: &'a Value) -> Self {
+        let time = entry["durationMs"].as_f64().unwrap_or(0.0);
+        let headers = |key| entry.get(key).unwrap_or(&NO_HEADERS);
+        Self {
+            started_date_time: iso8601(entry["startedAt"].as_f64().unwrap_or(0.0)),
+            time,
+            request: Request {
+                method: &entry["method"],
+                url: &entry["url"],
+                http_version: "",
+                cookies: [],
+                headers: headers("requestHeaders"),
+                query_string: [],
+                headers_size: -1,
+                body_size: -1,
+            },
+            response: Response {
+                status: entry["status"].as_u64().unwrap_or(0),
+                status_text: "",
+                http_version: "",
+                cookies: [],
+                headers: headers("responseHeaders"),
+                content: Content::new(&entry["body"]),
+                redirect_url: "",
+                headers_size: -1,
+                body_size: -1,
+            },
+            cache: Empty {},
+            timings: Timings {
+                send: 0,
+                wait: time,
+                receive: 0,
+            },
+            resource_type: &entry["type"],
+            state: &entry["state"],
+            error: &entry["error"],
+            from_cache: &entry["fromCache"],
+        }
+    }
+}
+
 /// HAR 1.2 log; headers and bodies only if captured (network har start), credentials redacted.
 fn har(requests: &[Value]) -> Har<'_> {
     Har {
@@ -190,6 +244,24 @@ mod tests {
     fn log(data: Value) -> Value {
         let requests = data["requests"].as_array().cloned().unwrap_or_default();
         serde_json::to_value(har(&requests)).unwrap()
+    }
+    /// Pins the byte-for-byte output layout.
+    #[test]
+    fn har_layout_is_stable() {
+        let requests = json!([
+            {"url":"u","method":"GET","startedAt":1.0,"durationMs":3,"status":200,"type":"xhr","fromCache":false},
+            {"url":"v","method":"POST","responseHeaders":null,"body":{"size":3,"mimeType":"image/png","base64":"AAA","truncated":true}}
+        ]);
+        let text = serde_json::to_string(&har(requests.as_array().unwrap())).unwrap();
+        let expected = concat!(
+            r#"{"log":{"version":"1.2","creator":{"name":"agent-firefox","version":""#,
+            env!("CARGO_PKG_VERSION"),
+            r#""},"pages":[],"entries":["#,
+            r#"{"startedDateTime":"1970-01-01T00:00:00.001Z","time":3.0,"request":{"method":"GET","url":"u","httpVersion":"","cookies":[],"headers":[],"queryString":[],"headersSize":-1,"bodySize":-1},"response":{"status":200,"statusText":"","httpVersion":"","cookies":[],"headers":[],"content":{"size":-1,"mimeType":""},"redirectURL":"","headersSize":-1,"bodySize":-1},"cache":{},"timings":{"send":0,"wait":3.0,"receive":0},"_resourceType":"xhr","_state":null,"_error":null,"_fromCache":false},"#,
+            r#"{"startedDateTime":"1970-01-01T00:00:00.000Z","time":0.0,"request":{"method":"POST","url":"v","httpVersion":"","cookies":[],"headers":[],"queryString":[],"headersSize":-1,"bodySize":-1},"response":{"status":0,"statusText":"","httpVersion":"","cookies":[],"headers":null,"content":{"size":3,"mimeType":"image/png","text":"AAA","encoding":"base64","comment":"truncated at 256 KiB"},"redirectURL":"","headersSize":-1,"bodySize":-1},"cache":{},"timings":{"send":0,"wait":0.0,"receive":0},"_resourceType":null,"_state":null,"_error":null,"_fromCache":null}"#,
+            r#"],"comment":"Captured by agent-firefox: no timing breakdown; credential headers and secret-looking query values redacted."}}"#,
+        );
+        assert_eq!(text, expected);
     }
     #[test]
     fn write_har_streams_pretty_json_to_a_private_file() {

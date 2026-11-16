@@ -129,6 +129,8 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `network route [--abort] [--body <BODY>] [--resource-type <RESOURCE_TYPE>] <URL>`: Abort or replace responses for matching URLs in this session's tabs
   - Status code and response headers cannot be changed (Firefox MV3 limits).
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `network unroute [URL]`: Remove one route, or all routes
+- <img src="assets/browserskill.webp" width="16" height="16" alt="BrowserSkill"> `network replay <ID>`: Re-send a captured GET/HEAD request from the page
+  - GET/HEAD only, with the page's origin and cookies.
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `network har start`: Start capturing requests with headers and bodies
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `network har stop [--overwrite] <PATH>`: Write the capture as HAR 1.2 to PATH, then stop capturing
 
@@ -145,6 +147,11 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
 
 ### data
 
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `cookies [COMMAND]`: Cookies of the selected URL and container
+  - Non-partitioned cookies only; HttpOnly values can be sensitive.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `cookies get [NAME]`: Cookies of the selected tab's site, or one by name
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `cookies set <COOKIE> [VALUE]`: NAME VALUE, or one JSON object
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `cookies clear [NAME]`: Delete one cookie, or all for the site
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `storage local [COMMAND]`
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `storage local get [KEY]`: All entries, or one key
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `storage local set <KEY> <VALUE>`: Set one key
@@ -155,6 +162,8 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `storage session clear [KEY]`: Remove one key, or all
 - <img src="assets/browserskill.webp" width="16" height="16" alt="BrowserSkill"> `extract [--format <FORMAT>] <KIND> <SELECTOR>`: Extract a loaded table or list
   - Loaded DOM only; CSV output neutralises formula prefixes.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `state save <NAME>`: Save cookies and storage of the selected site
+  - Written to ~/.agent-firefox/states/NAME.json (0600).
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `state load <NAME>`: Restore a saved state
   - Only on a page of the saved origin; reload to apply.
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `state list`: Saved states

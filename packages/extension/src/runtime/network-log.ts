@@ -43,6 +43,14 @@ interface Body {
 /** Per-response and per-log body budgets; bodies stay in memory only. */
 export const BODY_LIMIT = 256 * 1024;
 const BODY_BUDGET = 4 * 1024 * 1024;
+const SECRET_HEADERS = new Set([
+  "authorization",
+  "proxy-authorization",
+  "cookie",
+  "set-cookie",
+  "x-csrf-token",
+  "x-xsrf-token",
+]);
 function safeHeaders(headers: {name: string; value?: string}[] | undefined): Header[] {
   return (headers || []).slice(0, 100).map(({name, value}) => ({
     name,

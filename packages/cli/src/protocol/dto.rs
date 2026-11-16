@@ -150,6 +150,22 @@ pub struct FileSpec {
     pub size: SafeInteger,
     pub r#type: String,
 }
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct CookieInput {
+    pub name: String,
+    pub value: String,
+    #[serde(default, skip_serializing_if = "Optional::is_none")]
+    pub path: Optional<String>,
+    #[serde(default, skip_serializing_if = "Optional::is_none")]
+    pub secure: Optional<bool>,
+    #[serde(default, skip_serializing_if = "Optional::is_none")]
+    pub http_only: Optional<bool>,
+    #[serde(default, skip_serializing_if = "Optional::is_none")]
+    pub same_site: Optional<SameSite>,
+    #[serde(default, skip_serializing_if = "Optional::is_none")]
+    pub expiration_date: Optional<f64>,
+}
 /// Result-side shape: schema export and conformance only.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -164,6 +180,27 @@ pub struct Failure {
 optional!(ActionPolicy {
     allow: Vec<String>,
     deny: Vec<String>,
+});
+// These are shape DTOs, not a replacement for command-specific semantic checks.
+optional!(Args {
+    url: String, selector: String, text: String, field: String, attribute: String,
+    key: String, values: Vec<String>, state: String, target: String,
+    interactive: bool, compact: bool, depth: SafeInteger, full: bool, delta: bool,
+    annotate: bool, format: ImageFormat, quality: SafeInteger, frame: SafeInteger,
+    name: String, label: String, direction: String, pixels: f64, load: String,
+    local_ref: String, local_refs: Vec<String>, document_id: String, timeout: SafeInteger,
+    locator: String, action: String, exact: bool, index: SafeInteger, filter: String,
+    clear: bool, cookie: CookieInput, storage: String, token: String,
+    files: Vec<FileSpec>, index_file: SafeInteger, offset: SafeInteger, data: String,
+    commands: Vec<BatchCommand>, handback: bool,
+    target_local_ref: String, window: bool,
+    headers: BTreeMap<String, String>,
+    features: BTreeMap<String, String>, bail: bool,
+    // One meaning each; never reuse a field for another command's option.
+    id: SafeInteger, port: SafeInteger, from: SafeInteger, to: SafeInteger,
+    threshold: SafeInteger, baseline: String, detach: bool, only_dynamic: bool,
+    no_navigate: bool, username: String, password: String,
+    username_selector: String, password_selector: String,
 });
 // Request and Rpc repeat fields instead of #[serde(flatten)], which breaks deny_unknown_fields.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -328,4 +365,24 @@ pub struct ContentSuccess {
 pub struct ContentFailure {
     pub ok: No,
     pub error: Failure,
+}
+// One typed inventory makes every public shape reachable for schema/TS export.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct WireContract {
+    pub args: Args,
+    pub request: Request,
+    pub rpc: Rpc,
+    pub hello: Hello,
+    pub result: NativeResult,
+    pub document_snapshot: DocumentSnapshot,
+    pub measurement: Measurement,
+    pub frame_geometry: FrameGeometry,
+    pub content_success: ContentSuccess,
+    pub content_failure: ContentFailure,
+    pub cookie: CookieInput,
+    pub action_policy: ActionPolicy,
+    pub same_site: SameSite,
+    pub image_format: ImageFormat,
+    pub effect_state: EffectState,
 }

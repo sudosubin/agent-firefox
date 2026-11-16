@@ -77,6 +77,7 @@ commands! {
     FORWARD = "forward", Tab, "b";
     RELOAD = "reload", Tab, "b";
     SNAPSHOT = "snapshot", Tab, "rb";
+    COOKIES = "cookies", Tab, "b";
     EVAL = "eval", Tab, "";
     FRAME = "frame", Tab, "rb";
     NETWORK_REPLAY = "network.replay", Document, "";

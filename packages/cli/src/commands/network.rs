@@ -58,6 +58,13 @@ pub enum NetworkOp {
     },
     /// Remove one route, or all routes
     Unroute { url: Option<String> },
+    /// Re-send a captured GET/HEAD request from the page
+    ///
+    /// GET/HEAD only, with the page's origin and cookies.
+    Replay {
+        #[arg(value_parser = clap::value_parser!(u64).range(1..))]
+        id: u64,
+    },
     /// HAR 1.2: "har start" captures with bodies, "har stop PATH" exports and stops
     Har {
         #[command(subcommand)]

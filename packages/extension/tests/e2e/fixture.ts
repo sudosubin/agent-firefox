@@ -43,6 +43,7 @@ const loginPage = `<form id="login" onsubmit="event.preventDefault();document.qu
 const surfaceFramePage = `<button id="frame-button" onclick="document.querySelector('#frame-out').textContent='frame clicked'">Frame button</button><p id="frame-out"></p>`;
 const framePage = `<label>Frame value <input id="frame-value"></label><button onclick="document.querySelector('#frame-result').textContent='Frame clicked'">Frame action</button><p id="frame-result"></p><label>Frame files <input type="file" id="frame-file"></label>`;
 const nextPage = `<h1>Next page</h1><a href="/app">Return</a>`;
+const statePage = `<h1>Container state</h1><a id="cookie-download" href="/cookie-file">Cookie echo</a><input id="state-value"><button id="save-state">Save state</button><p id="state-output"></p><p id="cookie-output"></p><script>function show(){document.querySelector('#state-output').textContent=localStorage.getItem('af-test')||'empty';document.querySelector('#cookie-output').textContent=document.cookie||'no-cookie'}show();document.querySelector('#save-state').onclick=()=>{let v=document.querySelector('#state-value').value;localStorage.setItem('af-test',v);document.cookie='af-test='+v+';path=/';show()};</script>`;
 /** The HTML body for `url`: exact routes first, then prefix routes, else the automation page. */
 function pageBody(url: string, origin: string): string {
   const exact: Record<string, string> = {
@@ -63,3 +64,79 @@ function pageBody(url: string, origin: string): string {
   return prefixed.find(([prefix]) => url.startsWith(prefix))?.[1]() ?? automationPage(origin);
 }
 
+addEventListener("load", () => {
+  const mc = navigator.modelContext;
+  document.body.dataset.webmcp = mc ? "yes" : "no";
+  if (!mc) return;
+  mc.registerTool({name: "add", description: "Add two numbers",
+    inputSchema: {type: "object", properties: {a: {type: "number"}, b: {type: "number"}}, required: ["a", "b"]},
+    async execute({a, b}) { document.body.dataset.sum = String(a + b); return {content: [{type: "text", text: String(a + b)}]}; }});
+  mc.registerTool({name: "slow", description: "Answers after a while",
+    execute: (_input, client) => new Promise((resolve) => {
+      client.signal.addEventListener("abort", () => { document.body.dataset.aborted = "yes"; });
+      setTimeout(() => resolve({content: [{type: "text", text: "late"}]}), 1500);
+    })});
+});
+</script>`);
+      return;
+    }
+    if (request.url === "/basic") {
+      const ok =
+        request.headers.authorization === "Basic " + Buffer.from("agent:s3cret").toString("base64");
+      response
+        .writeHead(ok ? 200 : 401, {
+          "content-type": "text/html",
+          ...(ok ? {} : {"www-authenticate": 'Basic realm="fixture"'}),
+        })
+        .end(ok ? "<!doctype html><title>Basic</title><p id='auth'>authorized</p>" : "denied");
+      return;
+    }
+    if (request.url === "/echo-headers") {
+      response
+        .writeHead(200, {"content-type": "text/html"})
+        .end(
+          "<!doctype html><title>Echo</title><pre id='headers'>" +
+            JSON.stringify(request.headers) +
+            "</pre>",
+        );
+      return;
+    }
+    if (request.url === "/file") {
+      fileGets++;
+      response.writeHead(200, {"content-type": "application/octet-stream"}).end(fileBytes);
+      return;
+    }
+    if (request.url === "/cookie-file") {
+      response
+        .writeHead(200, {"content-type": "text/plain"})
+        .end(request.headers.cookie || "no-cookie");
+      return;
+    }
+    if (request.url === "/large") {
+      response.setHeader("content-type", "text/html");
+      response.end("<!doctype html><pre id='large'>" + "x".repeat(270000) + "</pre>");
+      return;
+    }
+    response.setHeader("content-type", "text/html; charset=utf-8");
+    const body = pageBody(request.url ?? "/", origin);
+    response.end(
+      `<!doctype html><html><head><title>${request.url === "/next" ? "Next" : "Fixture"}</title><style>body{font:16px sans-serif;padding:20px}input,button,select{margin:6px;padding:6px}#shadow-host{display:block;padding:8px}</style></head><body>${body}</body></html>`,
+    );
+  });
+
+  return {
+    bytes: fileBytes,
+    get requests() {
+      return fileGets;
+    },
+    async start(): Promise<string> {
+      await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+      origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+      return origin;
+    },
+    async close(): Promise<void> {
+      server.closeAllConnections();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    },
+  };
+}

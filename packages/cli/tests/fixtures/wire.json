@@ -84,6 +84,7 @@
     }
   },
   {
+    "type": "CookieInput",
     "valid": true,
     "value": {
       "name": "name",
@@ -94,6 +95,7 @@
     }
   },
   {
+    "type": "CookieInput",
     "valid": false,
     "value": {
       "name": "name",
@@ -102,6 +104,7 @@
     }
   },
   {
+    "type": "CookieInput",
     "valid": false,
     "value": {
       "name": "name",

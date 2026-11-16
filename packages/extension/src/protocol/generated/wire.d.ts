@@ -12,6 +12,23 @@ export type ImageFormat = "png" | "jpeg";
  */
 export type EffectState = "none" | "unknown";
 
+export interface WireContract {
+  args: Args;
+  request: Request;
+  rpc: Rpc;
+  hello: Hello;
+  result: NativeResult;
+  document_snapshot: DocumentSnapshot;
+  measurement: Measurement;
+  frame_geometry: FrameGeometry;
+  content_success: ContentSuccess;
+  content_failure: ContentFailure;
+  cookie: CookieInput;
+  action_policy: ActionPolicy;
+  same_site: SameSite;
+  image_format: ImageFormat;
+  effect_state: EffectState;
+}
 export interface Args {
   url?: string;
   selector?: string;
@@ -45,6 +62,15 @@ export interface Args {
   index?: number;
   filter?: string;
   clear?: boolean;
+  cookie?: {
+    name: string;
+    value: string;
+    path?: string;
+    secure?: boolean;
+    httpOnly?: boolean;
+    sameSite?: "no_restriction" | "lax" | "strict";
+    expirationDate?: number;
+  };
   storage?: string;
   token?: string;
   files?: FileSpec[];
@@ -229,6 +255,15 @@ export interface ContentSuccess {
 export interface ContentFailure {
   ok: false;
   error: Failure;
+}
+export interface CookieInput {
+  name: string;
+  value: string;
+  path?: string;
+  secure?: boolean;
+  httpOnly?: boolean;
+  sameSite?: "no_restriction" | "lax" | "strict";
+  expirationDate?: number;
 }
 export interface ActionPolicy {
   allow?: string[];

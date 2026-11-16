@@ -3311,6 +3311,212 @@
       }
     },
     {
+      "argv": ["--json", "cookies"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "cookies",
+          "args": {
+            "action": "get"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "cookies"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "cookies",
+          "args": {
+            "action": "get"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "cookies", "get", "a"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "cookies",
+          "args": {
+            "name": "a",
+            "action": "get"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "cookies",
+        "get",
+        "a"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "cookies",
+          "args": {
+            "name": "a",
+            "action": "get"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "cookies", "clear", "a"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "cookies",
+          "args": {
+            "name": "a",
+            "action": "clear"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "cookies",
+        "clear",
+        "a"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "cookies",
+          "args": {
+            "name": "a",
+            "action": "clear"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "cookies", "set", "{\"name\":\"a\",\"value\":\"b\"}"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "cookies",
+          "args": {
+            "action": "set",
+            "cookie": {
+              "name": "a",
+              "value": "b"
+            }
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "cookies",
+        "set",
+        "{\"name\":\"a\",\"value\":\"b\"}"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "cookies",
+          "args": {
+            "action": "set",
+            "cookie": {
+              "name": "a",
+              "value": "b"
+            }
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
       "argv": ["--json", "storage", "local"],
       "expected": {
         "success": true,
@@ -4461,6 +4667,39 @@
       }
     },
     {
+      "argv": ["--json", "cookies", "set", "not JSON"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "Cookie JSON accepts only name/value/path/secure/httpOnly/sameSite/expirationDate"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "cookies",
+        "set",
+        "not JSON"
+      ],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "Cookie JSON accepts only name/value/path/secure/httpOnly/sameSite/expirationDate"
+        }
+      }
+    },
+    {
       "argv": ["--json", "storage", "local", "set", "a"],
       "expected": {
         "success": false,
@@ -5120,6 +5359,27 @@
             "timeout": 10000,
             "contentBoundaries": true,
             "maxOutput": 100
+          }
+        }
+      }
+    },
+    {
+      "argv": ["cookies", "set", "a", "b"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "cookies",
+          "args": {
+            "action": "set",
+            "cookie": {
+              "name": "a",
+              "value": "b"
+            }
+          },
+          "flags": {
+            "json": false,
+            "session": "default",
+            "timeout": 10000
           }
         }
       }

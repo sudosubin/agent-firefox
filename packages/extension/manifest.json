@@ -16,6 +16,7 @@
     "scripting",
     "sessions",
     "webNavigation",
+    "cookies",
     "webRequest",
     "webRequestBlocking",
     "webRequestFilterResponse",

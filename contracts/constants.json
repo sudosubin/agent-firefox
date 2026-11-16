@@ -6,6 +6,7 @@
   "READ_ONLY_ACTIONS": {
     "find": ["text","count"],
     "storage": ["get"],
+    "cookies": ["get"],
     "dialog": ["status"]
   },
   "COMMANDS": {
@@ -31,6 +32,7 @@
     "forward": {"scope":"tab","readOnly":false,"batch":true,"pausable":false},
     "reload": {"scope":"tab","readOnly":false,"batch":true,"pausable":false},
     "snapshot": {"scope":"tab","readOnly":true,"batch":true,"pausable":false},
+    "cookies": {"scope":"tab","readOnly":false,"batch":true,"pausable":false},
     "eval": {"scope":"tab","readOnly":false,"batch":false,"pausable":false},
     "frame": {"scope":"tab","readOnly":true,"batch":true,"pausable":false},
     "network.replay": {"scope":"document","readOnly":false,"batch":false,"pausable":false},
