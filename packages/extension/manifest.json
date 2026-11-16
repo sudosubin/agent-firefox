@@ -23,7 +23,9 @@
     "webRequestFilterResponse",
     "notifications",
     "browserSettings",
-    "webRequestAuthProvider"
+    "webRequestAuthProvider",
+    "clipboardRead",
+    "clipboardWrite"
   ],
   "host_permissions": ["<all_urls>"],
   "incognito": "not_allowed",

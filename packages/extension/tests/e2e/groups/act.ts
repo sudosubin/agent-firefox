@@ -1,3 +1,5 @@
+/** act: element actions, keyboard, mouse/tap/swipe and clipboard. */
+import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
 import {until} from "@extension-tests/e2e/driver";
@@ -103,3 +105,36 @@ async function verifyInput(context: Context): Promise<void> {
   log("dblclick/hover/drag/keys/keyboard, console/errors, dialogs and output shaping");
 }
 
+/** Mouse, touch and clipboard on the surface fixture. */
+async function verifySurfaceInput(context: Context): Promise<void> {
+  const {as, toggle, origin, log} = context;
+  const page = as("surface");
+  await page(["open", origin + "/surface"]);
+  const box = (await page(["get", "box", "#mbtn"])).value;
+  await page(["mouse", "move", String(box.x + 10), String(box.y + 10)]);
+  await page(["mouse", "down"]);
+  await page(["mouse", "up"]);
+  assert.equal(await text(page, "#out"), "mouse-click");
+  await page(["mouse", "wheel", "400"]);
+  await until(
+    async () => Number((await page(["get", "attr", "body", "data-scrolled"])).value || 0),
+    (y) => y > 0,
+  );
+  await page(["scrollintoview", "#tap"]);
+  await page(["tap", "#tap"]);
+  assert.equal(await text(page, "#out"), "tap:touch");
+  const swiped = await page(["swipe", "up", "300"]);
+  assert.equal(swiped.scrolled.y, 300);
+  assert.equal((await page(["highlight", "#tap"])).highlighted, true);
+  log("mouse move/down/up/wheel, touch tap, swipe and highlight");
+
+  await page(["clipboard", "write", "hello clipboard"]);
+  assert.equal((await page(["clipboard", "read"], false)).code, "clipboard_disabled");
+  await toggle("#allow-clipboard");
+  assert.equal((await page(["clipboard", "read"])).text, "hello clipboard");
+  await page(["focus", "#paste"]);
+  await page(["clipboard", "paste"]);
+  assert.equal((await page(["get", "value", "#paste"])).value, "hello clipboard");
+  await toggle("#allow-clipboard");
+  log("clipboard write/read/paste; reading needs the popup opt-in");
+}

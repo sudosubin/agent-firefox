@@ -96,6 +96,25 @@ pub enum Cmd {
         #[arg(value_parser = clap::value_parser!(u64).range(1..=10000))]
         pixels: Option<u64>,
     },
+    /// Clipboard: read, write TEXT, copy (selection), paste (into focus)
+    ///
+    /// read and paste need "Allow clipboard reading" in the popup.
+    Clipboard {
+        #[command(subcommand)]
+        op: ClipboardOp,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+pub enum ClipboardOp {
+    /// Read the clipboard text
+    Read,
+    /// Put TEXT on the clipboard
+    Write { text: String },
+    /// Copy the page selection
+    Copy,
+    /// Paste into the focused element
+    Paste,
 }
 
 #[derive(Subcommand, Debug)]
@@ -140,6 +159,108 @@ pub enum MouseOp {
         #[arg(allow_hyphen_values = true, value_parser = finite)]
         dx: Option<f64>,
     },
+}
+
+pub fn wire(command: Cmd) -> Result<Wire> {
+    Ok(match command {
+        Cmd::Click(t) => targeted(name::CLICK, t)?,
+        Cmd::Dblclick(t) => targeted(name::DBLCLICK, t)?,
+        Cmd::Hover(t) => targeted(name::HOVER, t)?,
+        Cmd::Focus(t) => targeted(name::FOCUS, t)?,
+        Cmd::Blur(t) => targeted(name::BLUR, t)?,
+        Cmd::Check(t) => targeted(name::CHECK, t)?,
+        Cmd::Uncheck(t) => targeted(name::UNCHECK, t)?,
+        Cmd::Scrollintoview(t) => targeted(name::SCROLLINTOVIEW, t)?,
+        Cmd::Fill(e) => edit(name::FILL, e)?,
+        Cmd::Type(e) => edit(name::TYPE, e)?,
+        Cmd::Select { selector, values } => Wire::new(
+            name::SELECT,
+            Args {
+                values: some(values),
+                ..target(selector)
+            },
+        ),
+        Cmd::Drag {
+            source,
+            target: drop,
+        } => Wire::new(
+            name::DRAG,
+            Args {
+                target: some(drop),
+                ..target(source)
+            },
+        ),
+        Cmd::Press(k) => Wire::new(name::PRESS, key(k)?),
+        Cmd::Keydown(k) => Wire::new(name::KEYDOWN, key(k)?),
+        Cmd::Keyup(k) => Wire::new(name::KEYUP, key(k)?),
+        Cmd::Keyboard { op } => {
+            let (action, text) = match op {
+                KeyboardOp::Type { text } => ("type", text),
+                KeyboardOp::Inserttext { text } => ("inserttext", text),
+            };
+            Wire::new(
+                name::KEYBOARD,
+                Args {
+                    action: some(action),
+                    text: some(text),
+                    ..Args::default()
+                },
+            )
+        }
+        Cmd::Scroll {
+            direction,
+            pixels,
+            selector,
+        } => Wire::new(
+            name::SCROLL,
+            Args {
+                direction: some(name_of(direction)),
+                pixels: some(pixels.unwrap_or(600) as f64),
+                selector: selector.into(),
+                ..Args::default()
+            },
+        ),
+        Cmd::Mouse { op } => {
+            let (action, values) = match op {
+                MouseOp::Move { x, y } => ("move", vec![x.to_string(), y.to_string()]),
+                MouseOp::Down { button } => ("down", vec![button]),
+                MouseOp::Up { button } => ("up", vec![button]),
+                MouseOp::Wheel { dy, dx } => {
+                    ("wheel", vec![dy.to_string(), dx.unwrap_or(0.0).to_string()])
+                }
+            };
+            Wire::new(
+                name::MOUSE,
+                args(|a| {
+                    a.action = some(action);
+                    a.values = some(values);
+                }),
+            )
+        }
+        Cmd::Tap { selector } => Wire::new(name::TAP, args(|a| a.selector = some(selector))),
+        Cmd::Swipe { direction, pixels } => Wire::new(
+            name::SWIPE,
+            args(|a| {
+                a.direction = some(name_of(direction));
+                a.pixels = some(pixels.unwrap_or(600) as f64);
+            }),
+        ),
+        Cmd::Clipboard { op } => {
+            let (action, text) = match op {
+                ClipboardOp::Read => ("read", None),
+                ClipboardOp::Write { text } => ("write", Some(text)),
+                ClipboardOp::Copy => ("copy", None),
+                ClipboardOp::Paste => ("paste", None),
+            };
+            Wire::new(
+                name::CLIPBOARD,
+                args(|a| {
+                    a.action = some(action);
+                    a.text = text.into();
+                }),
+            )
+        }
+    })
 }
 
 /// Rejects NaN/inf/1e999: the page makes them NaN, which breaks elementFromPoint and the virtual mouse.

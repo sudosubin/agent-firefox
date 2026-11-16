@@ -410,6 +410,22 @@ function copy(ctx: ContentContext): object {
   return {copied, selection: normalize(document.getSelection()?.toString()).length};
 }
 
+async function paste(ctx: ContentContext, text: string): Promise<object> {
+  const element = ctx.refs.resolve({}, {active: true});
+  const generation = ctx.control.capture();
+  if (!textControl(element) && !element.isContentEditable)
+    throw new AgentError("unsupported_target", "Focus a text input or editable element first");
+  element.dispatchEvent(
+    new ClipboardEvent("paste", {
+      bubbles: true,
+      cancelable: true,
+      clipboardData: new DataTransfer(),
+    }),
+  );
+  await edit(element, text, true, () => ctx.control.assert(generation), "insertFromPaste");
+  return {pasted: true, characters: text.length, ...SYNTHETIC};
+}
+
 export const handlers: ContentHandlers = {
   click: actionableThen(({ctx, element}) => {
     ctx.control.click(element);
@@ -461,6 +477,7 @@ export const handlers: ContentHandlers = {
   mouse: mouseInput,
   tap: onElement((ctx, _args, element) => tap(ctx, element)),
   swipe,
+  clipboard: (ctx, args) => (args.action === "copy" ? copy(ctx) : paste(ctx, args.text || "")),
 };
 export const hooked: ContentHandlers = {
   console: ({hook}, args) => hook.execute("console", args),

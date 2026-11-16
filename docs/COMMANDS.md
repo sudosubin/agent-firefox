@@ -100,6 +100,13 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `mouse wheel <DY> [DX]`: Scroll by wheel deltas
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `tap <SELECTOR>`: Touch tap on an element
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `swipe <DIRECTION> [PIXELS]`: Swipe gesture (touch-style scroll) on the page
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `clipboard <COMMAND>`: Clipboard: read, write TEXT, copy (selection), paste (into focus)
+  - read and paste need "Allow clipboard reading" in the popup.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `clipboard read`: Read the clipboard text
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `clipboard write <TEXT>`: Put TEXT on the clipboard
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `clipboard copy`: Copy the page selection
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `clipboard paste`: Paste into the focused element
+
 ### tab
 
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `tab list [--filter <FILTER>]`: All normal tabs in the profile

@@ -7,7 +7,8 @@
     "find": ["text","count"],
     "storage": ["get"],
     "cookies": ["get"],
-    "dialog": ["status"]
+    "dialog": ["status"],
+    "clipboard": ["read","copy"]
   },
   "COMMANDS": {
     "tab.list": {"scope":"profile","readOnly":true,"batch":false,"pausable":true},
@@ -63,6 +64,7 @@
     "mouse": {"scope":"document","readOnly":false,"batch":true,"pausable":false},
     "tap": {"scope":"document","readOnly":false,"batch":true,"pausable":false},
     "swipe": {"scope":"document","readOnly":false,"batch":true,"pausable":false},
+    "clipboard": {"scope":"document","readOnly":false,"batch":false,"pausable":false},
     "frame.of": {"scope":"document","readOnly":true,"batch":false,"pausable":false},
     "console": {"scope":"hook","readOnly":true,"batch":true,"pausable":false},
     "errors": {"scope":"hook","readOnly":true,"batch":true,"pausable":false},
