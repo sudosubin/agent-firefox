@@ -10,6 +10,7 @@ pub mod observe;
 pub mod page;
 pub mod session;
 pub mod spec;
+pub mod store;
 pub mod system;
 pub mod tab;
 
