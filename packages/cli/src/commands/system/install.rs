@@ -1,3 +1,10 @@
+//! Native messaging host registration for the matching Firefox add-on.
+use crate::{
+    cli::Parsed,
+    files::{AtomicFile, absolute},
+    protocol::*,
+    runtime,
+};
 use serde_json::{Value, json};
 use std::{
     fs::{self, DirBuilder},

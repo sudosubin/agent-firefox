@@ -2,6 +2,7 @@ mod commands;
 /// Development only: the wire DTO registry and published contract.
 #[doc(hidden)]
 pub mod contracts;
+mod files;
 mod host;
 mod ipc;
 mod native;

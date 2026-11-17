@@ -1,3 +1,11 @@
+//! Private files under ~/.agent-firefox (0700 dirs, 0600 files) and the browser round trip.
+use crate::{
+    cli::Parsed,
+    files::AtomicFile,
+    ipc,
+    protocol::{dto::Args, *},
+    runtime,
+};
 use serde_json::{Value, json};
 use std::{
     fs,
@@ -17,6 +25,16 @@ pub(crate) fn valid_name(name: &str) -> Result<()> {
                 .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_'),
         "Names: 1..64 letters, digits, - or _",
     )
+}
+pub(crate) fn write_private(path: &Path, bytes: &[u8]) -> Result<()> {
+    let mut file = AtomicFile::new(
+        path.to_str()
+            .ok_or_else(|| Error::new("invalid_output", "Non-UTF8 path"))?,
+        true,
+    )?;
+    file.set_mode(0o600)?;
+    file.write(bytes)?;
+    file.commit()
 }
 pub(crate) fn read_json(path: &Path, what: &str) -> Result<Value> {
     let text = fs::read_to_string(path)
