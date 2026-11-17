@@ -4,6 +4,8 @@ import type {Args} from "@extension/protocol/index";
 import type {DomControl} from "@extension/content/control";
 import type {DocumentRefs} from "@extension/content/dom";
 import type {HookBridge} from "@extension/content/hook-bridge";
+import type {DomTransfers} from "@extension/content/transfers";
+
 type Result = object | Promise<object>;
 /** A command on the document as a whole; it resolves any element itself. */
 type DocumentHandler = (ctx: ContentContext, args: Args) => Result;

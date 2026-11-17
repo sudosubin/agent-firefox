@@ -1,3 +1,27 @@
+//! Wire command table, shared with the extension via `pnpm contracts:generate` so the rules cannot drift.
+
+/// Where the extension handles a command.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Scope {
+    /// Before any session: no session binding, no per-session gate.
+    Profile,
+    /// Session bookkeeping that needs no tab.
+    Session,
+    /// The background acts on the session's tab (navigation, emulation, scripts).
+    Tab,
+    /// Sent to the content script of the target document.
+    Document,
+    /// Served from the page hook buffers of every frame.
+    Hook,
+    /// Single-use upload/download transfer steps.
+    Transfer,
+    /// Internal steps the CLI sends while running another command.
+    Internal,
+    /// Runs in the CLI: local files, or composed from other commands.
+    Cli,
+    /// Answered by the native host itself (profiles, diagnostics).
+    Host,
+}
 impl Scope {
     pub const fn name(self) -> &'static str {
         match self {
@@ -113,6 +137,8 @@ commands! {
     CONSOLE = "console", Hook, "rb";
     ERRORS = "errors", Hook, "rb";
     DIALOG = "dialog", Hook, "b";
+    UPLOAD_CHUNK = "upload.chunk", Transfer, "";
+    DOWNLOAD_CHUNK = "download.chunk", Transfer, "";
     PING = "ping", Internal, "r";
     MEASURE = "measure", Internal, "r";
     MEASUREMANY = "measureMany", Internal, "r";

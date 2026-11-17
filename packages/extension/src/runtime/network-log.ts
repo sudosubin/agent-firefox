@@ -129,6 +129,39 @@ export class NetworkLog {
     if (kind === "request") entry.requestHeaders = safeHeaders(headers);
     else entry.responseHeaders = safeHeaders(headers);
   }
+  body(requestId: string, chunks: Uint8Array[], size: number, truncated: boolean): void {
+    const entry = this.find(requestId);
+    if (!this.bodies || !entry) return;
+    const bytes = new Uint8Array(chunks.reduce((total, chunk) => total + chunk.length, 0));
+    let at = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, at);
+      at += chunk.length;
+    }
+    while (this.bodyBytes + bytes.length > BODY_BUDGET) {
+      const oldest = this.entries.find((item) => item.body && item !== entry);
+      if (!oldest) return;
+      this.bodyBytes -= oldest.body!.captured;
+      oldest.body = undefined;
+    }
+    const mimeType =
+      entry.responseHeaders?.find((h) => h.name.toLowerCase() === "content-type")?.value || "";
+    let text: string | undefined;
+    try {
+      // Declared textual, or undeclared bytes that are strict UTF-8.
+      if (TEXTUAL.test(mimeType.toLowerCase()) || !mimeType)
+        text = new TextDecoder("utf-8", {fatal: true}).decode(bytes);
+    } catch {}
+    const textual = text !== undefined;
+    entry.body = {
+      size,
+      captured: bytes.length,
+      truncated,
+      mimeType,
+      ...(textual ? {text} : {base64: bytes.toBase64()}),
+    };
+    this.bodyBytes += bytes.length;
+  }
   /** One request with its headers and body, when they were captured (network har start). */
   entry(id: number): Record<string, unknown> {
     const entry = this.entries.find((item) => item.id === id);

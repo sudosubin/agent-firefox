@@ -121,3 +121,26 @@ test("cookie input is validated strictly before any cookie write", async () => {
     assert.throws(() => validateCookie(bad), /Invalid cookie/, JSON.stringify(bad));
 });
 
+test("background and content handlers name table commands in the right scope", async () => {
+  // Command modules register browser listeners on import; any API call is accepted.
+  const anything: unknown = new Proxy(function () {}, {
+    get: (_target, key) => (key === "then" ? undefined : anything),
+    apply: () => anything,
+  });
+  vi.stubGlobal("browser", anything);
+  vi.stubGlobal("document", anything);
+  const {REGISTRY} = await import("@extension/commands/index");
+  const {CONTENT} = await import("@extension/content/commands/index");
+  const scopes = COMMANDS as Record<string, {scope: string}>;
+  for (const name of Object.keys(REGISTRY))
+    assert(
+      ["profile", "session", "tab", "document", "transfer"].includes(scopes[name]?.scope),
+      "background handler " + name,
+    );
+  // Tab commands may finish in the content script (snapshot, wait, get count).
+  for (const name of Object.keys(CONTENT))
+    assert(
+      ["document", "internal", "tab"].includes(scopes[name]?.scope),
+      "content handler " + name + " is " + scopes[name]?.scope,
+    );
+});

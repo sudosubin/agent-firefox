@@ -1,3 +1,6 @@
+// WebDriver ONLY starts isolated Firefox, installs the add-on and plays the human; automation goes
+// through the public CLI (plus private RPC for transfer faults). `E2E_GROUPS=act,network` filters.
+import fs from "node:fs/promises";
 import fsSync from "node:fs";
 import path from "node:path";
 import assert from "node:assert/strict";

@@ -63,6 +63,23 @@ function capturing(tabId: number): NetworkLog[] {
     .map((session) => networkLogs.get(session.nonce))
     .filter((log): log is NetworkLog => Boolean(log?.bodies));
 }
+/** Copies the response stream into the logs while passing it through unchanged. */
+function captureBody(requestId: string, logs: NetworkLog[]): void {
+  const filter = browser.webRequest.filterResponseData(requestId);
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  filter.ondata = (event) => {
+    const bytes = new Uint8Array(event.data);
+    if (size < BODY_LIMIT) chunks.push(bytes.slice(0, BODY_LIMIT - size));
+    size += bytes.length;
+    filter.write(event.data);
+  };
+  filter.onstop = () => {
+    filter.close();
+    for (const log of logs) log.body(requestId, chunks, size, size > BODY_LIMIT);
+  };
+  filter.onerror = () => {};
+}
 function recordHeaders(event: {
   requestId: string;
   tabId: number;

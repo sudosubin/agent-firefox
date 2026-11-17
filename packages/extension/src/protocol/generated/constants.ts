@@ -2,3 +2,9 @@
 export const VERSION = "0.1.0" as const;
 export const HOST_NAME = "agent_firefox" as const;
 export const ADDON_ID = "agent-firefox@sudosubin.com" as const;
+export const MAX_TRANSFER = 16777216 as const;
+export const TRANSFER_CHUNK = 65536 as const;
+export const COMMANDS = {
+  "upload.chunk": {"scope":"transfer","readOnly":false,"batch":false,"pausable":false},
+  "download.chunk": {"scope":"transfer","readOnly":false,"batch":false,"pausable":false},
+} as const;

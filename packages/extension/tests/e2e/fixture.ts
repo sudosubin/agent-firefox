@@ -20,6 +20,8 @@ const agentPage = `<h1>Agent features</h1>
 <p id="out">idle</p>
 <script>function out(v){document.querySelector('#out').textContent=String(v)}
 const drop=document.querySelector('#drop');drop.addEventListener('dragover',e=>e.preventDefault());
+drop.addEventListener('drop',e=>{e.preventDefault();out('dropped:'+e.dataTransfer.getData('text/plain'))});
+document.querySelector('#drag-a').addEventListener('dragstart',e=>e.dataTransfer.setData('text/plain','A'));
 document.querySelector('#keys').addEventListener('keydown',e=>document.body.dataset.lastKey=e.key);</script>`;
 
 /** A news-style page: `read` should return the story, not the navigation or footer. */

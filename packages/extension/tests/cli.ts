@@ -98,6 +98,25 @@ export async function runCli(
   return {status, stdout, stderr, value};
 }
 
+/** Calls `receive` per NDJSON value; a partial line over `limit` destroys the stream. */
+export function lineReader(
+  stream: Readable,
+  receive: (value: any) => void,
+  limit = 16 * 1024 * 1024,
+): void {
+  let text = "";
+  stream.setEncoding("utf8");
+  stream.on("data", (chunk: string) => {
+    text += chunk;
+    for (let end; (end = text.indexOf("\n")) >= 0;) {
+      const line = text.slice(0, end);
+      text = text.slice(end + 1);
+      receive(JSON.parse(line));
+    }
+    if (text.length > limit) stream.destroy(new Error("Oversized newline-JSON message"));
+  });
+}
+
 /** A JSON-RPC client for `agent-firefox mcp` over stdio. Call close() when done. */
 export function mcpClient(
   argv: string[] = [],

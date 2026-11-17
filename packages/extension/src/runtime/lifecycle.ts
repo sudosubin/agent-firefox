@@ -2,6 +2,21 @@
 import {AgentError, type Rpc} from "@extension/protocol/index";
 import {navigate} from "@extension/runtime/navigation";
 import {updatePolicyListener} from "@extension/runtime/requests";
+import {
+  activity,
+  agentNavigation,
+  armed,
+  badges,
+  content,
+  logError,
+  networkFor,
+  refs,
+  save,
+  sessionClosed,
+  sessions,
+  trackers,
+  transfers,
+} from "@extension/runtime/state";
 import {ClosedTabs, stamp} from "@extension/runtime/tab-keys";
 
 export async function syncHooks(tabId: number, frameId?: number): Promise<void> {
@@ -38,6 +53,13 @@ export async function repaint(...affected: Session[]): Promise<void> {
     await badges.paint(session);
     for (const tab of session.tabs) await badges.paintTab(sessions.values(), tab.nativeTabId);
   }
+}
+export function selectTab(session: Session, tab: TaskTab): void {
+  if (session.selected !== undefined && session.selected !== tab.nativeTabId) {
+    transfers.discard(session.selected, session.nonce);
+    content.clear(session.selected, session.nonce);
+  }
+  session.selected = tab.nativeTabId;
 }
 export async function attach(
   session: Session,

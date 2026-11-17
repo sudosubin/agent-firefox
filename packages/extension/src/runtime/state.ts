@@ -6,6 +6,8 @@ import {References} from "@extension/runtime/references";
 import {type Session, canAct} from "@extension/runtime/session";
 import {recordOf} from "@extension/runtime/session-tabs";
 import {TabBadges} from "@extension/runtime/tab-badges";
+import {TransferRouter} from "@extension/runtime/transfers";
+
 export const sessions = new Map<string, Session>();
 export const logError = (cause: unknown) =>
   console.error("agent-firefox background: " + String(cause));
@@ -31,6 +33,15 @@ export const networkLogs = perSession<NetworkLog>();
 export const refs = new References(),
   bridge = new ContentBridge(),
   confirmations = new Confirmations();
+export const transfers = new TransferRouter(bridge, refs, assertControl),
+  content = new ContentCommands(bridge, refs, assertControl),
+  badges = new TabBadges(logError);
+sessionClosed.push((session) => {
+  confirmations.forget(session);
+  content.clear(undefined, session.nonce);
+  transfers.discard(undefined, session.nonce);
+  refs.clearSession(session.nonce);
+});
 /** Sessions with a command in flight; other sessions run concurrently. */
 export const busy = new Set<string>();
 /** Tab -> time until which agent commands may cause navigations there. */

@@ -57,6 +57,49 @@ pub fn publish(root: &Path, check: bool, files: &[(&str, String)]) -> Vec<String
 /// The public URL of the schema, which is also its `$id`.
 const SCHEMA_ID: &str = "https://github.com/sudosubin/agent-firefox/raw/refs/heads/main/contracts/schema/wire.schema.json";
 
+/// The JSON Schema of every wire DTO plus shared values; the extension generates TypeScript from them.
+pub fn contract() -> Vec<(&'static str, String)> {
+    let schema = SchemaSettings::draft07()
+        .into_generator()
+        .into_root_schema_for::<WireContract>();
+    let mut published = serde_json::Map::new();
+    // $id first, so readers see which schema this is.
+    published.insert("$id".into(), json!(SCHEMA_ID));
+    if let Value::Object(fields) = serde_json::to_value(&schema).unwrap() {
+        published.extend(fields);
+    }
+    let mut covered: Vec<String> = published["definitions"]
+        .as_object()
+        .map(|d| d.keys().cloned().collect())
+        .unwrap_or_default();
+    covered.push("WireContract".into());
+    let mut registered = names();
+    registered.sort();
+    covered.sort();
+    assert_eq!(
+        registered, covered,
+        "Rust DTO registry and schema coverage differ"
+    );
+    let constants = json!({
+        "VERSION":VERSION,"PROTOCOL":PROTOCOL,"HOST_NAME":HOST_NAME,"ADDON_ID":ADDON_ID,
+        "MAX_TRANSFER":MAX_TRANSFER,"TRANSFER_CHUNK":CHUNK,
+        "LIMITS":PAGE_LIMITS.iter().map(|(k,v)| ((*k).to_owned(),json!(v))).collect::<serde_json::Map<_,_>>(),
+        "READ_ONLY_ACTIONS":spec::READ_ONLY_ACTIONS.iter().map(|(n,a)| ((*n).to_owned(), json!(a))).collect::<serde_json::Map<_,_>>(),
+        "COMMANDS":spec::COMMANDS.iter().map(|s| (s.name.to_owned(), json!({
+            "scope": s.scope.name(), "readOnly": s.read_only, "batch": s.batch,
+            "pausable": s.pausable,
+        }))).collect::<serde_json::Map<_,_>>()
+    });
+    let pretty = |value: &Value| serde_json::to_string_pretty(value).unwrap() + "\n";
+    vec![
+        (
+            "contracts/schema/wire.schema.json",
+            pretty(&Value::Object(published)),
+        ),
+        ("contracts/constants.json", layout(&constants, 0, 2) + "\n"),
+    ]
+}
+
 /// JSON indented `levels` deep, then compact (one line per command row), as extension scripts/contracts.ts does.
 fn layout(value: &Value, indent: usize, levels: usize) -> String {
     match value {

@@ -2,6 +2,7 @@
 import {handlers as act} from "@extension/content/commands/act";
 import {handlers as automation} from "@extension/content/commands/automation";
 import {handlers as capture} from "@extension/content/commands/capture";
+import {handlers as data, transfers} from "@extension/content/commands/data";
 import {handlers as navigate} from "@extension/content/commands/navigate";
 import {handlers as network} from "@extension/content/commands/network";
 import {handlers as observe} from "@extension/content/commands/observe";
@@ -21,6 +22,8 @@ export const CONTENT: ContentHandlers = {
   ...set,
   ...system,
 };
+/** Everything the dispatcher serves: CONTENT, plus the page-hook buffers and file transfers. */
+export const HANDLERS: ContentHandlers = {...CONTENT, ...hooked, ...transfers};
 /** wait TEXT|--load|selector state, polled in this document. */
 async function waitFor(ctx: ContentContext, args: Args): Promise<object> {
   const satisfied = () => {
@@ -573,6 +576,11 @@ export const handlers: ContentHandlers = {
   extract: onElement((_ctx, args, element) => extract(element, args.field!)),
 };
 
+/** One stage of the document's pending transfer (content/transfers.ts). */
+const stage =
+  (command: string): ContentHandler =>
+  ({transfers}, args) =>
+    transfers.execute(command, args);
 function measure(args: Args, refs: DocumentRefs): Measurement {
   let box, localRef;
   if (args.selector || args.localRef) {
