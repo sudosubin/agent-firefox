@@ -141,13 +141,16 @@ commands! {
     UPLOAD_CHUNK = "upload.chunk", Transfer, "";
     UPLOAD_COMMIT = "upload.commit", Transfer, "";
     UPLOAD_ABORT = "upload.abort", Transfer, "r";
+    DOWNLOAD_BEGIN = "download.begin", Transfer, "";
     DOWNLOAD_CHUNK = "download.chunk", Transfer, "";
+    DOWNLOAD_ABORT = "download.abort", Transfer, "r";
     PING = "ping", Internal, "r";
     MEASURE = "measure", Internal, "r";
     MEASUREMANY = "measureMany", Internal, "r";
     FRAMEGEOMETRY = "frameGeometry", Internal, "r";
     INSTALL = "install", Cli, "";
     UPLOAD = "upload", Cli, "";
+    DOWNLOAD = "download", Cli, "";
     NETWORK_HAR = "network.har", Cli, "";
     STATE_SAVE = "state.save", Cli, "";
     STATE_LOAD = "state.load", Cli, "";

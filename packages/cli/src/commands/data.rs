@@ -1,3 +1,5 @@
+//! Browser state and files: cookies, storage, extract, state, upload, download.
+mod csv;
 mod state;
 mod transfer;
 use super::{
@@ -49,6 +51,15 @@ pub enum Cmd {
         selector: String,
         #[arg(required = true, num_args = 1..=16)]
         files: Vec<String>,
+    },
+    /// Save a same-origin anchor target (not a click)
+    ///
+    /// Same-origin HTTP(S) GET with the page's cookies; an existing PATH needs --overwrite.
+    Download {
+        selector: String,
+        path: String,
+        #[arg(long)]
+        overwrite: bool,
     },
     /// Cookies and storage of the current origin to/from a private file
     State {

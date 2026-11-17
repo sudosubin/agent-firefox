@@ -110,6 +110,21 @@ export function transfers(context: Context, defaultSession: string) {
   return {wire, stageUpload, wireError};
 }
 
+/** Every mutating command family fails with `code` (pause or human hold). */
+export async function assertBlocked(context: Context, task: Run, code: string) {
+  const output = path.join(context.root, code + "-download");
+  for (const args of [
+    ["find", "label", "Query", "fill", "bad"],
+    ["storage", "local", "set", "guard", "bad"],
+    ["cookies", "set", '{"name":"guard","value":"bad"}'],
+    ["upload", "#upload", context.files.upload],
+    ["download", "#download", output],
+    ["network", "har", "start"],
+  ])
+    assert.equal((await task(args, false)).code, code);
+  assert(!fsSync.existsSync(output));
+}
+
 /** Opens the parity fixture in `session`; refs come from its first snapshot. */
 export async function openParity(context: Context, session: string) {
   const task = context.as(session);

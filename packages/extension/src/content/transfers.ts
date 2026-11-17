@@ -20,6 +20,14 @@ interface Upload extends Binding {
   chunks: Uint8Array[][];
   sizes: number[];
 }
+interface Download extends Binding {
+  kind: "download";
+  element: HTMLAnchorElement;
+  bytes: Uint8Array;
+  type: string;
+}
+type Stage = Upload | Download;
+
 function fileReady(element: HTMLElement): void {
   if (!enabled(element)) throw new AgentError("target_disabled", "File input is disabled or inert");
 }
@@ -78,6 +86,32 @@ export class DomTransfers {
     }
     throw new AgentError("unsupported_capability", "Unknown transfer command");
   }
+  private async begin(command: string, args: Args): Promise<Record<string, unknown>> {
+    if (this.stage && Date.now() <= this.stage.expires)
+      throw new AgentError(
+        "transfer_in_progress",
+        "Finish or abort the document's pending transfer",
+      );
+    this.clear();
+    const element = this.resolve(args),
+      generation = this.control();
+    const binding = {token: args.token!, expires: Date.now() + LIMITS.transferLifetime, generation};
+    const stage =
+      command === "upload.begin"
+        ? this.upload(element, args.files || [], binding)
+        : await this.download(element, args.timeout || 10000, binding);
+    this.stage = stage;
+    const token = stage.token;
+    this.timer = setTimeout(() => {
+      if (this.stage?.token === token) this.clear();
+    }, LIMITS.transferLifetime);
+    return {
+      documentId: this.documentId,
+      token: stage.token,
+      size: stage.kind === "download" ? stage.bytes.length : undefined,
+      type: stage.kind === "download" ? stage.type : undefined,
+    };
+  }
   private upload(element: HTMLElement, specs: FileSpec[], binding: Binding): Upload {
     if (!(element instanceof HTMLInputElement) || element.type !== "file")
       throw new AgentError(
@@ -113,6 +147,68 @@ export class DomTransfers {
       chunks: specs.map(() => []),
       sizes: specs.map(() => 0),
     };
+  }
+  private async download(
+    element: HTMLElement,
+    timeout: number,
+    binding: Binding,
+  ): Promise<Download> {
+    if (!(element instanceof HTMLAnchorElement) || !element.hasAttribute("href"))
+      throw new AgentError(
+        "unsupported_target",
+        "Download requires an anchor with an HTTP(S) href; no JS click handlers are executed",
+      );
+    const url = new URL(element.href);
+    if (
+      !["http:", "https:"].includes(url.protocol) ||
+      url.origin !== location.origin ||
+      url.username ||
+      url.password
+    )
+      throw new AgentError(
+        "unsupported_download",
+        "Download fetch is limited to same-origin HTTP(S) links without URL credentials",
+      );
+    let bytes: Uint8Array, type: string;
+    try {
+      const response = await fetch(url.href, {
+        credentials: "include",
+        mode: "same-origin",
+        redirect: "error",
+        signal: controller.signal,
+      });
+      if (!response.ok)
+        throw new AgentError("download_failed", "Download HTTP status " + response.status);
+      if (Number(response.headers.get("content-length")) > MAX_TRANSFER)
+        throw new AgentError("file_too_large", "Download exceeds 16 MiB");
+      type = (response.headers.get("content-type") || "application/octet-stream").slice(0, 256);
+      // Fetched bytes never live in a SharedArrayBuffer.
+      const chunks: BlobPart[] = [];
+      let size = 0;
+      const reader = response.body?.getReader();
+      if (reader)
+        try {
+          while (true) {
+            const {value, done} = await reader.read();
+            if (done) break;
+            if (this.control() !== binding.generation || !element.isConnected)
+              throw new AgentError("stale_transfer", "Control or document changed during download");
+            size += value.length;
+            if (size > MAX_TRANSFER)
+              throw new AgentError("file_too_large", "Download exceeds 16 MiB");
+            chunks.push(value as BlobPart);
+          }
+        } finally {
+          await reader.cancel().catch(() => {});
+          reader.releaseLock();
+        }
+      bytes = await new Blob(chunks).bytes();
+    } finally {
+      clearTimeout(timer);
+    }
+    if (this.control() !== binding.generation || !element.isConnected)
+      throw new AgentError("stale_transfer", "Control or document changed during download");
+    return {...binding, kind: "download", element, bytes, type};
   }
   private uploadChunk(stage: Upload, args: Args): Record<string, unknown> {
     const index = args.indexFile!,
