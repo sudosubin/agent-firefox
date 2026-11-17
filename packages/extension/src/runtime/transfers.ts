@@ -69,6 +69,16 @@ export class TransferRouter {
     )
       throw new AgentError("stale_transfer", "Transfer is not bound to this command tab", "none");
     this.canAct(session);
+    try {
+      return await this.bridge.send(
+        ticket.tab,
+        ticket.frame,
+        command,
+        {...args, documentId: ticket.documentId},
+        rpc,
+      );
+    } finally {
+      if (command === "upload.commit") this.tickets.delete(args.token!);
     }
   }
 }

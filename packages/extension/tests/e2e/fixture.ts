@@ -46,6 +46,30 @@ const surfaceFramePage = `<button id="frame-button" onclick="document.querySelec
 const framePage = `<label>Frame value <input id="frame-value"></label><button onclick="document.querySelector('#frame-result').textContent='Frame clicked'">Frame action</button><p id="frame-result"></p><label>Frame files <input type="file" id="frame-file"></label>`;
 const nextPage = `<h1>Next page</h1><a href="/app">Return</a>`;
 const statePage = `<h1>Container state</h1><a id="cookie-download" href="/cookie-file">Cookie echo</a><input id="state-value"><button id="save-state">Save state</button><p id="state-output"></p><p id="cookie-output"></p><script>function show(){document.querySelector('#state-output').textContent=localStorage.getItem('af-test')||'empty';document.querySelector('#cookie-output').textContent=document.cookie||'no-cookie'}show();document.querySelector('#save-state').onclick=()=>{let v=document.querySelector('#state-value').value;localStorage.setItem('af-test',v);document.cookie='af-test='+v+';path=/';show()};</script>`;
+/** The default page (/app and any unrouted path): forms, uploads, downloads, network, frames. */
+const automationPage = (
+  origin: string,
+) => `<h1>Automation fixture</h1><form id="form"><label>Query <input id="query" name="q" placeholder="Search query"></label><button id="submit">Submit query</button></form><p id="result">Ready</p>
+     <label><input type="checkbox" id="agree">Agree</label><label>Color <select id="color"><option value="r">Red</option><option value="b">Blue</option></select></label>
+     <input id="disabled" disabled><input id="readonly" readonly value="fixed"><input id="password" type="password" value="secret"><button class="duplicate">One</button><button class="duplicate">Two</button>
+     <button id="replace" onclick="this.outerHTML='<button id=replace>Replacement</button>'">Replace me</button>
+     <div style="position:relative;width:240px;height:40px"><button id="covered">Covered</button><div style="position:absolute;inset:0;background:#aaa;z-index:1">Overlay</div></div>
+     <button id="semantic" aria-label="Semantic action" title="Special title" data-testid="semantic" onclick="document.querySelector('#result').textContent='Semantic clicked'">Nested <span>special text</span></button>
+     <img alt="Test logo" title="Logo title" width="20" height="20" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3C/svg%3E">
+     <label>Upload files <input id="upload" type="file" multiple hidden></label><input id="single-upload" type="file"><input id="disabled-upload" type="file" disabled><fieldset disabled><input id="fieldset-upload" type="file"></fieldset><p id="upload-result"></p>
+     <button id="replace-upload" onclick="document.querySelector('#single-upload').outerHTML='<input id=single-upload type=file>'">Replace file input</button>
+     <a id="download" href="/file">Download bytes</a><a id="cross-download" href="${origin.replace("127.0.0.1", "localhost")}/file">Cross origin bytes</a>
+     <button id="request" onclick="fetch('/api?token=network-secret&plain=ok&seq='+Date.now()).then(r=>r.json()).then(()=>document.querySelector('#network-result').textContent='Network OK')">Request API</button><p id="network-result"></p>
+     <table id="data"><thead><tr><th>Name</th><th>Value</th></tr></thead><tbody><tr><td>Alpha</td><td>1</td></tr><tr><td>Beta</td><td>=2+2</td></tr></tbody></table><ul id="items"><li>First</li><li>Second</li></ul>
+     <a id="next" href="/next">Next</a><div id="shadow-host"></div><iframe title="Cross origin" src="${origin.replace("127.0.0.1", "localhost")}/frame" style="width:500px;height:100px"></iframe>
+     <div style="height:1600px">Long page</div><p>Bottom marker</p>
+     <script>document.querySelector('#form').onsubmit=e=>{e.preventDefault();document.querySelector('#result').textContent='Submitted: '+document.querySelector('#query').value};
+     document.querySelector('#query').addEventListener('input',e=>document.body.setAttribute('data-last-input-trusted',String(e.isTrusted)));
+     document.querySelector('#query').addEventListener('blur',()=>document.body.setAttribute('data-blurred','yes'));
+     document.querySelector('#upload').addEventListener('change',async e=>{const files=await Promise.all([...e.target.files].map(async f=>({name:f.name,size:f.size,sha:[...new Uint8Array(await crypto.subtle.digest('SHA-256',await f.arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('')})));document.querySelector('#upload-result').textContent=JSON.stringify(files)});
+     const shadow=document.querySelector('#shadow-host').attachShadow({mode:'closed'});shadow.innerHTML='<label>Closed shadow value <input></label><button>Shadow action</button>';shadow.querySelector('button').onclick=function(){this.textContent='Shadow clicked'};
+     setTimeout(()=>{const p=document.createElement('p');p.id='delayed';p.textContent='Delayed ready';document.body.append(p)},300);</script>`;
+
 /** The HTML body for `url`: exact routes first, then prefix routes, else the automation page. */
 function pageBody(url: string, origin: string): string {
   const exact: Record<string, string> = {

@@ -13,6 +13,13 @@ interface Binding {
   expires: number;
   generation: number;
 }
+interface Upload extends Binding {
+  kind: "upload";
+  element: HTMLInputElement;
+  specs: FileSpec[];
+  chunks: Uint8Array[][];
+  sizes: number[];
+}
 function fileReady(element: HTMLElement): void {
   if (!enabled(element)) throw new AgentError("target_disabled", "File input is disabled or inert");
 }
@@ -70,6 +77,42 @@ export class DomTransfers {
       };
     }
     throw new AgentError("unsupported_capability", "Unknown transfer command");
+  }
+  private upload(element: HTMLElement, specs: FileSpec[], binding: Binding): Upload {
+    if (!(element instanceof HTMLInputElement) || element.type !== "file")
+      throw new AgentError(
+        "unsupported_target",
+        "Upload requires an input[type=file], including hidden file inputs",
+      );
+    fileReady(element);
+    if (
+      !specs.length ||
+      specs.length > LIMITS.transferFiles ||
+      specs.some(
+        (file) =>
+          !Number.isSafeInteger(file.size) ||
+          file.size < 0 ||
+          typeof file.name !== "string" ||
+          !file.name ||
+          typeof file.type !== "string" ||
+          file.type.length > 256 ||
+          file.name.length > 255 ||
+          // oxlint-disable-next-line no-control-regex -- Reject NUL and path separators.
+          /[/\\\x00]/.test(file.name),
+      ) ||
+      specs.reduce((sum, file) => sum + file.size, 0) > MAX_TRANSFER
+    )
+      throw new AgentError("invalid_files", "Invalid file metadata or more than 16 MiB / 16 files");
+    if (!element.multiple && specs.length !== 1)
+      throw new AgentError("unsupported_target", "File input does not allow multiple files");
+    return {
+      ...binding,
+      kind: "upload",
+      element,
+      specs,
+      chunks: specs.map(() => []),
+      sizes: specs.map(() => 0),
+    };
   }
   private uploadChunk(stage: Upload, args: Args): Record<string, unknown> {
     const index = args.indexFile!,

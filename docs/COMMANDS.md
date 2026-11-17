@@ -171,6 +171,8 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `storage session clear [KEY]`: Remove one key, or all
 - <img src="assets/browserskill.webp" width="16" height="16" alt="BrowserSkill"> `extract [--format <FORMAT>] <KIND> <SELECTOR>`: Extract a loaded table or list
   - Loaded DOM only; CSV output neutralises formula prefixes.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `upload <SELECTOR> <FILES>...`: Set files on a file input (1..16 files, <=16 MiB)
+  - A synthetic FileList: success does not mean the server received the files.
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `state save <NAME>`: Save cookies and storage of the selected site
   - Written to ~/.agent-firefox/states/NAME.json (0600).
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `state load <NAME>`: Restore a saved state

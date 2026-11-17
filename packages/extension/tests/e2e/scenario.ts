@@ -94,3 +94,94 @@ async function run(args: string[], success = true): Promise<any> {
 const fixture = createFixture();
 const started = Date.now();
 
+try {
+  console.log("E2E groups: " + selected.join(", "));
+  await Promise.all([buildCli(), buildExtension(path.join(root, "extension"), host)]);
+  // macOS reads a per-OS-user host directory: a unique test-only file, never overwritten, removed.
+  const installed = await run(["install", "--host-name", host]);
+  registration = installed.manifest;
+  const origin = await fixture.start();
+  const xpi = path.join(root, "extension/agent-firefox.xpi");
+  const options = {root, env, firefox, driverBinary, originalProcesses};
+  const first = new Driver("first", options);
+  drivers.push(first);
+  await first.start(xpi);
+  // The human's own tab shows a page, as in normal use.
+  await first.page(origin + "/next?boot");
+  const profiles = await until(
+    () => run(["profiles"]),
+    (value) => value.profiles.length === 1,
+  );
+  const files = {upload: path.join(root, "sample.bin"), secondFile: path.join(root, "한글.txt")};
+  await fs.writeFile(files.upload, fixture.bytes);
+  await fs.writeFile(files.secondFile, "안녕하세요");
+  const context = createContext({
+    run,
+    log,
+    profile: profiles.profiles[0],
+    origin,
+    driver: first,
+    cli,
+    env,
+    root,
+    fixture,
+    files,
+    report: {},
+  });
+  const always = forGroup(context, "lifecycle");
+  await lifecycle.verifyHandshake(always);
+
+  for (const name of selected) await GROUPS[name].verify(forGroup(context, name));
+
+  await lifecycle.verifyPause(always);
+  await lifecycle.verifyProfiles(always, async () => {
+    const second = new Driver("second", options);
+    drivers.push(second);
+    await second.start(xpi);
+    return second;
+  });
+  await lifecycle.verifyRestart(
+    always,
+    drivers.map((driver) => driver.pid),
+  );
+
+  // Last: close --all ends every session. A filtered run still cleans up.
+  let finished = false;
+  for (const name of selected) {
+    const finish = GROUPS[name].finish;
+    if (!finish) continue;
+    await finish(forGroup(context, name));
+    finished = true;
+  }
+  if (!finished) await context.as("cleanup")(["close", "--all"]);
+  lifecycle.verifyProcesses(always, originalInstances);
+
+  const report = {
+    date: new Date().toISOString(),
+    version: VERSION,
+    protocol: PROTOCOL,
+    firefox,
+    node: process.version,
+    isolatedRoot: root,
+    groups: selected,
+    seconds: Math.round((Date.now() - started) / 1000),
+    checks,
+    originalProcesses,
+    newFirefoxPids: drivers.map((driver) => driver.pid),
+    // Only present when the act group (which takes the screenshots) ran.
+    ...context.report,
+    passed: true,
+  };
+  await fs.writeFile(path.join(root, "report.json"), JSON.stringify(report, null, 2));
+  console.log(`REPORT ${path.join(root, "report.json")} (${checks.length} checks)`);
+  passed = true;
+} finally {
+  for (const driver of drivers.reverse()) await driver.stop();
+  if (registration) await fs.unlink(registration).catch(() => {});
+  await fixture.close();
+  // Profiles and recordings take 100+ MB a run: keep them only to debug a failure.
+  if (passed && !process.env.AGENT_FIREFOX_KEEP_ARTIFACTS) {
+    await fs.rm(root, {recursive: true, force: true});
+    console.log("Removed isolated artifacts (AGENT_FIREFOX_KEEP_ARTIFACTS=1 keeps them)");
+  } else console.log("Isolated artifacts: " + root);
+}

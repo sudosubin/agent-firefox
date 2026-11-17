@@ -581,6 +581,15 @@ const stage =
   (command: string): ContentHandler =>
   ({transfers}, args) =>
     transfers.execute(command, args);
+export const transfers: ContentHandlers = {
+  "upload.begin": stage("upload.begin"),
+  "upload.chunk": stage("upload.chunk"),
+  "upload.commit": stage("upload.commit"),
+  "upload.abort": stage("upload.abort"),
+  "download.begin": stage("download.begin"),
+  "download.chunk": stage("download.chunk"),
+  "download.abort": stage("download.abort"),
+};
 function measure(args: Args, refs: DocumentRefs): Measurement {
   let box, localRef;
   if (args.selector || args.localRef) {

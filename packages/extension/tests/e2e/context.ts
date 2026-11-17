@@ -82,6 +82,34 @@ export const BROWSER = "const w=Services.wm.getMostRecentWindow('navigator:brows
 export const FIND =
   BROWSER + "const t=[...w.gBrowser.tabs].find(t=>t.linkedBrowser.currentURI.spec===arguments[0]);";
 
+/** Private transfer RPC for fault injection against one session. */
+export function transfers(context: Context, defaultSession: string) {
+  const wire = (command: string, args: Args, session = defaultSession) =>
+    wireRequest({command, args, profile: context.profile.id, session, timeout: 10000});
+  const stageUpload = async (name: string, size = 0) => {
+    const result = await wire("upload.begin", {
+      selector: "#single-upload",
+      files: [{name, size, type: "text/plain"}],
+    });
+    assert(result.success && typeof result.data.token === "string");
+    return result.data.token;
+  };
+  const wireError = async (
+    command: string,
+    args: Args,
+    expected: string | string[] = "stale_transfer",
+    session = defaultSession,
+  ) => {
+    const result = await wire(command, args, session);
+    assert(!result.success);
+    assert(
+      (Array.isArray(expected) ? expected : [expected]).includes(result.error.code),
+      JSON.stringify(result),
+    );
+  };
+  return {wire, stageUpload, wireError};
+}
+
 /** Opens the parity fixture in `session`; refs come from its first snapshot. */
 export async function openParity(context: Context, session: string) {
   const task = context.as(session);

@@ -137,13 +137,17 @@ commands! {
     CONSOLE = "console", Hook, "rb";
     ERRORS = "errors", Hook, "rb";
     DIALOG = "dialog", Hook, "b";
+    UPLOAD_BEGIN = "upload.begin", Transfer, "";
     UPLOAD_CHUNK = "upload.chunk", Transfer, "";
+    UPLOAD_COMMIT = "upload.commit", Transfer, "";
+    UPLOAD_ABORT = "upload.abort", Transfer, "r";
     DOWNLOAD_CHUNK = "download.chunk", Transfer, "";
     PING = "ping", Internal, "r";
     MEASURE = "measure", Internal, "r";
     MEASUREMANY = "measureMany", Internal, "r";
     FRAMEGEOMETRY = "frameGeometry", Internal, "r";
     INSTALL = "install", Cli, "";
+    UPLOAD = "upload", Cli, "";
     NETWORK_HAR = "network.har", Cli, "";
     STATE_SAVE = "state.save", Cli, "";
     STATE_LOAD = "state.load", Cli, "";

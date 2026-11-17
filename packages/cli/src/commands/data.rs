@@ -42,6 +42,14 @@ pub enum Cmd {
         #[arg(long, value_enum)]
         format: Option<ExtractFormat>,
     },
+    /// Set files on a file input (1..16 files, <=16 MiB)
+    ///
+    /// A synthetic FileList: success does not mean the server received the files.
+    Upload {
+        selector: String,
+        #[arg(required = true, num_args = 1..=16)]
+        files: Vec<String>,
+    },
     /// Cookies and storage of the current origin to/from a private file
     State {
         #[command(subcommand)]
