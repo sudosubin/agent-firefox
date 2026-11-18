@@ -65,3 +65,22 @@ export function validateActionPolicy(
   return parsed.allow ? {allow: parsed.allow} : {deny: parsed.deny!};
 }
 
+const ScreenshotOptions = v.pipe(
+  v.looseObject({
+    format: v.optional(v.picklist(["png", "jpeg"] as const satisfies readonly ImageFormat[])),
+    quality: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(100))),
+    selector: v.optional(
+      v.pipe(
+        v.string(),
+        v.check((selector) => selector.trim() !== ""),
+      ),
+    ),
+    full: v.optional(v.unknown()),
+  }),
+  v.check((args) => args.quality === undefined || args.format === "jpeg"),
+  v.check((args) => args.selector === undefined || !args.full),
+);
+/** Quality only for JPEG; an element target cannot be a full-page capture. */
+export function validateScreenshot(args: unknown): void {
+  parse(ScreenshotOptions, args, "Invalid screenshot format, quality or target");
+}

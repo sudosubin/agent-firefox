@@ -556,4 +556,19 @@ mod tests {
             "t3"
         );
     }
+    #[test]
+    fn screenshot() {
+        let v = p(&[
+            "screenshot",
+            "@e1",
+            "x.jpg",
+            "--format",
+            "jpeg",
+            "--quality",
+            "80",
+        ])
+        .unwrap();
+        assert_eq!(v.output.as_deref(), Some("x.jpg"));
+        assert_eq!(v.args.selector.get().unwrap(), "@e1");
+    }
 }

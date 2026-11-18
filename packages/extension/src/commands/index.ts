@@ -11,6 +11,7 @@ import {normalizeUrl} from "@extension/runtime/navigation";
 import {assertAllowed, checkPolicy} from "@extension/runtime/policy";
 import {acquireLease, getTab, ownedTab, resolveTabTarget} from "@extension/runtime/session-tabs";
 import {handlers as act} from "@extension/commands/act/index";
+import {handlers as capture} from "@extension/commands/capture/index";
 import {handlers as data} from "@extension/commands/data/index";
 import {handlers as navigate} from "@extension/commands/navigate/index";
 import {handlers as network} from "@extension/commands/network/index";
@@ -34,6 +35,9 @@ export const REGISTRY: Handlers = {
   ...capture,
   ...data,
 };
+const mutates = (command: string, args: Args) =>
+  !isReadOnly(command, args) && command !== "screenshot";
+
 export async function dispatch(rpc: Rpc): Promise<Output> {
   const {command, args} = rpc;
   if (Date.now() > rpc.deadline || rpc.protocol !== PROTOCOL)

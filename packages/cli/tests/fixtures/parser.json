@@ -4769,6 +4769,57 @@
       }
     },
     {
+      "argv": ["--json", "screenshot", "--selector", "#target"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "screenshot",
+          "args": {
+            "selector": "#target",
+            "full": false
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "screenshot",
+        "--selector",
+        "#target"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "screenshot",
+          "args": {
+            "selector": "#target",
+            "full": false
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
       "argv": ["--json", "snapshot", "-i", "--delta"],
       "expected": {
         "success": true,
@@ -4820,6 +4871,74 @@
             "profile": "00000000-0000-4000-8000-000000000001",
             "container": "Work"
           }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "screenshot", "--quality", "80"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "--quality requires --format jpeg"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "screenshot",
+        "--quality",
+        "80"
+      ],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "--quality requires --format jpeg"
+        }
+      }
+    },
+    {
+      "argv": ["--json", "screenshot", "--format", "jpeg", "--quality", "101"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "invalid value '101' for '--quality <QUALITY>': 101 is not in 0..=100"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "screenshot",
+        "--format",
+        "jpeg",
+        "--quality",
+        "101"
+      ],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "invalid value '101' for '--quality <QUALITY>': 101 is not in 0..=100"
         }
       }
     },

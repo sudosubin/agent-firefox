@@ -35,6 +35,7 @@
     "forward": {"scope":"tab","readOnly":false,"batch":true,"pausable":false},
     "reload": {"scope":"tab","readOnly":false,"batch":true,"pausable":false},
     "snapshot": {"scope":"tab","readOnly":true,"batch":true,"pausable":false},
+    "screenshot": {"scope":"tab","readOnly":false,"batch":false,"pausable":true},
     "cookies": {"scope":"tab","readOnly":false,"batch":true,"pausable":false},
     "eval": {"scope":"tab","readOnly":false,"batch":false,"pausable":false},
     "frame": {"scope":"tab","readOnly":true,"batch":true,"pausable":false},

@@ -5,6 +5,87 @@ import path from "node:path";
 import {until} from "@extension-tests/e2e/driver";
 import {openParity, text, type Context} from "@extension-tests/e2e/context";
 
+export async function verify(context: Context): Promise<void> {
+  const {as, ref, origin, root, log} = context;
+  const task = as("act");
+  await task(["open", origin + "/app"]);
+  const snapshot = await task(["snapshot", "-i"]);
+  await fs.writeFile(path.join(root, "initial-snapshot.json"), JSON.stringify(snapshot, null, 2));
+  await fs.writeFile(
+    path.join(root, "initial-dom.html"),
+    (await task(["get", "html", "body"])).value,
+  );
+  assert.match(snapshot.snapshot, /Query/);
+  assert.match(snapshot.snapshot, /Frame value/);
+  assert.match(snapshot.snapshot, /Closed shadow value/);
+  assert.equal(snapshot.coverage.complete, true);
+  assert.match((await task(["snapshot", "-s", "body"])).snapshot, /Long page/);
+  assert.equal((await task(["get", "count", ".duplicate"])).value, 2);
+  assert.equal((await task(["is", "enabled", "#disabled"])).value, false);
+  assert.equal((await task(["is", "visible", "#query"])).value, true);
+  await task(["fill", ref(snapshot, "Query"), "hello"]);
+  await task(["type", "#query", " world"]);
+  assert.equal((await task(["get", "value", "#query"])).value, "hello world");
+  assert.equal((await task(["get", "attr", "body", "data-last-input-trusted"])).value, "true");
+  await task(["click", ref(snapshot, "Submit query")]);
+  await task(["wait", "--text", "Submitted: hello world"]);
+  await task(["fill", "#query", "--", "--json"]);
+  assert.equal((await task(["get", "value", "#query"])).value, "--json");
+  await task(["press", "Enter", "--selector", "#query"]);
+  assert.equal((await task(["get", "text", "#result"])).value, "Submitted: --json");
+  await task(["check", "#agree"]);
+  assert.equal((await task(["is", "checked", "#agree"])).value, true);
+  await task(["uncheck", "#agree"]);
+  await task(["select", "#color", "Blue"]);
+  assert.equal((await task(["get", "value", "#color"])).value, "b");
+  await task(["focus", "#query"]);
+  await task(["press", "Control+a"]);
+  await task(["press", "Tab"]);
+  await task(["wait", "#delayed"]);
+  await task(["wait", "#absent", "--state", "detached"]);
+  assert.equal((await task(["wait", "#absent", "--timeout", "200"], false)).code, "wait_timeout");
+  log("snapshot/ref, CSS, fill/type, literal flags, click, limited press, select/check, waits");
+
+  await task(["fill", ref(snapshot, "Frame value"), "iframe"]);
+  assert.equal((await task(["get", "value", ref(snapshot, "Frame value")])).value, "iframe");
+  await task(["click", ref(snapshot, "Frame action")]);
+  await task(["fill", ref(snapshot, "Closed shadow value"), "shadow"]);
+  assert.equal(
+    (await task(["get", "value", ref(snapshot, "Closed shadow value")])).value,
+    "shadow",
+  );
+  log("cross-origin iframe refs and Firefox closed Shadow DOM refs");
+
+  for (const [args, code] of [
+    [["click", ".duplicate"], "ambiguous_target"],
+    [["fill", "#disabled", "bad"], "target_disabled"],
+    [["fill", "#readonly", "bad"], "target_readonly"],
+    [["click", "#covered"], "target_covered"],
+    [["get", "value", "#password"], "sensitive_value"],
+    [["press", "NotAKey"], "unsupported_key"],
+  ] as [string[], string][])
+    assert.equal((await task(args, false)).code, code);
+  const replaced = ref(snapshot, "Replace me");
+  await task(["click", replaced]);
+  assert.equal((await task(["click", replaced], false)).code, "stale_ref");
+  const shot = await task(["screenshot", path.join(root, "viewport.png")]);
+  const full = await task(["screenshot", "--full", path.join(root, "full.png")]);
+  assert(full.height > shot.height);
+  assert(full.bytes > 1000);
+  assert.equal(
+    (await task(["screenshot", path.join(root, "full.png")], false)).code,
+    "output_exists",
+  );
+  await task(["scroll", "down", "300"]);
+  await task(["scrollintoview", "#query"]);
+  context.report.screenshot = {viewport: shot, full};
+  log("action safety errors, removed refs, viewport/full-page PNG and output protection");
+
+  await verifyParityEditing(context);
+  await verifyInput(context);
+  await verifySurfaceInput(context);
+}
+
 async function verifyParityEditing(context: Context): Promise<void> {
   const {task} = await openParity(context, "parity-edit");
   await task(["click", "#select-input"]);
