@@ -4943,6 +4943,40 @@
       }
     },
     {
+      "argv": ["--json", "screenshot", "--selector", "#x", "--full"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "--full cannot be combined with an element target"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "screenshot",
+        "--selector",
+        "#x",
+        "--full"
+      ],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "--full cannot be combined with an element target"
+        }
+      }
+    },
+    {
       "argv": ["--json", "get", "title", "--delta"],
       "expected": {
         "success": false,
