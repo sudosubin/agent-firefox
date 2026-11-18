@@ -41,6 +41,55 @@ pub enum TraceOp {
     Stop { path: Option<String> },
 }
 
+#[derive(ValueEnum, Clone, Copy, Debug)]
+pub enum Format {
+    Png,
+    Jpeg,
+}
+
+pub(crate) fn screenshot(mut o: ScreenshotOptions) -> Result<Wire> {
+    require(
+        !(o.positional.len() == 2 && o.selector.is_some()),
+        "Choose one screenshot target",
+    )?;
+    let selector = if o.positional.len() == 2 {
+        Some(o.positional.remove(0))
+    } else {
+        o.selector
+    };
+    require(
+        !(o.full && selector.is_some()),
+        "--full cannot be combined with an element target",
+    )?;
+    if let Some(s) = &selector {
+        require(!s.trim().is_empty(), "Screenshot target cannot be empty")?;
+    }
+    require(
+        o.quality.is_none() || matches!(o.format, Some(Format::Jpeg)),
+        "--quality requires --format jpeg",
+    )?;
+    let mut w = Wire::new(
+        name::SCREENSHOT,
+        Args {
+            selector: selector.into(),
+            full: some(o.full),
+            format: o
+                .format
+                .map(|f| match f {
+                    Format::Png => ImageFormat::Png,
+                    Format::Jpeg => ImageFormat::Jpeg,
+                })
+                .into(),
+            quality: o.quality.map(SafeInteger).into(),
+            annotate: o.annotate.then_some(true).into(),
+            ..Args::default()
+        },
+    );
+    w.output = o.positional.pop();
+    w.local.overwrite = o.overwrite;
+    Ok(w.runs(save_screenshot))
+}
+
 /// The capture, written to PATH or under the runtime home.
 fn save_screenshot(p: &Parsed) -> Result<Value> {
     if let Some(output) = &p.output {

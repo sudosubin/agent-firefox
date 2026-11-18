@@ -1,0 +1,192 @@
+//! screenshot files and raster PDF.
+use crate::{
+    commands::store,
+    files::{self, AtomicFile},
+    protocol::*,
+};
+use base64::{Engine, engine::general_purpose::STANDARD};
+use serde_json::{Value, json};
+
+pub fn dimensions(b: &[u8]) -> Result<(&'static str, u32, u32)> {
+    let unsupported = || {
+        Error::new(
+            "invalid_image",
+            "Extension did not return a supported PNG/JPEG",
+        )
+    };
+    let format = match imagesize::image_type(b).map_err(|_| unsupported())? {
+        imagesize::ImageType::Png => "png",
+        // A complete JPEG ends with EOI; a truncated capture is not an image.
+        imagesize::ImageType::Jpeg if b.ends_with(&[255, 217]) => "jpeg",
+        _ => return Err(unsupported()),
+    };
+    let size = imagesize::blob_size(b).map_err(|_| unsupported())?;
+    let invalid = || Error::new("invalid_image", "Invalid or oversized dimensions");
+    let (w, h) = (
+        u32::try_from(size.width).map_err(|_| invalid())?,
+        u32::try_from(size.height).map_err(|_| invalid())?,
+    );
+    if w == 0 || h == 0 || u64::from(w) * u64::from(h) > 16_000_000 {
+        return Err(invalid());
+    }
+    Ok((format, w, h))
+}
+pub fn screenshot(mut data: Value, output: Option<&str>, overwrite: bool) -> Result<Value> {
+    let map = data
+        .as_object_mut()
+        .ok_or_else(|| Error::new("invalid_protocol", "Invalid image response"))?;
+    // Removed first, so the encoded copy is freed before the file is written.
+    let raw = STANDARD
+        .decode(
+            map.remove("base64")
+                .as_ref()
+                .and_then(Value::as_str)
+                .unwrap_or(""),
+        )
+        .map_err(|_| Error::new("invalid_image", "Malformed image encoding"))?;
+    let (format, width, height) = dimensions(&raw)?;
+    if map.get("format").is_some_and(|f| f != format) {
+        return Err(Error::new(
+            "invalid_image",
+            "Image format does not match response",
+        ));
+    }
+    let destination = if let Some(p) = output {
+        files::absolute(p)?
+    } else {
+        store::dir("screenshots")?.join(format!(
+            "{}.{}",
+            now(),
+            if format == "jpeg" { "jpg" } else { "png" }
+        ))
+    };
+    let mut file = AtomicFile::new(
+        destination
+            .to_str()
+            .ok_or_else(|| Error::new("invalid_output", "Non-UTF8 output"))?,
+        overwrite,
+    )?;
+    file.write(&raw)?;
+    file.commit()?;
+    data["path"] = json!(destination);
+    data["width"] = json!(width);
+    data["height"] = json!(height);
+    data["bytes"] = json!(raw.len());
+    Ok(data)
+}
+/// One-page raster PDF wrapping a JPEG (DCTDecode) at 96 dpi, capped to the 14400 pt page limit.
+pub fn jpeg_pdf(jpeg: &[u8], width: u32, height: u32) -> Vec<u8> {
+    let scale = (14_400.0 / (height.max(width) as f64 * 0.75)).min(1.0) * 0.75;
+    let (w, h) = (width as f64 * scale, height as f64 * scale);
+    let content = format!("q {w:.2} 0 0 {h:.2} 0 0 cm /Im0 Do Q\n");
+    let mut out = Vec::with_capacity(jpeg.len() + 1024);
+    out.extend_from_slice(b"%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+    let mut offsets = Vec::new();
+    let mut object = |out: &mut Vec<u8>, head: String, stream: Option<&[u8]>| {
+        offsets.push(out.len());
+        out.extend_from_slice(format!("{} 0 obj\n{head}", offsets.len()).as_bytes());
+        if let Some(bytes) = stream {
+            out.extend_from_slice(b"\nstream\n");
+            out.extend_from_slice(bytes);
+            out.extend_from_slice(b"\nendstream");
+        }
+        out.extend_from_slice(b"\nendobj\n");
+    };
+    object(&mut out, "<< /Type /Catalog /Pages 2 0 R >>".into(), None);
+    object(
+        &mut out,
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>".into(),
+        None,
+    );
+    object(
+        &mut out,
+        format!(
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {w:.2} {h:.2}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>"
+        ),
+        None,
+    );
+    object(
+        &mut out,
+        format!(
+            "<< /Type /XObject /Subtype /Image /Width {width} /Height {height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length {} >>",
+            jpeg.len()
+        ),
+        Some(jpeg),
+    );
+    object(
+        &mut out,
+        format!("<< /Length {} >>", content.len()),
+        Some(content.as_bytes()),
+    );
+    let xref = out.len();
+    out.extend_from_slice(
+        format!("xref\n0 {}\n0000000000 65535 f \n", offsets.len() + 1).as_bytes(),
+    );
+    for offset in &offsets {
+        out.extend_from_slice(format!("{offset:010} 00000 n \n").as_bytes());
+    }
+    out.extend_from_slice(
+        format!(
+            "trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n",
+            offsets.len() + 1
+        )
+        .as_bytes(),
+    );
+    out
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn png_dimensions() {
+        let mut b = vec![0u8; 24];
+        b[..8].copy_from_slice(&[137, 80, 78, 71, 13, 10, 26, 10]);
+        b[16..20].copy_from_slice(&12u32.to_be_bytes());
+        b[20..24].copy_from_slice(&34u32.to_be_bytes());
+        assert_eq!(dimensions(&b).unwrap(), ("png", 12, 34));
+        b[20..24].copy_from_slice(&0u32.to_be_bytes());
+        assert!(dimensions(&b).is_err());
+    }
+    #[test]
+    fn jpeg_validation_rejects_truncated_invalid_and_oversized_dimensions() {
+        let jpeg = vec![
+            0xff, 0xd8, 0xff, 0xc0, 0, 11, 8, 0, 6, 0, 12, 1, 1, 0x11, 0, 0xff, 0xd9,
+        ];
+        assert_eq!(dimensions(&jpeg).unwrap(), ("jpeg", 12, 6));
+        let mut oversized = jpeg.clone();
+        oversized[7..9].copy_from_slice(&65535u16.to_be_bytes());
+        oversized[9..11].copy_from_slice(&65535u16.to_be_bytes());
+        // imagesize ignores an over-long SOF length; the dimensions are still real bytes, so it passes.
+        let mut zero = jpeg.clone();
+        zero[7..9].copy_from_slice(&0u16.to_be_bytes());
+        for bytes in [
+            &jpeg[..10],
+            &jpeg[..jpeg.len() - 2],
+            &oversized,
+            &zero,
+            b"not an image",
+        ] {
+            assert_eq!(
+                dimensions(bytes).map_err(|e| e.code).err(),
+                Some("invalid_image".into()),
+                "{bytes:?}"
+            );
+        }
+    }
+    #[test]
+    fn image_format_mismatch_never_publishes_a_file() {
+        let jpeg = vec![
+            0xff, 0xd8, 0xff, 0xc0, 0, 11, 8, 0, 6, 0, 12, 1, 1, 0x11, 0, 0xff, 0xd9,
+        ];
+        assert_eq!(
+            screenshot(
+                json!({"base64":STANDARD.encode(jpeg),"format":"png"}),
+                Some("unused-output"),
+                false
+            )
+            .unwrap_err()
+            .code,
+            "invalid_image"
+        );
+    }
+}
