@@ -4,6 +4,21 @@ import {
   type DocumentSnapshot,
   type SnapshotEntry,
 } from "@extension/protocol/index";
+/** The snapshot command: a depth-annotated role/name tree of the rendered document. */
+import {
+  CHECKED_ROLES,
+  DocumentRefs,
+  UNRENDERED,
+  checkedState,
+  children,
+  enabled,
+  name,
+  role,
+  semanticVisible,
+  valueOf,
+  visible,
+} from "@extension/content/dom";
+
 const interactiveRoles = new Set([
   "button",
   "link",

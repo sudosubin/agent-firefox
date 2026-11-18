@@ -119,6 +119,9 @@
         "delta": {
           "type": "boolean"
         },
+        "annotate": {
+          "type": "boolean"
+        },
         "format": {
           "type": "string",
           "enum": [

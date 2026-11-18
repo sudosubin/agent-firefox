@@ -44,6 +44,7 @@ export interface Args {
   depth?: number;
   full?: boolean;
   delta?: boolean;
+  annotate?: boolean;
   format?: "png" | "jpeg";
   quality?: number;
   frame?: number;

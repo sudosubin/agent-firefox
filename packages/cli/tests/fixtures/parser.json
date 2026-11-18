@@ -4769,6 +4769,80 @@
       }
     },
     {
+      "argv": [
+        "--json",
+        "screenshot",
+        "@e3",
+        "out.jpg",
+        "--format",
+        "jpeg",
+        "--quality",
+        "0",
+        "--annotate"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "screenshot",
+          "args": {
+            "selector": "@e3",
+            "full": false,
+            "annotate": true,
+            "format": "jpeg",
+            "quality": 0
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          },
+          "output": "out.jpg"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "screenshot",
+        "@e3",
+        "out.jpg",
+        "--format",
+        "jpeg",
+        "--quality",
+        "0",
+        "--annotate"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "screenshot",
+          "args": {
+            "selector": "@e3",
+            "full": false,
+            "annotate": true,
+            "format": "jpeg",
+            "quality": 0
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          },
+          "output": "out.jpg"
+        }
+      }
+    },
+    {
       "argv": ["--json", "screenshot", "--selector", "#target"],
       "expected": {
         "success": true,
@@ -4808,6 +4882,57 @@
           "args": {
             "selector": "#target",
             "full": false
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "screenshot", "--full", "--annotate"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "screenshot",
+          "args": {
+            "full": true,
+            "annotate": true
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "screenshot",
+        "--full",
+        "--annotate"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "screenshot",
+          "args": {
+            "full": true,
+            "annotate": true
           },
           "flags": {
             "json": true,

@@ -184,6 +184,9 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
 
 ### capture
 
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `screenshot [--selector <TARGET>] [--full] [--overwrite] [--format <FORMAT>] [--quality <QUALITY>] [--annotate] [ARG]...`: Capture a PNG/JPEG screenshot: [TARGET] [PATH]
+  - A single positional is PATH; use --selector for a target alone. PNG by default.
+  - `--annotate`: Bounded; coverage can be incomplete.
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `record <COMMAND>`: Record the tab as a WebM video
   - 5 fps, 1 Mbps, at most 10 MiB.
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `trace <COMMAND>`: Performance timeline trace (Trace Event JSON for Perfetto/Chrome tracing)

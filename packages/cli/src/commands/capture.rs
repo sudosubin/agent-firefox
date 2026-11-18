@@ -41,6 +41,30 @@ pub enum TraceOp {
     Stop { path: Option<String> },
 }
 
+#[derive(Options, Debug)]
+pub struct ScreenshotOptions {
+    /// [TARGET] [PATH]
+    #[arg(num_args = 0..=2, value_name = "ARG")]
+    positional: Vec<String>,
+    #[arg(short, long, value_name = "TARGET")]
+    selector: Option<String>,
+    /// Full page (not with an element target)
+    #[arg(short, long)]
+    full: bool,
+    #[arg(long)]
+    overwrite: bool,
+    #[arg(long, value_enum)]
+    format: Option<Format>,
+    /// JPEG quality 0..100 (--format jpeg only)
+    #[arg(long, value_parser = clap::value_parser!(u64).range(0..=100))]
+    quality: Option<u64>,
+    /// Number interactive elements
+    ///
+    /// Bounded; coverage can be incomplete.
+    #[arg(long)]
+    annotate: bool,
+}
+
 #[derive(ValueEnum, Clone, Copy, Debug)]
 pub enum Format {
     Png,
