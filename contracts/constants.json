@@ -90,6 +90,8 @@
     "download": {"scope":"cli","readOnly":false,"batch":false,"pausable":false},
     "network.har": {"scope":"cli","readOnly":false,"batch":false,"pausable":false},
     "pdf": {"scope":"cli","readOnly":false,"batch":false,"pausable":false},
+    "diff.url": {"scope":"cli","readOnly":true,"batch":false,"pausable":false},
+    "diff.screenshot": {"scope":"cli","readOnly":true,"batch":false,"pausable":false},
     "state.save": {"scope":"cli","readOnly":false,"batch":false,"pausable":false},
     "state.load": {"scope":"cli","readOnly":false,"batch":false,"pausable":false},
     "state.list": {"scope":"cli","readOnly":true,"batch":false,"pausable":false},

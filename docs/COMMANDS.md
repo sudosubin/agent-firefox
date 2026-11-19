@@ -67,6 +67,11 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `find nth <INDEX> <SELECTOR> [ACTION] [VALUES]...`: Nth element (0-based) matching a selector
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `read [URL]`: Agent-readable text of the page (or open URL first)
   - Readability (Reader View) text, falling back to main/article or body.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `diff snapshot`: Changes since the last snapshot (snapshot --delta)
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `diff url <FIRST> <SECOND>`: Text diff of two pages' snapshots
+  - Compares roles, names and states, not refs.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `diff screenshot [--output <OUTPUT>] [--threshold <THRESHOLD>] --baseline <BASELINE>`: Pixel diff against a baseline PNG
+  - Compares the current viewport; --output marks differing pixels in red.
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `highlight <SELECTOR>`: Outline an element on the page for a few seconds
 
 ### act
