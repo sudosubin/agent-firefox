@@ -154,6 +154,7 @@ commands! {
     UPLOAD = "upload", Cli, "";
     DOWNLOAD = "download", Cli, "";
     NETWORK_HAR = "network.har", Cli, "";
+    PDF = "pdf", Cli, "";
     STATE_SAVE = "state.save", Cli, "";
     STATE_LOAD = "state.load", Cli, "";
     STATE_LIST = "state.list", Cli, "r";

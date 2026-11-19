@@ -17,6 +17,14 @@ pub enum Cmd {
     ///
     /// A single positional is PATH; use --selector for a target alone. PNG by default.
     Screenshot(ScreenshotOptions),
+    /// Save the full page as a raster PDF
+    ///
+    /// A full-page image, so text is not selectable.
+    Pdf {
+        path: String,
+        #[arg(long)]
+        overwrite: bool,
+    },
     /// Record the tab as a WebM video
     ///
     /// 5 fps, 1 Mbps, at most 10 MiB.
@@ -71,6 +79,50 @@ pub enum Format {
     Jpeg,
 }
 
+pub fn wire(command: Cmd) -> Result<Wire> {
+    Ok(match command {
+        Cmd::Screenshot(o) => screenshot(o)?,
+        Cmd::Pdf { path, overwrite } => {
+            let mut w = Wire::new(name::PDF, Args::default())
+                .output(Some(path))
+                .runs(pdf);
+            w.local.overwrite = overwrite;
+            w
+        }
+        Cmd::Vitals { url } => Wire::new(name::VITALS, args(|a| a.url = url.into())),
+        Cmd::A11y {
+            url,
+            tags,
+            selector,
+        } => Wire::new(
+            name::A11Y,
+            args(|a| {
+                a.url = url.into();
+                a.selector = selector.into();
+                a.values = tags
+                    .map(|t| t.split(',').map(str::trim).map(str::to_owned).collect())
+                    .into();
+            }),
+        ),
+        Cmd::Trace { op: TraceOp::Start } => Wire::new(name::TRACE_START, Args::default()),
+        Cmd::Trace {
+            op: TraceOp::Stop { path },
+        } => Wire::new(name::TRACE_STOP, Args::default())
+            .output(path)
+            .runs(record::artifact),
+        Cmd::Record {
+            op: RecordOp::Start { path, url },
+        } => Wire::new(name::RECORD_START, args(|a| a.url = url.into()))
+            .output(Some(path))
+            .runs(record::record_start),
+        Cmd::Record {
+            op: RecordOp::Stop { path },
+        } => Wire::new(name::RECORD_STOP, Args::default())
+            .output(path)
+            .runs(record::artifact),
+    })
+}
+
 pub(crate) fn screenshot(mut o: ScreenshotOptions) -> Result<Wire> {
     require(
         !(o.positional.len() == 2 && o.selector.is_some()),
@@ -114,6 +166,19 @@ pub(crate) fn screenshot(mut o: ScreenshotOptions) -> Result<Wire> {
     Ok(w.runs(save_screenshot))
 }
 
+/// A raster PDF of a full-page capture: extensions cannot print to a path.
+fn pdf(p: &Parsed) -> Result<Value> {
+    let path = p.output.as_deref().unwrap_or_default();
+    files::assert_output(path, p.local.overwrite)?;
+    let capture = Args {
+        full: some(true),
+        format: some(ImageFormat::Jpeg),
+        quality: some(SafeInteger(90)),
+        ..Args::default()
+    };
+    let data = ipc::request(name::SCREENSHOT, capture, &p.flags)?;
+    image::write_pdf(&data, path, p.local.overwrite)
+}
 /// The capture, written to PATH or under the runtime home.
 fn save_screenshot(p: &Parsed) -> Result<Value> {
     if let Some(output) = &p.output {

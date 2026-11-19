@@ -134,6 +134,26 @@ pub fn jpeg_pdf(jpeg: &[u8], width: u32, height: u32) -> Vec<u8> {
     );
     out
 }
+pub fn write_pdf(data: &Value, path: &str, overwrite: bool) -> Result<Value> {
+    let raw = STANDARD
+        .decode(data["base64"].as_str().unwrap_or(""))
+        .map_err(|_| Error::new("invalid_image", "Malformed image encoding"))?;
+    let (format, width, height) = dimensions(&raw)?;
+    if format != "jpeg" {
+        return Err(Error::new(
+            "invalid_image",
+            "PDF rendering expects a JPEG capture",
+        ));
+    }
+    let pdf = jpeg_pdf(&raw, width, height);
+    let mut file = AtomicFile::new(path, overwrite)?;
+    file.write(&pdf)?;
+    file.commit()?;
+    Ok(json!({
+        "path": file.destination, "bytes": pdf.len(), "pages": 1,
+        "width": width, "height": height, "kind": "raster-full-page",
+    }))
+}
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -188,5 +208,27 @@ mod tests {
             .code,
             "invalid_image"
         );
+    }
+    #[test]
+    fn raster_pdf_has_a_valid_cross_reference_table() {
+        let jpeg = vec![
+            0xff, 0xd8, 0xff, 0xc0, 0, 11, 8, 0, 6, 0, 12, 1, 1, 0x11, 0, 0xff, 0xd9,
+        ];
+        let pdf = jpeg_pdf(&jpeg, 12, 6);
+        let at = |needle: &[u8]| {
+            pdf.windows(needle.len())
+                .rposition(|w| w == needle)
+                .unwrap()
+        };
+        assert!(pdf.starts_with(b"%PDF-1.4") && pdf.ends_with(b"%%EOF\n"));
+        let tail = String::from_utf8(pdf[at(b"startxref\n") + 10..].to_vec()).unwrap();
+        let start: usize = tail.lines().next().unwrap().parse().unwrap();
+        assert!(pdf[start..].starts_with(b"xref\n0 6\n"));
+        let table = String::from_utf8(pdf[start..].to_vec()).unwrap();
+        for (n, line) in table.lines().skip(3).take(5).enumerate() {
+            let offset: usize = line[..10].parse().unwrap();
+            assert!(pdf[offset..].starts_with(format!("{} 0 obj", n + 1).as_bytes()));
+        }
+        assert!(at(b"/Filter /DCTDecode /Length 17") > 0);
     }
 }
