@@ -93,6 +93,7 @@ export interface Args {
   from?: number;
   to?: number;
   threshold?: number;
+  baseline?: string;
   detach?: boolean;
   onlyDynamic?: boolean;
   noNavigate?: boolean;

@@ -107,3 +107,99 @@ export async function snapshot(
   };
 }
 
+interface Baseline {
+  nonce: string;
+  tab: number;
+  scope: string;
+  observation: SnapshotObservation;
+  bytes: number;
+}
+/** Bounded, volatile baselines. No node recovery, persistence, or cross-session reuse. */
+export class SnapshotHistory {
+  private entries = new Map<string, Baseline>();
+  private bytes = 0;
+  generation = 0;
+
+  clear(tab?: number, nonce?: string): void {
+    this.generation++;
+    for (const [key, entry] of this.entries)
+      if (
+        (tab === undefined || entry.tab === tab) &&
+        (nonce === undefined || entry.nonce === nonce)
+      )
+        this.remove(key);
+  }
+  private remove(key: string): void {
+    const entry = this.entries.get(key);
+    if (entry) this.bytes -= entry.bytes;
+    this.entries.delete(key);
+  }
+  render(
+    nonce: string,
+    tab: number,
+    args: Args,
+    current: SnapshotObservation,
+    generation = this.generation,
+  ): Record<string, unknown> {
+    const key = nonce + ":" + tab;
+    const previous = this.entries.get(key);
+    const scope = JSON.stringify([
+      current.documents,
+      Boolean(args.interactive),
+      Boolean(args.compact),
+      args.depth ?? 16,
+      args.selector ?? null,
+    ]);
+    const reason =
+      generation !== this.generation
+        ? "invalidated"
+        : !current.data.coverage.complete
+          ? "incomplete"
+          : !previous
+            ? "baseline_missing"
+            : previous.scope !== scope
+              ? "scope_changed"
+              : undefined;
+    let result: Record<string, unknown> = current.data;
+    if (args.delta) {
+      if (reason) result = {...current.data, delta: {kind: "full", reason}};
+      else {
+        const before = new Map(previous!.observation.rows),
+          now = new Map(current.rows);
+        const added = [...now.keys()].filter((id) => !before.has(id));
+        const removed = [...before.keys()].filter((id) => !now.has(id));
+        const updated = [...now.keys()].filter(
+          (id) => before.has(id) && before.get(id) !== now.get(id),
+        );
+        const oldOrder = [...before.keys()].filter((id) => now.has(id));
+        const newOrder = [...now.keys()].filter((id) => before.has(id));
+        const moved = newOrder.filter((id, index) => oldOrder[index] !== id);
+        const changed = new Set([...added, ...updated, ...moved]);
+        const lines = [
+          ...removed.map((id) => "- " + before.get(id)),
+          ...current.rows
+            .filter(([id]) => changed.has(id))
+            .map(([id, line]) => (before.has(id) ? "~ " : "+ ") + line),
+        ];
+        result = {
+          ...current.data,
+          snapshot: lines.join("\n") || "(no changes)",
+          refs: Object.fromEntries(
+            Object.entries(current.data.refs).filter(([id]) => changed.has(id)),
+          ),
+          delta: {
+            kind: "delta",
+            changed: Boolean(lines.length),
+            added,
+            removed,
+            updated,
+            moved,
+            total: now.size,
+          },
+        };
+      }
+    }
+    this.remove(key);
+    return result;
+  }
+}
