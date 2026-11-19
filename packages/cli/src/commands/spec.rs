@@ -156,6 +156,7 @@ commands! {
     NETWORK_HAR = "network.har", Cli, "";
     PDF = "pdf", Cli, "";
     DIFF_URL = "diff.url", Cli, "r";
+    DIFF_SCREENSHOT = "diff.screenshot", Cli, "r";
     STATE_SAVE = "state.save", Cli, "";
     STATE_LOAD = "state.load", Cli, "";
     STATE_LIST = "state.list", Cli, "r";

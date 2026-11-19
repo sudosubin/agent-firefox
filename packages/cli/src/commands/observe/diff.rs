@@ -189,6 +189,79 @@ fn differs(x: &[u8; 4], y: &[u8; 4], threshold: u8) -> bool {
 fn pixels(rgba: &[u8]) -> &[[u8; 4]] {
     rgba.as_chunks().0
 }
+/// Pixel difference of two RGBA buffers: mismatched count and a highlight image.
+pub fn pixel_diff(a: &[u8], b: &[u8], threshold: u8) -> (u64, Vec<u8>) {
+    let mut mismatched = 0;
+    let image: Vec<[u8; 4]> = pixels(a)
+        .iter()
+        .zip(pixels(b))
+        .map(|(x, y)| {
+            if differs(x, y, threshold) {
+                mismatched += 1;
+                [255, 0, 0, 255]
+            } else {
+                let gray = ((x[0] as u16 + x[1] as u16 + x[2] as u16) / 3 / 3 + 170) as u8;
+                [gray, gray, gray, 255]
+            }
+        })
+        .collect();
+    (mismatched, image.into_flattened())
+}
+/// The mismatched count alone, without building the highlight image.
+fn mismatched_pixels(a: &[u8], b: &[u8], threshold: u8) -> u64 {
+    pixels(a)
+        .iter()
+        .zip(pixels(b))
+        .filter(|(x, y)| differs(x, y, threshold))
+        .count() as u64
+}
+pub(crate) fn diff_screenshot(p: &Parsed) -> Result<Value> {
+    let baseline = fs::File::open(p.args.baseline.get().map_or("", |s| s.as_str()))?;
+    let baseline = png_reader(BufReader::new(baseline))?;
+    let (bw, bh) = baseline.info().size();
+    let shot = send(
+        p,
+        name::SCREENSHOT,
+        Args {
+            full: some(false),
+            format: some(ImageFormat::Png),
+            ..Args::default()
+        },
+    )?;
+    let current = STANDARD
+        .decode(shot["base64"].as_str().unwrap_or(""))
+        .map_err(|_| Error::new("invalid_image", "Malformed capture"))?;
+    let current = png_reader(std::io::Cursor::new(current.as_slice()))?;
+    let (w, h) = current.info().size();
+    // Headers decide a size change; neither image's pixels are decoded for it.
+    if (w, h) != (bw, bh) {
+        return Ok(
+            json!({"match": false, "reason": "size_changed", "baseline": [bw, bh], "current": [w, h]}),
+        );
+    }
+    let before = rgba(baseline)?;
+    let after = rgba(current)?;
+    let threshold = u8::try_from(p.args.threshold.get().map_or(16, |q| q.0)).unwrap_or(u8::MAX);
+    let total = u64::from(w) * u64::from(h);
+    let (mismatched, image) = match &p.output {
+        Some(_) => {
+            let (mismatched, image) = pixel_diff(&before, &after, threshold);
+            (mismatched, Some(image))
+        }
+        None => (mismatched_pixels(&before, &after, threshold), None),
+    };
+    drop((before, after));
+    let mut result = json!({
+        "match": mismatched == 0, "mismatched": mismatched, "total": total,
+        "ratio": mismatched as f64 / total.max(1) as f64, "width": w, "height": h,
+    });
+    if let (Some(output), Some(image)) = (&p.output, image) {
+        let path = crate::files::absolute(output)?;
+        write_private(&path, &encode_png(w, h, &image)?)?;
+        result["output"] = json!(path);
+    }
+    Ok(result)
+}
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -198,6 +271,14 @@ mod tests {
         let b: Vec<String> = ["a", "x", "c", "d"].map(String::from).to_vec();
         assert_eq!(line_diff(&a, &b), ["- b", "+ x", "+ d"]);
         assert!(line_diff(&a, &a).is_empty());
+    }
+    #[test]
+    fn pixel_diff_counts_beyond_threshold() {
+        let a = [10, 10, 10, 255, 0, 0, 0, 255];
+        let b = [12, 10, 10, 255, 200, 0, 0, 255];
+        let (mismatched, image) = pixel_diff(&a, &b, 16);
+        assert_eq!(mismatched, 1);
+        assert_eq!(&image[4..8], &[255, 0, 0, 255]);
     }
     #[test]
     fn png_round_trip() {
@@ -252,5 +333,11 @@ mod tests {
         let error = decode_png(&png).unwrap_err();
         assert_eq!(error.code, "invalid_image");
         assert!(error.message.contains("limited"), "{}", error.message);
+    }
+    #[test]
+    fn mismatch_count_matches_highlight_diff() {
+        let a = [10, 10, 10, 255, 0, 0, 0, 255, 5, 5, 5, 5];
+        let b = [12, 10, 10, 255, 200, 0, 0, 255, 5, 5, 5, 99];
+        assert_eq!(mismatched_pixels(&a, &b, 16), pixel_diff(&a, &b, 16).0);
     }
 }

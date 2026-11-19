@@ -366,6 +366,20 @@ mod tests {
         rpc["id"].as_str().unwrap().to_owned()
     }
     #[test]
+    fn a_session_owned_by_another_profile_is_refused() {
+        let mut taken = Memory::default();
+        taken.set("task", B).unwrap();
+        let (mut r, mut rx) = setup_with(Limits::default(), 8, taken);
+        assert_eq!(
+            r.prepare(request("click", "task")).err().unwrap().code,
+            "profile_mismatch"
+        );
+        let mut named = request("click", "mine");
+        named.profile = Some(B.to_owned()).into();
+        assert_eq!(r.prepare(named).err().unwrap().code, "profile_mismatch");
+        assert!(r.pending.is_empty() && rx.try_recv().is_err());
+    }
+    #[test]
     fn hello_reconciles_bindings_without_stealing_a_peer_session() {
         let mut files = Memory::default();
         files.set("gone", A).unwrap();
