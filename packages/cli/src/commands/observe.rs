@@ -36,6 +36,8 @@ pub enum Cmd {
     ///
     /// Readability (Reader View) text, falling back to main/article or body.
     Read { url: Option<String> },
+    /// Outline an element on the page for a few seconds
+    Highlight { selector: String },
 }
 
 #[derive(Options, Debug)]

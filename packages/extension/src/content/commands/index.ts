@@ -147,6 +147,17 @@ function readPage(): object {
   };
 }
 
+function highlight(element: HTMLElement): object {
+  if (!visible(element)) throw new AgentError("target_hidden", "Target is not visible");
+  const rect = element.getBoundingClientRect();
+  const host = document.createElement("div");
+  const root = host.attachShadow({mode: "closed"});
+  root.innerHTML = `<div style="position:fixed;left:${rect.left - 3}px;top:${rect.top - 3}px;width:${rect.width + 6}px;height:${rect.height + 6}px;outline:3px solid #e8590c;background:rgba(232,89,12,.12);pointer-events:none;z-index:2147483647"></div>`;
+  document.documentElement.append(host);
+  setTimeout(() => host.remove(), 3000);
+  return {highlighted: true, box: rect.toJSON(), durationMs: 3000};
+}
+
 function findElements(args: Args): HTMLElement[] {
   const match = (actual: string | null | undefined, expected = args.text!) =>
     args.exact

@@ -67,6 +67,7 @@
     "mouse": {"scope":"document","readOnly":false,"batch":true,"pausable":false},
     "tap": {"scope":"document","readOnly":false,"batch":true,"pausable":false},
     "swipe": {"scope":"document","readOnly":false,"batch":true,"pausable":false},
+    "highlight": {"scope":"document","readOnly":true,"batch":true,"pausable":false},
     "clipboard": {"scope":"document","readOnly":false,"batch":false,"pausable":false},
     "frame.of": {"scope":"document","readOnly":true,"batch":false,"pausable":false},
     "console": {"scope":"hook","readOnly":true,"batch":true,"pausable":false},

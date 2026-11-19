@@ -133,6 +133,7 @@ commands! {
     MOUSE = "mouse", Document, "b";
     TAP = "tap", Document, "b";
     SWIPE = "swipe", Document, "b";
+    HIGHLIGHT = "highlight", Document, "rb";
     CLIPBOARD = "clipboard", Document, "";
     FRAME_OF = "frame.of", Document, "r";
     CONSOLE = "console", Hook, "rb";
