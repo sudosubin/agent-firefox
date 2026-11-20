@@ -18,6 +18,9 @@ const agentPage = `<h1>Agent features</h1>
 <button id="fetch" onclick="fetch('/api?route=1').then(r=>r.text()).then(out,()=>out('failed'))">Fetch</button>
 <button id="geo" onclick="navigator.geolocation.getCurrentPosition(p=>out(p.coords.latitude+','+p.coords.longitude),e=>out('geo-error'))">Where</button>
 <p id="out">idle</p>
+<style>#scheme{color:rgb(0,0,0)}@media (prefers-color-scheme: dark){#scheme{color:rgb(255,0,0)}}</style><p id="scheme">Scheme</p>
+<style>#motion{color:rgb(0,0,0)}@media (prefers-reduced-motion: reduce){#motion{color:rgb(0,0,255)}}</style><p id="motion">Motion</p>
+<button id="mm" onclick="out(String(matchMedia('(prefers-reduced-motion: reduce)').matches))">Motion query</button>
 <script>function out(v){document.querySelector('#out').textContent=String(v)}
 const drop=document.querySelector('#drop');drop.addEventListener('dragover',e=>e.preventDefault());
 drop.addEventListener('drop',e=>{e.preventDefault();out('dropped:'+e.dataTransfer.getData('text/plain'))});

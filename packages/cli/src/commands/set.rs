@@ -44,6 +44,16 @@ pub enum SetOp {
         username: String,
         password: Option<String>,
     },
+    /// Colour scheme (profile-wide) and reduced motion (task tabs)
+    ///
+    /// dark/light is profile-wide until set media clear or close; reduced motion is emulated in
+    /// task tabs' stylesheets and matchMedia.
+    Media {
+        /// dark, light, or clear (also clears reduced motion)
+        scheme: Option<Scheme>,
+        #[arg(long, value_parser = ["reduce", "no-preference"])]
+        reduced_motion: Option<String>,
+    },
 }
 
 #[derive(ValueEnum, Clone, Copy, Debug, PartialEq)]

@@ -50,6 +50,7 @@ const DRAFT7_KEYWORDS: &[&str] = &[
     "enum",
     "type",
     "format",
+    "contentMediaType",
     "contentEncoding",
     "if",
     "then",

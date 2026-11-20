@@ -7,6 +7,7 @@ import {handlers as navigate} from "@extension/content/commands/navigate";
 import {handlers as network} from "@extension/content/commands/network";
 import {handlers as observe} from "@extension/content/commands/observe";
 import {hooked} from "@extension/content/commands/page";
+import {handlers as set} from "@extension/content/commands/set";
 import {handlers as system} from "@extension/content/commands/system";
 import type {ContentHandlers} from "@extension/content/commands/types";
 
@@ -687,6 +688,7 @@ export const handlers: ContentHandlers = {
     };
   },
 };
+export const handlers: ContentHandlers = {"media.report": ({media}) => ({...media.report})};
 /** Fills a login form; never returns the password. Same origin only. */
 async function fillLogin(ctx: ContentContext, args: Args): Promise<object> {
   if (new URL(args.url || "about:blank").origin !== location.origin)

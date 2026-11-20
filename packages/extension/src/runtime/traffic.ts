@@ -20,6 +20,24 @@ const TYPE_ALIASES: Record<string, string> = {
   eventsource: "xmlhttprequest",
   manifest: "web_manifest",
 };
+const TYPES = new Set([
+  "main_frame",
+  "sub_frame",
+  "stylesheet",
+  "script",
+  "image",
+  "font",
+  "object",
+  "xmlhttprequest",
+  "ping",
+  "media",
+  "websocket",
+  "web_manifest",
+  "csp_report",
+  "beacon",
+  "imageset",
+  "other",
+]);
 export function resourceTypes(names: string[] | undefined): string[] | undefined {
   if (!names?.length) return undefined;
   const types = names.map((name) => TYPE_ALIASES[name.toLowerCase()] || name.toLowerCase());

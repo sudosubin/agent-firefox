@@ -32,6 +32,10 @@ export class HookBridge {
   geolocation(geo: Record<string, number> | null): void {
     this.control({geo});
   }
+  /** Emulated media features for the page's matchMedia. */
+  media(features: Record<string, string>): void {
+    this.control({media: features});
+  }
   /** Arms or disarms non-blocking dialogs in the page hook. */
   arm(armed: boolean): void {
     this.control({armed});

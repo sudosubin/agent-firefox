@@ -4,8 +4,18 @@ import type {Args} from "@extension/protocol/index";
 import type {DomControl} from "@extension/content/control";
 import type {DocumentRefs} from "@extension/content/dom";
 import type {HookBridge} from "@extension/content/hook-bridge";
+import type {MediaEmulation} from "@extension/content/media-emulation";
 import type {DomTransfers} from "@extension/content/transfers";
 
+export interface ContentContext {
+  refs: DocumentRefs;
+  control: DomControl;
+  media: MediaEmulation;
+  hook: HookBridge;
+  transfers: DomTransfers;
+  /** Run another content command in this document (find → the found element). */
+  execute: (command: string, args: Args) => Promise<object>;
+}
 type Result = object | Promise<object>;
 /** A command on the document as a whole; it resolves any element itself. */
 type DocumentHandler = (ctx: ContentContext, args: Args) => Result;

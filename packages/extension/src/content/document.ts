@@ -2,6 +2,7 @@ import {AgentError, isReadOnly, type Args} from "@extension/protocol/index";
 import {DomControl} from "@extension/content/control";
 import {DocumentRefs} from "@extension/content/dom";
 import {HookBridge} from "@extension/content/hook-bridge";
+import {MediaEmulation} from "@extension/content/media-emulation";
 import {DomTransfers} from "@extension/content/transfers";
 import {HANDLERS} from "@extension/content/commands/index";
 import type {ContentContext} from "@extension/content/commands/types";

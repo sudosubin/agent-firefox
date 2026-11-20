@@ -32,3 +32,102 @@ export async function verify(context: Context): Promise<void> {
   await verifyArchive(context);
 }
 
+async function verifyRoutes(context: Context): Promise<void> {
+  const {as, origin, root, log} = context;
+  const page = as("extras");
+  await page(["open", origin + "/agent?extras"]);
+  await page(["network", "route", "*/api?route=*", "--body", '{"mock":true}']);
+  await page(["click", "#fetch"]);
+  await until(
+    () => page(["get", "text", "#out"]),
+    (value) => value.value === '{"mock":true}',
+  );
+  await page(["network", "route", "*/api?route=*", "--abort"]);
+  await page(["click", "#fetch"]);
+  await until(
+    () => page(["get", "text", "#out"]),
+    (value) => value.value === "failed",
+  );
+  assert.equal((await page(["network", "unroute"])).routes.length, 0);
+  await page(["set", "offline", "on"]);
+  await page(["click", "#fetch"]);
+  await until(
+    () => page(["get", "text", "#out"]),
+    (value) => value.value === "failed",
+  );
+  await page(["set", "offline", "off"]);
+  await page(["click", "#fetch"]);
+  await until(
+    () => page(["get", "text", "#out"]),
+    (value) => value.value === '{"ok":true}',
+  );
+  await page(["set", "geo", "37.5", "127"]);
+  await page(["click", "#geo"]);
+  await until(
+    () => page(["get", "text", "#out"]),
+    (value) => value.value === "37.5,127",
+  );
+  // The profile-wide colour scheme override restyles pages asynchronously.
+  const scheme = (color: string) =>
+    until(
+      async () => (await page(["get", "styles", "#scheme", "color"])).value,
+      (value) => value === color,
+    );
+  await page(["set", "media", "dark"]);
+  await scheme("rgb(255, 0, 0)");
+  await page(["set", "media", "light"]);
+  await scheme("rgb(0, 0, 0)");
+  await page(["set", "media", "clear"]);
+  await page(["set", "media", "--reduced-motion", "reduce"]);
+  assert.equal((await page(["get", "styles", "#motion", "color"])).value, "rgb(0, 0, 255)");
+  await page(["click", "#mm"]);
+  assert.equal((await page(["get", "text", "#out"])).value, "true", "matchMedia agrees with CSS");
+  await page(["set", "media", "--reduced-motion", "no-preference"]);
+  assert.equal((await page(["get", "styles", "#motion", "color"])).value, "rgb(0, 0, 0)");
+  await page(["set", "media", "clear"]);
+  await page(["network", "har", "start"]);
+  await page(["click", "#fetch"]);
+  const captured = await until(
+    () => page(["network", "requests", "--filter", "route=1"]),
+    (value) => value.requests.some((entry: any) => entry.body?.captured > 0),
+  );
+  const entry = captured.requests.findLast((item: any) => item.body?.captured > 0);
+  const detail = await page(["network", "request", String(entry.id)]);
+  assert.equal(detail.body.text, '{"ok":true}');
+  assert.equal(detail.body.mimeType, "application/json");
+  assert(entry.requestHeaders.some((h: any) => h.name.toLowerCase() === "accept"));
+  const pdf = path.join(root, "page.pdf");
+  const printed = await page(["pdf", pdf]);
+  assert.equal(printed.kind, "raster-full-page");
+  const bytes = await fs.readFile(pdf);
+  assert.equal(bytes.subarray(0, 8).toString(), "%PDF-1.4");
+  assert(bytes.subarray(-6).toString().includes("%%EOF"));
+  assert(bytes.length > 2000);
+  await page(["set", "headers", '{"X-Agent-Test":"yes"}']);
+  await page(["open", origin + "/echo-headers"]);
+  assert.equal(JSON.parse((await page(["get", "text", "#headers"])).value)["x-agent-test"], "yes");
+  const har = path.join(root, "session.har");
+  assert((await page(["network", "har", "stop", har])).entries > 0);
+  const parsed = JSON.parse(await fs.readFile(har, "utf8"));
+  assert.equal(parsed.log.version, "1.2");
+  assert(parsed.log.entries.some((entry: any) => entry.request.url.includes("/echo-headers")));
+  assert(
+    parsed.log.entries.some((entry: any) => entry.response.content.text === '{"ok":true}'),
+    "HAR carries captured bodies",
+  );
+  assert.equal(
+    (await page(["set", "viewport", "800", "600"], false)).code,
+    "agent_window_required",
+  );
+  const win = await page(["tab", "new", origin + "/agent?window", "--window", "--label", "win"]);
+  assert.equal(win.grouped, true);
+  const sized = await page(["--tab", "win", "set", "viewport", "900", "640"]);
+  assert(Math.abs(sized.viewport.width - 900) <= 16, JSON.stringify(sized));
+  assert(Math.abs(sized.viewport.height - 640) <= 16, JSON.stringify(sized));
+  await page(["tab", "close", "win"]);
+  await page(["close"]);
+  log(
+    "network route abort/replace, offline, media, geolocation, headers, body capture, HAR, silent PDF, agent window viewport",
+  );
+}
+

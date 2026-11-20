@@ -164,6 +164,8 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
   - Sets the User-Agent header; the viewport only in an agent window.
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `set credentials <USERNAME> [PASSWORD]`: HTTP authentication answered for this session's tabs, or "clear"
   - Answers one challenge; memory only.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `set media [--reduced-motion <REDUCED_MOTION>] [SCHEME]`: Colour scheme (profile-wide) and reduced motion (task tabs)
+  - dark/light is profile-wide until set media clear or close; reduced motion is emulated in task tabs' stylesheets and matchMedia.
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `set geo <LATITUDE> [LONGITUDE] [ACCURACY]`: Geolocation reported to pages in task tabs, or "clear"
 
 ### data

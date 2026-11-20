@@ -9,6 +9,35 @@
   font-weight: 500;
   src: url("./fonts/Inter-Medium.woff2") format("woff2");
 }
+/* Proton colours: light-dark(light, dark) follows the system theme. */
+:root {
+  color-scheme: light dark;
+  --panel-bg: light-dark(#fff, #42414d);
+  --text: light-dark(#15141a, #fbfbfe);
+  --text-muted: light-dark(#5b5b66, #cfcfd8);
+  --separator: light-dark(#f0f0f4, #52525e);
+  --menu-hover: light-dark(#e0e0e6, #52525e);
+  --menu-active: light-dark(#cfcfd8, #5b5b66);
+  --primary: light-dark(#0060df, #00ddff);
+  --primary-hover: light-dark(#0250bb, #80ebff);
+  --primary-active: light-dark(#054096, #aaf2ff);
+  --primary-text: light-dark(#fbfbfe, #15141a);
+  --secondary: light-dark(#f0f0f4, #2b2a33);
+  --secondary-hover: light-dark(#e0e0e6, #52525e);
+  --secondary-active: light-dark(#cfcfd8, #5b5b66);
+  --destructive: light-dark(#e22850, #ff8480);
+  --destructive-hover: light-dark(#c50042, #ffbdc5);
+  --destructive-active: light-dark(#810220, #ffdfe7);
+  --destructive-text: light-dark(#fbfbfe, #15141a);
+  --input-border: #8f8f9d;
+  --toggle-off-bg: light-dark(#f0f0f4, #2b2a33);
+  --toggle-off-hover: light-dark(#e0e0e6, #52525e);
+  --toggle-on-handle: light-dark(#fff, #42414d);
+  --task-working: #0ac2d9;
+  --task-paused: #ff8a50;
+  --task-help: #e22850;
+  --task-off: #8f8f9d;
+}
 * {
   box-sizing: border-box;
 }

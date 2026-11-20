@@ -24,6 +24,10 @@ export interface Session {
   windowId?: number;
   headers?: Record<string, string>;
   offline?: boolean;
+  /** Emulated media features and type in this session's task tabs. */
+  mediaFeatures?: Record<string, string>;
+  /** Profile-wide prefers-color-scheme override owned by this session. */
+  media?: "dark" | "light";
   geo?: {latitude: number; longitude: number; accuracy: number};
   routes?: Route[];
   /** Commands held for "confirm ID" (fixed when the session starts). */
