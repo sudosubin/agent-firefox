@@ -48,6 +48,8 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `get value <SELECTOR>`: Form value (never a password)
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `get attr <SELECTOR> <ATTRIBUTE>`: One attribute of the element
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `get count <SELECTOR>`: Number of matching elements
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `get box <SELECTOR>`: Bounding box in CSS pixels
+  - Viewport coordinates of the element's own frame.
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `get styles <SELECTOR> [PROPERTY]`: Computed styles, or one property
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `get title`: Title of the selected tab
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `get url`: URL of the selected tab
@@ -102,6 +104,7 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `keyboard type <TEXT>`: Type text into the focused element
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `keyboard inserttext <TEXT>`: Insert text without key events
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `scroll [--selector <TARGET>] <DIRECTION> [PIXELS]`: Scroll the page or an element
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `mouse move <X> <Y>`: Move the pointer to viewport coordinates
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `mouse down [BUTTON]`: Press a mouse button
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `mouse up [BUTTON]`: Release a mouse button
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `mouse wheel <DY> [DX]`: Scroll by wheel deltas
@@ -152,9 +155,13 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
 
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `set <COMMAND>`: Emulation for task tabs
   - Per session; not applied while the human has taken over.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `set viewport <WIDTH> <HEIGHT>`: Resize an agent window (tab new --window) to about W x H CSS pixels
+  - Never resizes the human's windows.
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `set headers <HEADERS>`: Extra request headers for this session's tabs: JSON object, or "clear"
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `set offline <STATE>`: Cancel all requests from this session's tabs
   - navigator.onLine does not change.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `set device <NAME>`: Device preset: user agent, touch, and viewport in an agent window
+  - Sets the User-Agent header; the viewport only in an agent window.
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `set credentials <USERNAME> [PASSWORD]`: HTTP authentication answered for this session's tabs, or "clear"
   - Answers one challenge; memory only.
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `set geo <LATITUDE> [LONGITUDE] [ACCURACY]`: Geolocation reported to pages in task tabs, or "clear"

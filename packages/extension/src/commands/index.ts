@@ -18,6 +18,7 @@ import {handlers as network} from "@extension/commands/network/index";
 import {handlers as observe} from "@extension/commands/observe/index";
 import {handlers as pageCommands} from "@extension/commands/page/index";
 import {handlers as sessionCommands} from "@extension/commands/session/index";
+import {handlers as set} from "@extension/commands/set/index";
 import {handlers as tabCommands} from "@extension/commands/tab/index";
 
 /** Built from the command groups (named as the CLI groups). */

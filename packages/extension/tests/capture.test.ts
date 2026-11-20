@@ -6,6 +6,38 @@ import {ContentBridge} from "@extension/runtime/content-bridge";
 import {References} from "@extension/runtime/references";
 import {errorCode} from "@extension-tests/helpers";
 
+const measurement: Measurement = {
+  documentId: "doc",
+  width: 200,
+  height: 200,
+  viewportWidth: 100,
+  viewportHeight: 100,
+  scrollX: 0,
+  scrollY: 0,
+};
+test("capture geometry maps scaled iframe viewport coordinates and rounds outward", () => {
+  assert.deepEqual(
+    intersection({x: -5, y: 1, width: 10, height: 8}, {x: 0, y: 0, width: 100, height: 100}),
+    {x: 0, y: 1, width: 5, height: 8},
+  );
+  assert.equal(
+    intersection({x: 101, y: 0, width: 2, height: 2}, {x: 0, y: 0, width: 100, height: 100}),
+    null,
+  );
+  assert.deepEqual(
+    mapFrame({x: 10, y: 20, width: 30, height: 40}, measurement, {
+      ...measurement,
+      content: {x: 50, y: 60, width: 50, height: 50},
+    }),
+    {x: 55, y: 70, width: 15, height: 20},
+  );
+  assert.deepEqual(pixelRect({x: 1.5, y: 2.5, width: 3, height: 4}), {
+    x: 1,
+    y: 2,
+    width: 4,
+    height: 5,
+  });
+});
 function captureSetup() {
   let calls = 0,
     changeBefore = false,

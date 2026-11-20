@@ -238,6 +238,45 @@ export interface SnapshotEntry {
     height: number;
   };
 }
+/**
+ * Result-side shape: schema export and conformance only.
+ */
+export interface Measurement {
+  documentId: string;
+  width: number;
+  height: number;
+  viewportWidth: number;
+  viewportHeight: number;
+  scrollX: number;
+  scrollY: number;
+  box?: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  };
+  localRef?: string;
+}
+/**
+ * Result-side shape: schema export and conformance only.
+ */
+export interface FrameGeometry {
+  documentId: string;
+  width: number;
+  height: number;
+  viewportWidth: number;
+  viewportHeight: number;
+  scrollX: number;
+  scrollY: number;
+  box?: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  };
+  localRef?: string;
+  content: Rect;
+}
 export interface Rect {
   x: number;
   y: number;

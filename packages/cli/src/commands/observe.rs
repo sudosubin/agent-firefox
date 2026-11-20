@@ -69,6 +69,33 @@ pub struct SnapshotOptions {
     delta: bool,
 }
 
+#[derive(Subcommand, Debug)]
+pub enum GetField {
+    /// Rendered text of the element
+    Text { selector: String },
+    /// Inner HTML of the element
+    Html { selector: String },
+    /// Form value (never a password)
+    Value { selector: String },
+    /// One attribute of the element
+    Attr { selector: String, attribute: String },
+    /// Number of matching elements
+    Count { selector: String },
+    /// Bounding box in CSS pixels
+    ///
+    /// Viewport coordinates of the element's own frame.
+    Box { selector: String },
+    /// Computed styles, or one property
+    Styles {
+        selector: String,
+        property: Option<String>,
+    },
+    /// Title of the selected tab
+    Title,
+    /// URL of the selected tab
+    Url,
+}
+
 #[derive(ValueEnum, Clone, Copy, Debug)]
 pub enum IsState {
     Visible,

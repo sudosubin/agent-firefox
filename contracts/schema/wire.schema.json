@@ -756,6 +756,14 @@
           "type": "number",
           "format": "double"
         },
+        "viewportWidth": {
+          "type": "number",
+          "format": "double"
+        },
+        "viewportHeight": {
+          "type": "number",
+          "format": "double"
+        },
         "scrollX": {
           "type": "number",
           "format": "double"
@@ -801,6 +809,8 @@
         "documentId",
         "width",
         "height",
+        "viewportWidth",
+        "viewportHeight",
         "scrollX",
         "scrollY"
       ]
@@ -817,6 +827,14 @@
           "format": "double"
         },
         "height": {
+          "type": "number",
+          "format": "double"
+        },
+        "viewportWidth": {
+          "type": "number",
+          "format": "double"
+        },
+        "viewportHeight": {
           "type": "number",
           "format": "double"
         },
@@ -868,6 +886,8 @@
         "documentId",
         "width",
         "height",
+        "viewportWidth",
+        "viewportHeight",
         "scrollX",
         "scrollY",
         "content"

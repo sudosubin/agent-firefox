@@ -354,6 +354,39 @@ pub struct DocumentSnapshot {
 }
 /// Result-side shape: schema export and conformance only.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Measurement {
+    pub document_id: String,
+    pub width: f64,
+    pub height: f64,
+    pub viewport_width: f64,
+    pub viewport_height: f64,
+    pub scroll_x: f64,
+    pub scroll_y: f64,
+    #[serde(default, skip_serializing_if = "Optional::is_none", rename = "box")]
+    pub box_: Optional<Rect>,
+    #[serde(default, skip_serializing_if = "Optional::is_none")]
+    pub local_ref: Optional<String>,
+}
+/// Result-side shape: schema export and conformance only.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct FrameGeometry {
+    pub document_id: String,
+    pub width: f64,
+    pub height: f64,
+    pub viewport_width: f64,
+    pub viewport_height: f64,
+    pub scroll_x: f64,
+    pub scroll_y: f64,
+    #[serde(default, skip_serializing_if = "Optional::is_none", rename = "box")]
+    pub box_: Optional<Rect>,
+    #[serde(default, skip_serializing_if = "Optional::is_none")]
+    pub local_ref: Optional<String>,
+    pub content: Rect,
+}
+/// Result-side shape: schema export and conformance only.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ContentSuccess {
     pub ok: Yes,

@@ -19,6 +19,16 @@ export function intersection(a: Rect, b: Rect): Rect | null {
     bottom = Math.min(a.y + a.height, b.y + b.height);
   return right > x && bottom > y ? {x, y, width: right - x, height: bottom - y} : null;
 }
+export function mapFrame(box: Rect, child: Measurement, owner: FrameGeometry): Rect {
+  const sx = owner.content.width / child.viewportWidth,
+    sy = owner.content.height / child.viewportHeight;
+  return {
+    x: owner.content.x + box.x * sx,
+    y: owner.content.y + box.y * sy,
+    width: box.width * sx,
+    height: box.height * sy,
+  };
+}
 function sameBox(a: Rect, b: Rect): boolean {
   return ["x", "y", "width", "height"].every(
     (key) => Math.abs(a[key as keyof Rect] - b[key as keyof Rect]) < 0.01,
