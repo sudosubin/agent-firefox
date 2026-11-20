@@ -1,3 +1,5 @@
+//! Emulation: viewport, headers, offline, media, geolocation, device, credentials.
+use super::{common::name_of, spec::name};
 use crate::{
     cli::Wire,
     protocol::{
@@ -30,6 +32,12 @@ pub enum SetOp {
         #[arg(value_parser = clap::value_parser!(u64).range(200..=8000))]
         height: u64,
     },
+    /// Extra request headers for this session's tabs: JSON object, or "clear"
+    Headers { headers: String },
+    /// Cancel all requests from this session's tabs
+    ///
+    /// navigator.onLine does not change.
+    Offline { state: Toggle },
     /// Device preset: user agent, touch, and viewport in an agent window
     ///
     /// Sets the User-Agent header; the viewport only in an agent window.
@@ -54,6 +62,13 @@ pub enum SetOp {
         #[arg(long, value_parser = ["reduce", "no-preference"])]
         reduced_motion: Option<String>,
     },
+    /// Geolocation reported to pages in task tabs, or "clear"
+    #[command(allow_negative_numbers = true)]
+    Geo {
+        latitude: String,
+        longitude: Option<String>,
+        accuracy: Option<String>,
+    },
 }
 
 #[derive(ValueEnum, Clone, Copy, Debug, PartialEq)]
@@ -69,6 +84,118 @@ pub enum Toggle {
     Off,
 }
 
+pub fn wire(command: Cmd) -> Result<Wire> {
+    let Cmd::Set { op } = command;
+    let args = match op {
+        SetOp::Viewport { width, height } => Args {
+            field: some("viewport"),
+            values: some(vec![width.to_string(), height.to_string()]),
+            ..Args::default()
+        },
+        SetOp::Headers { headers } => {
+            let map = if headers == "clear" {
+                Default::default()
+            } else {
+                let map: std::collections::BTreeMap<String, String> =
+                    serde_json::from_str(&headers).map_err(|_| {
+                        invalid("set headers takes a JSON object of string values, or clear")
+                    })?;
+                require(
+                    map.len() <= 32
+                        && map.iter().all(|(k, v)| {
+                            !k.is_empty()
+                                && k.len() <= 256
+                                && v.len() <= 4096
+                                && k.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+                                && !v.contains(['\r', '\n'])
+                                && !["host", "cookie", "content-length", "connection"]
+                                    .iter()
+                                    .any(|refused| k.eq_ignore_ascii_case(refused))
+                        }),
+                    "Invalid header map (max 32; Host/Cookie/Content-Length/Connection are refused)",
+                )?;
+                map
+            };
+            Args {
+                field: some("headers"),
+                headers: some(map),
+                ..Args::default()
+            }
+        }
+        SetOp::Media {
+            scheme,
+            reduced_motion,
+        } => {
+            let features: std::collections::BTreeMap<String, String> = reduced_motion
+                .map(|v| ("prefers-reduced-motion".to_owned(), v))
+                .into_iter()
+                .collect();
+            require(
+                scheme.is_some() || !features.is_empty(),
+                "set media needs dark|light|clear or --reduced-motion",
+            )?;
+            Args {
+                field: some("media"),
+                values: some(scheme.map(name_of).into_iter().collect::<Vec<_>>()),
+                features: (!features.is_empty()).then_some(features).into(),
+                ..Args::default()
+            }
+        }
+        SetOp::Device { name } => Args {
+            field: some("device"),
+            values: some(vec![name]),
+            ..Args::default()
+        },
+        SetOp::Credentials { username, password } => {
+            let clear = username == "clear" && password.is_none();
+            require(
+                clear || password.is_some(),
+                "set credentials USER PASS, or clear",
+            )?;
+            Args {
+                field: some("credentials"),
+                values: some(if clear {
+                    vec![]
+                } else {
+                    vec![username, password.unwrap_or_default()]
+                }),
+                ..Args::default()
+            }
+        }
+        SetOp::Offline { state } => Args {
+            field: some("offline"),
+            values: some(vec![name_of(state)]),
+            ..Args::default()
+        },
+        SetOp::Geo {
+            latitude,
+            longitude,
+            accuracy,
+        } => {
+            let values = if latitude == "clear" && longitude.is_none() {
+                vec![]
+            } else {
+                let longitude =
+                    longitude.ok_or_else(|| invalid("set geo needs LATITUDE LONGITUDE"))?;
+                let mut values = vec![
+                    coordinate(&latitude, -90.0..=90.0, "latitude")?,
+                    coordinate(&longitude, -180.0..=180.0, "longitude")?,
+                ];
+                if let Some(a) = accuracy {
+                    values.push(coordinate(&a, 0.0..=1e6, "accuracy")?);
+                }
+                values
+            };
+            Args {
+                field: some("geo"),
+                values: some(values),
+                ..Args::default()
+            }
+        }
+    };
+    Ok(Wire::new(name::SET, args))
+}
+
 /// A finite number within `range` (accuracy is a non-negative radius).
 fn coordinate(value: &str, range: std::ops::RangeInclusive<f64>, name: &str) -> Result<String> {
     let number: f64 = value
@@ -81,3 +208,32 @@ fn coordinate(value: &str, range: std::ops::RangeInclusive<f64>, name: &str) -> 
     Ok(number.to_string())
 }
 
+#[cfg(test)]
+mod tests {
+    fn parse(argv: &[&str]) -> crate::protocol::Result<crate::cli::Parsed> {
+        crate::cli::parse(&argv.iter().map(|s| s.to_string()).collect::<Vec<_>>())
+    }
+    #[test]
+    fn geo_and_headers_are_validated() {
+        let p = parse(&["set", "geo", "-90", "180", "0"]).unwrap();
+        assert_eq!(p.args.values.get().unwrap(), &["-90", "180", "0"]);
+        for bad in [
+            ["91", "0", "1"],
+            ["0", "NaN", "1"],
+            ["0", "0", "-1"],
+            ["0", "inf", "1"],
+        ] {
+            let argv = [&["set", "geo"][..], &bad[..]].concat();
+            assert_eq!(
+                parse(&argv).unwrap_err().code,
+                "invalid_arguments",
+                "{bad:?}"
+            );
+        }
+        assert!(parse(&["set", "headers", r#"{"X-A":"1"}"#]).is_ok());
+        for refused in ["HOST", "Cookie", "content-LENGTH", "a b"] {
+            let json = format!(r#"{{"{refused}":"1"}}"#);
+            assert!(parse(&["set", "headers", &json]).is_err(), "{refused}");
+        }
+    }
+}
