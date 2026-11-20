@@ -150,6 +150,7 @@ commands! {
     MEASURE = "measure", Internal, "r";
     MEASUREMANY = "measureMany", Internal, "r";
     FRAMEGEOMETRY = "frameGeometry", Internal, "r";
+    MEDIA_REPORT = "media.report", Internal, "";
     INSTALL = "install", Cli, "";
     UPLOAD = "upload", Cli, "";
     DOWNLOAD = "download", Cli, "";

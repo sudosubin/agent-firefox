@@ -84,6 +84,7 @@
     "measure": {"scope":"internal","readOnly":true,"batch":false,"pausable":false},
     "measureMany": {"scope":"internal","readOnly":true,"batch":false,"pausable":false},
     "frameGeometry": {"scope":"internal","readOnly":true,"batch":false,"pausable":false},
+    "media.report": {"scope":"internal","readOnly":false,"batch":false,"pausable":false},
     "install": {"scope":"cli","readOnly":false,"batch":false,"pausable":false},
     "mcp": {"scope":"cli","readOnly":false,"batch":false,"pausable":false},
     "upload": {"scope":"cli","readOnly":false,"batch":false,"pausable":false},
