@@ -5,6 +5,18 @@ import {AgentError, type Args} from "@extension/protocol/index";
 import {inPage, loadScript} from "@extension/runtime/page-world";
 import type {Session} from "@extension/runtime/session";
 import {bridge, perSession, refs, sessionClosed} from "@extension/runtime/state";
+/** web-vitals (page-vitals.ts), read once its observers have reported. */
+async function vitals(tabId: number): Promise<Record<string, unknown>> {
+  await loadScript(tabId, "vitals.js");
+  return inPage<Record<string, unknown>>(tabId, async () => {
+    // Observers report the buffered timeline asynchronously; wait in the page.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    const vitals = (globalThis as unknown as Record<symbol, {snapshot(): unknown} | undefined>)[
+      Symbol.for("agent-firefox.vitals")
+    ];
+    return vitals?.snapshot() ?? {error: "web-vitals did not load"};
+  });
+}
 /** axe-core audit; axe.js is injected into the isolated world on demand. */
 async function audit(tabId: number, args: Args): Promise<Record<string, unknown>> {
   await loadScript(tabId, "axe.js", {world: "ISOLATED"});

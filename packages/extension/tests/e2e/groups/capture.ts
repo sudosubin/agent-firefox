@@ -1,3 +1,5 @@
+/** capture: element screenshots, vitals/a11y, trace/record. */
+import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
 import {openParity, type Context} from "@extension-tests/e2e/context";
@@ -78,3 +80,28 @@ export async function verify(context: Context): Promise<void> {
   await verifySurface(context);
 }
 
+async function verifySurface(context: Context): Promise<void> {
+  const {as, origin, root, log} = context;
+  const page = as("surface");
+  await page(["open", origin + "/surface"]);
+  const vitals = await page(["vitals"]);
+  assert.equal(typeof vitals.ttfb, "number");
+  assert("lcp" in vitals && "cls" in vitals && "inp" in vitals);
+  const audit = await page(["a11y"]);
+  assert(audit.violations.some((rule: {id: string}) => rule.id === "image-alt"));
+  assert.match(audit.engine, /^axe-core /);
+  log("vitals from the performance timeline and axe-core a11y audit");
+
+  await page(["trace", "start"]);
+  await page(["reload"]);
+  const trace = await page(["trace", "stop", path.join(root, "trace.json")]);
+  assert(trace.events > 0);
+  assert(JSON.parse(await fs.readFile(trace.path, "utf8")).traceEvents.length > 0);
+  await page(["record", "start", path.join(root, "surface.webm")]);
+  await page(["click", "#change"]);
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+  const video = await page(["record", "stop"]);
+  assert.equal(video.path, path.join(root, "surface.webm"));
+  assert.equal((await fs.readFile(video.path)).readUInt32BE(0), 0x1a45dfa3);
+  log("trace and WebM recording");
+}

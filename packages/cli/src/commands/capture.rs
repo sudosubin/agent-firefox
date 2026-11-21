@@ -1,3 +1,5 @@
+//! Artifacts: screenshot, pdf, record, trace, vitals, a11y.
+mod image;
 use super::{common::*, spec::name};
 use crate::{
     cli::{Parsed, Wire},
@@ -39,6 +41,10 @@ pub enum Cmd {
         #[command(subcommand)]
         op: TraceOp,
     },
+    /// Core Web Vitals of the page (LCP, FCP, TTFB, INP)
+    ///
+    /// CLS is null: Firefox has no layout-shift.
+    Vitals { url: Option<String> },
     /// axe-core accessibility audit
     A11y {
         url: Option<String>,
