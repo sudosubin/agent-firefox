@@ -13,6 +13,23 @@ use clap::Subcommand;
 
 #[derive(Subcommand, Debug)]
 pub enum AuthOp {
+    /// Encrypt and store credentials for a site
+    Save {
+        name: String,
+        #[arg(long)]
+        url: String,
+        #[arg(long)]
+        username: String,
+        /// Read the password from stdin (preferred)
+        #[arg(long, conflicts_with = "password")]
+        password_stdin: bool,
+        #[arg(long)]
+        password: Option<String>,
+        #[arg(long)]
+        username_selector: Option<String>,
+        #[arg(long)]
+        password_selector: Option<String>,
+    },
     /// Fill and submit a saved login
     ///
     /// Fills and submits only on the saved origin (else auth_origin_mismatch).
@@ -75,6 +92,25 @@ pub(crate) fn words(line: &str) -> Result<Vec<String>> {
         out.push(word);
     }
     Ok(out)
+}
+
+pub(crate) fn batch_stdin() -> Result<String> {
+    use std::io::Read;
+    const MAX: u64 = 1024 * 1024;
+    let mut text = String::new();
+    // Read one byte past MAX: a silent cut could turn the last line into another command.
+    let read = std::io::stdin().take(MAX + 1).read_to_string(&mut text)?;
+    require(read as u64 <= MAX, "Batch input exceeds 1 MiB")?;
+    if text.trim_start().starts_with('[') {
+        return Ok(text);
+    }
+    let rows = text
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        .map(|l| words(l.strip_prefix("agent-firefox ").unwrap_or(l)))
+        .collect::<Result<Vec<_>>>()?;
+    Ok(serde_json::to_string(&rows)?)
 }
 
 pub(crate) fn batch(text: &str) -> Result<Wire> {

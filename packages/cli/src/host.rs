@@ -115,6 +115,38 @@ fn write_requests(outgoing: &mut mpsc::Receiver<Vec<u8>>) -> Result<()> {
     }
     Ok(())
 }
+/// Reads extension results; a response slot is taken as a frame starts, so stalled clients bound the buffering.
+fn read_results(handle: Handle, slots: Arc<Semaphore>, results: mpsc::Sender<Frame>) {
+    let mut stdin = io::stdin().lock();
+    loop {
+        let size = match native::read_length(&mut stdin) {
+            Ok(Some(size)) => size,
+            Ok(None) => return,
+            Err(e) => {
+                eprintln!("agent-firefox native host: {e}");
+                return;
+            }
+        };
+        let Ok(slot) = handle.block_on(slots.clone().acquire_owned()) else {
+            return;
+        };
+        match native::read_body(&mut stdin, size) {
+            Ok(bytes) => {
+                let frame = Frame {
+                    bytes,
+                    slot: Some(slot),
+                };
+                if results.blocking_send(frame).is_err() {
+                    return;
+                }
+            }
+            Err(e) => {
+                eprintln!("agent-firefox native host: {e}");
+                return;
+            }
+        }
+    }
+}
 /// accept(2) failures of one connection or a momentary shortage, which the host must outlive.
 fn transient(error: &io::Error) -> bool {
     matches!(
