@@ -97,6 +97,7 @@ commands! {
     NETWORK_ROUTE = "network.route", Session, "b";
     NETWORK_UNROUTE = "network.unroute", Session, "b";
     SET = "set", Session, "b";
+    TRACE_STOP = "trace.stop", Session, "r";
     OPEN = "open", Tab, "b";
     BACK = "back", Tab, "b";
     FORWARD = "forward", Tab, "b";
@@ -112,6 +113,7 @@ commands! {
     REACT = "react", Tab, "rb";
     WEBMCP = "webmcp", Tab, "";
     INITSCRIPT = "initscript", Tab, "";
+    TRACE_START = "trace.start", Tab, "r";
     NETWORK_REPLAY = "network.replay", Document, "";
     GET = "get", Document, "rb";
     IS = "is", Document, "rb";

@@ -233,6 +233,8 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
   - 5 fps, 1 Mbps, at most 10 MiB.
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `trace <COMMAND>`: Performance timeline trace (Trace Event JSON for Perfetto/Chrome tracing)
   - Navigation, resource, paint, mark and measure entries; not a DevTools trace.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `trace start`: Start the timeline trace
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `trace stop [PATH]`: Stop and save the trace (under the runtime home unless PATH is given)
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `vitals [URL]`: Core Web Vitals of the page (LCP, FCP, TTFB, INP)
   - CLS is null: Firefox has no layout-shift.
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `a11y [--tags <TAGS>] [--selector <SELECTOR>] [URL]`: axe-core accessibility audit
