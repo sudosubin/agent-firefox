@@ -15,10 +15,12 @@ import * as navigate from "@extension-tests/e2e/groups/navigate";
 import * as observe from "@extension-tests/e2e/groups/observe";
 import * as act from "@extension-tests/e2e/groups/act";
 import * as tab from "@extension-tests/e2e/groups/tab";
+import * as page from "@extension-tests/e2e/groups/page";
 import * as network from "@extension-tests/e2e/groups/network";
 import * as set from "@extension-tests/e2e/groups/set";
 import * as data from "@extension-tests/e2e/groups/data";
 import * as capture from "@extension-tests/e2e/groups/capture";
+import * as automation from "@extension-tests/e2e/groups/automation";
 interface Group {
   verify: (context: Context) => Promise<void>;
   /** Destructive checks, run after every group and the lifecycle checks. */
