@@ -139,6 +139,13 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `dialog dismiss`: Dismiss the next dialog
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `eval <SCRIPT>`: Evaluate JavaScript in the page (needs popup opt-in)
   - Needs "Allow page JavaScript" in the popup; returns the JSON value.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `react <COMMAND>`: React components: tree, inspect ID, renders start|stop, suspense
+  - Read-only, via bippy.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `react tree`: Component tree with ids
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `react inspect <ID>`: Props, hooks or state of one component
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `react renders <OP>`: Record re-renders (needs the DevTools hook)
+  - Needs --enable react-devtools before React loads.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `react suspense [--only-dynamic]`: Suspense boundaries and whether they show the fallback
 ### network
 
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `network <COMMAND>`: Session network capture, routes, HAR and replay

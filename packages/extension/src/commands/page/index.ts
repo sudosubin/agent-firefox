@@ -1,3 +1,5 @@
+/** Page internals: eval, init scripts, React, WebMCP, DevTools. */
+import {react} from "@extension/commands/page/react";
 import type {Handlers} from "@extension/commands/registry";
 import {AgentError, LIMITS, type Args} from "@extension/protocol/index";
 import {atCommit, inPage, loadScript} from "@extension/runtime/page-world";

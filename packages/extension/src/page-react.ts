@@ -1,0 +1,169 @@
+// Read-only React inspection via bippy; this file only shapes results. Injected at commit, it
+// precedes React, so render recording sees every commit.
+import {
+  _fiberRoots,
+  didFiberRender,
+  getDisplayName,
+  getFiberId,
+  instrument,
+  isCompositeFiber,
+  isInstrumentationActive,
+  traverseRenderedFibers,
+  type Fiber,
+  type FiberRoot,
+} from "bippy";
+
+const KEY = Symbol.for("agent-firefox.react");
+const SUSPENSE = 13;
+type State = {
+  renders?: Map<string, number>;
+  commits?: number;
+  started?: number;
+  inspect: (action: string, id: number | null, onlyDynamic: boolean) => Record<string, unknown>;
+};
+const scope = globalThis as unknown as Record<symbol, State | undefined>;
+
+if (!scope[KEY]) {
+  const state: State = {inspect};
+  Object.defineProperty(scope, KEY, {value: state});
+  instrument({
+    name: "agent-firefox",
+    onCommitFiberRoot(_renderer, root) {
+      if (!state.renders) return;
+      state.commits!++;
+      traverseRenderedFibers(root, (fiber, phase) => {
+        if (
+          fiber.tag !== SUSPENSE &&
+          isCompositeFiber(fiber) &&
+          (phase !== "update" || didFiberRender(fiber))
+        ) {
+          const label = name(fiber);
+          state.renders!.set(label, (state.renders!.get(label) || 0) + 1);
+        }
+      });
+    },
+  });
+}
+
+function component(fiber: Fiber): boolean {
+  return fiber.tag === SUSPENSE || isCompositeFiber(fiber);
+}
+function name(fiber: Fiber): string {
+  if (fiber.tag === SUSPENSE) return "Suspense";
+  return getDisplayName(fiber.type) || "Anonymous";
+}
+/** Depth-first over every root, depth counting components only; false stops. */
+function walk(visit: (fiber: Fiber, depth: number) => boolean | void): void {
+  let count = 0;
+  const step = (fiber: Fiber | null, depth: number): boolean => {
+    for (let node = fiber; node && count < 20000; node = node.sibling) {
+      count++;
+      if (visit(node, depth) === false) return true;
+      if (step(node.child, depth + (component(node) ? 1 : 0))) return true;
+    }
+    return false;
+  };
+  for (const root of roots()) if (step(root.child, 0)) break;
+}
+/** A bounded, JSON-safe copy of props, state or hook values. */
+function value(input: unknown, depth = 0, seen = new WeakSet<object>()): unknown {
+  if (input === null || typeof input === "boolean" || typeof input === "number") return input;
+  if (typeof input === "string") return input.length > 200 ? input.slice(0, 200) + "…" : input;
+  if (typeof input === "undefined") return "[undefined]";
+  if (typeof input === "function") return `[function ${input.name || "anonymous"}]`;
+  if (typeof input === "symbol") return input.toString();
+  if (typeof input === "bigint") return input.toString() + "n";
+  if (input instanceof Node) return `<${input.nodeName.toLowerCase()}>`;
+  const element = input as {$$typeof?: symbol; type?: {name?: string} | string};
+  if (typeof element.$$typeof === "symbol")
+    return `<${typeof element.type === "string" ? element.type : element.type?.name || "Component"} />`;
+  if (seen.has(input) || depth > 3) return "[…]";
+  seen.add(input);
+  if (Array.isArray(input)) return input.slice(0, 50).map((item) => value(item, depth + 1, seen));
+  return Object.fromEntries(
+    Object.entries(input)
+      .slice(0, 50)
+      .map(([key, item]) => [key, value(item, depth + 1, seen)]),
+  );
+}
+
+function inspect(action: string, id: number | null, onlyDynamic: boolean): Record<string, unknown> {
+  const state = scope[KEY]!;
+  if (action === "tree") {
+    const lines: string[] = [];
+    walk((fiber, depth) => {
+      if (!component(fiber)) return;
+      const key = fiber.key === null ? "" : ` key=${JSON.stringify(fiber.key)}`;
+      lines.push(`${"  ".repeat(depth)}<${name(fiber)}> #${getFiberId(fiber)}${key}`);
+      if (lines.length >= 3000) return false;
+    });
+    return {roots: roots().length, components: lines.length, tree: lines.join("\n")};
+  }
+  if (action === "inspect") {
+    let target: Fiber | null = null;
+    walk((fiber) => {
+      if (component(fiber) && getFiberId(fiber) === id) {
+        target = fiber;
+        return false;
+      }
+    });
+    const fiber = target as Fiber | null;
+    if (!fiber) return {error: "No component with this id; run react tree first"};
+    const hooks: unknown[] = [];
+    const isClass = fiber.tag === 1;
+    if (!isClass)
+      for (
+        let hook = fiber.memoizedState as {memoizedState: unknown; next: unknown} | null;
+        hook && typeof hook === "object" && "next" in hook && hooks.length < 30;
+        hook = hook.next as typeof hook
+      )
+        hooks.push(value(hook.memoizedState));
+    return {
+      id,
+      name: name(fiber),
+      key: fiber.key,
+      props: value(fiber.memoizedProps),
+      ...(isClass ? {state: value(fiber.memoizedState)} : {hooks}),
+    };
+  }
+  if (action === "suspense") {
+    const boundaries: Record<string, unknown>[] = [];
+    let owner = "root";
+    walk((fiber) => {
+      if (fiber.tag !== SUSPENSE) {
+        if (isCompositeFiber(fiber)) owner = name(fiber);
+        return;
+      }
+      const suspended = fiber.memoizedState !== null;
+      if (!onlyDynamic || suspended)
+        boundaries.push({
+          id: getFiberId(fiber),
+          owner,
+          suspended,
+          showing: suspended ? "fallback" : "content",
+        });
+    });
+    return {boundaries};
+  }
+  if (action === "renders-start") {
+    // React registers with the hook only if the hook existed before React loaded.
+    if (!isInstrumentationActive())
+      return {recording: false, needsReload: true, hookInstalled: true};
+    // bippy diffs against the last tree it saw: without the current trees, all would be mounts.
+    for (const root of _fiberRoots) traverseRenderedFibers(root, () => {});
+    state.renders = new Map();
+    state.commits = 0;
+    state.started = Date.now();
+    return {recording: true};
+  }
+  if (action === "renders-stop") {
+    if (!state.renders) return {error: "Run react renders start first"};
+    const renders = [...state.renders.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([component, count]) => ({component, count}));
+    const result = {commits: state.commits, durationMs: Date.now() - (state.started || 0), renders};
+    state.renders = undefined;
+    return result;
+  }
+  return {error: "Unknown react action"};
+}

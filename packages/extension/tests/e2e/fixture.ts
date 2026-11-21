@@ -5,6 +5,30 @@ import os from "node:os";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {build} from "vite-plus/pack";
+/** Bundles the real React fixture app once, on first request. */
+let reactBundle: Promise<Buffer> | undefined;
+function bundleReact(): Promise<Buffer> {
+  reactBundle ??= (async () => {
+    const outDir = await fs.mkdtemp(path.join(os.tmpdir(), "af-react-"));
+    await build({
+      config: false,
+      entry: [path.join(path.dirname(fileURLToPath(import.meta.url)), "react-app.js")],
+      outDir,
+      dts: false,
+      format: "iife",
+      platform: "browser",
+      outExtensions: () => ({js: ".js"}),
+      outputOptions: {entryFileNames: "react-app.js"},
+      define: {"process.env.NODE_ENV": JSON.stringify("development")},
+      logLevel: "warn",
+    });
+    const code = await fs.readFile(path.join(outDir, "react-app.js"));
+    await fs.rm(outDir, {recursive: true, force: true});
+    return code;
+  })();
+  return reactBundle;
+}
+
 /** Input, dialog and console surfaces. */
 const agentPage = `<h1>Agent features</h1>
 <button id="dbl" ondblclick="out('dbl')">Double</button>
@@ -93,6 +117,38 @@ function pageBody(url: string, origin: string): string {
   return prefixed.find(([prefix]) => url.startsWith(prefix))?.[1]() ?? automationPage(origin);
 }
 
+export function createFixture() {
+  let origin = "";
+  const fileBytes = Buffer.alloc(190019, 0xab);
+  let fileGets = 0;
+  const server = http.createServer((request, response) => {
+    if (request.url === "/favicon.ico") {
+      response.writeHead(204).end();
+      return;
+    }
+    if (request.url?.startsWith("/api?")) {
+      response.writeHead(201, {"content-type": "application/json"}).end('{"ok":true}');
+      return;
+    }
+    if (request.url === "/react-app.js") {
+      bundleReact().then(
+        (code) => response.writeHead(200, {"content-type": "text/javascript"}).end(code),
+        (error) => response.writeHead(500).end(String(error)),
+      );
+      return;
+    }
+    if (request.url?.startsWith("/react")) {
+      response
+        .writeHead(200, {"content-type": "text/html"})
+        .end(
+          "<!doctype html><title>React</title><div id='root'></div><script src='/react-app.js'></script>",
+        );
+      return;
+    }
+    if (request.url === "/webmcp") {
+      // Feature-detects WebMCP after load, as apps do once their bundle runs.
+      response.writeHead(200, {"content-type": "text/html"})
+        .end(`<!doctype html><title>WebMCP</title><p>Tools</p><script>
 addEventListener("load", () => {
   const mc = navigator.modelContext;
   document.body.dataset.webmcp = mc ? "yes" : "no";

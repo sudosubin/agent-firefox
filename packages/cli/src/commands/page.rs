@@ -40,6 +40,13 @@ pub enum Cmd {
     ///
     /// Needs "Allow page JavaScript" in the popup; returns the JSON value.
     Eval { script: String },
+    /// React components: tree, inspect ID, renders start|stop, suspense
+    ///
+    /// Read-only, via bippy.
+    React {
+        #[command(subcommand)]
+        op: ReactOp,
+    },
 }
 
 #[derive(Subcommand, Debug)]
@@ -50,6 +57,27 @@ pub enum DialogOp {
     Accept { text: Option<String> },
     /// Dismiss the next dialog
     Dismiss,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum ReactOp {
+    /// Component tree with ids
+    Tree,
+    /// Props, hooks or state of one component
+    Inspect {
+        #[arg(value_parser = clap::value_parser!(u64).range(1..))]
+        id: u64,
+    },
+    /// Record re-renders (needs the DevTools hook)
+    ///
+    /// Needs --enable react-devtools before React loads.
+    Renders { op: Renders },
+    /// Suspense boundaries and whether they show the fallback
+    Suspense {
+        /// Only boundaries currently suspended
+        #[arg(long)]
+        only_dynamic: bool,
+    },
 }
 
 #[derive(ValueEnum, Clone, Copy, Debug)]

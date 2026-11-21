@@ -39,6 +39,8 @@ export interface Session {
   userAgent?: string;
   /** frame TARGET: later CSS selectors run in this frame of this tab. */
   frameTarget?: {tab: number; frame: number};
+  /** --enable react-devtools / react renders start: install the React hook at each commit. */
+  reactHook?: boolean;
 }
 
 function sameList(a: string[] = [], b: string[] = []): boolean {

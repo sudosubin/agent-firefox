@@ -6,6 +6,17 @@ import {ADDON_ID, HOST_NAME, VERSION} from "./src/protocol/generated/constants";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
+/** Output file name → entry, for every script that must stay a classic IIFE. */
+const SCRIPTS: Record<string, string> = {
+  background: "src/background.ts",
+  content: "src/content.ts",
+  page: "src/page-hook.ts",
+  // Loaded on demand (runtime/page-world.ts loadScript), never at startup.
+  vitals: "src/page-vitals.ts",
+  readability: "src/readability.ts",
+  react: "src/page-react.ts",
+};
+
 function script(name: string, entry: string): EnvironmentOptions {
   return {
     consumer: "client",
