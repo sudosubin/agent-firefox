@@ -78,6 +78,7 @@ export interface Args {
   indexFile?: number;
   offset?: number;
   data?: string;
+  commands?: BatchCommand[];
   handback?: boolean;
   targetLocalRef?: string;
   window?: boolean;
@@ -106,6 +107,10 @@ export interface FileSpec {
   name: string;
   size: SafeInteger;
   type: string;
+}
+export interface BatchCommand {
+  command: string;
+  args: Args;
 }
 export interface Request {
   role: "client";

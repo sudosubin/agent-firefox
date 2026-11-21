@@ -1,5 +1,19 @@
 import {test, vi} from "vite-plus/test";
 import assert from "node:assert/strict";
+import {
+  AgentError,
+  DOM_COMMANDS,
+  PAGE_HOOK_COMMANDS,
+  UNBOUND,
+  LIMITS,
+  PROTOCOL,
+  allowedWhilePaused,
+  isBatchCommand,
+  isReadOnly,
+  type Args,
+  type Rpc,
+} from "@extension/protocol/index";
+import {runBatch} from "@extension/commands/automation/batch";
 import {DomControl, asAgent} from "@extension/content/control";
 import {NetworkLog, safeUrl} from "@extension/runtime/network-log";
 import {COMMANDS} from "@extension/protocol/generated/constants";
@@ -8,6 +22,34 @@ import {canAct, type Session} from "@extension/runtime/session";
 import {parseTabId, shouldCleanup, trackTab} from "@extension/runtime/session-tabs";
 import {errorCode, throwsCode} from "@extension-tests/helpers";
 
+test("command policies share batch membership and fail closed for unknown commands", () => {
+  // Internal content steps, the clipboard and replay are not user batch commands.
+  const internal = ["clipboard", "auth.fill", "frame.of", "network.replay"];
+  for (const command of [
+    ...DOM_COMMANDS.filter((c) => !internal.includes(c)),
+    "open",
+    "snapshot",
+    "cookies",
+    "network.har.start",
+  ])
+    assert(isBatchCommand(command), command);
+  for (const command of internal) assert(!isBatchCommand(command), command);
+  for (const command of ["batch", "screenshot", "upload.begin", "mcp", "unknown.abort"])
+    assert(!isBatchCommand(command), command);
+  assert(!isReadOnly("unknown.abort", {}));
+  assert(isReadOnly("find", {action: "text"}));
+  assert(isReadOnly("storage", {action: "get"}));
+  assert(isReadOnly("upload.abort", {}));
+  assert(allowedWhilePaused("close", {}));
+  for (const [command, args] of [
+    ["find", {action: "fill"}],
+    ["cookies", {action: "set"}],
+    ["storage", {action: "clear"}],
+    ["upload.commit", {}],
+    ["network.har.start", {}],
+  ] as [string, Args][])
+    assert(!allowedWhilePaused(command, args));
+});
 test("DOM control generations cannot be revived by a later grant", () => {
   const control = new DomControl(),
     generation = control.capture();
@@ -72,6 +114,103 @@ test("ending a session does not invalidate another session's refs to the same ta
   refs.clearSession("first");
   throwsCode(() => refs.target("first", 42, {selector: "@" + first}), "stale_ref");
   assert.equal(refs.target("second", 42, {selector: "@" + second}).args.localRef, "l1");
+});
+const batchRpc = (commands: NonNullable<Args["commands"]>, bail = false): Rpc => ({
+  type: "rpc",
+  protocol: PROTOCOL,
+  id: "test",
+  command: "batch",
+  args: {commands, ...(bail ? {bail} : {})},
+  session: "task",
+  timeout: 100,
+  deadline: Date.now() + 100,
+});
+test("batch validates all items before executing and never copies per-item routing fields", async () => {
+  let calls = 0;
+  await assert.rejects(
+    runBatch(
+      batchRpc([
+        {command: "click", args: {}},
+        {command: "mcp", args: {}},
+      ]),
+      async () => {
+        calls++;
+        return {};
+      },
+    ),
+    errorCode("invalid_arguments"),
+  );
+  assert.equal(calls, 0);
+  const item = {
+    command: "get",
+    args: {field: "title"},
+    session: "other",
+    container: "other",
+    protocol: -1,
+  };
+  await runBatch(batchRpc([item]), async (rpc) => {
+    assert.equal(rpc.session, "task");
+    assert.equal(rpc.container, undefined);
+    assert.equal(rpc.protocol, PROTOCOL);
+    return {};
+  });
+});
+test("batch continues past a failure, or with --bail stops and never replays actions", async () => {
+  const commands = [
+    {command: "fill", args: {}},
+    {command: "click", args: {}},
+    {command: "get", args: {}},
+  ];
+  const calls: string[] = [];
+  const run = async (rpc: Rpc) => {
+    calls.push(rpc.command);
+    if (rpc.command === "click") throw new AgentError("target_gone", "gone", "unknown");
+    return {applied: true};
+  };
+  const all = (await runBatch(batchRpc(commands), run)) as {completed: number; failed: number};
+  assert.deepEqual([all.completed, all.failed], [2, 1]);
+  assert.deepEqual(calls, ["fill", "click", "get"]);
+  calls.length = 0;
+  await assert.rejects(runBatch(batchRpc(commands, true), run), (cause: unknown) => {
+    assert(cause instanceof AgentError);
+    assert.equal(cause.code, "batch_failed");
+    assert.equal(cause.effect_state, "unknown");
+    assert.equal(cause.details?.completed, 1);
+    assert.equal(cause.details?.failedIndex, 1);
+    return true;
+  });
+  assert.deepEqual(calls, ["fill", "click"]);
+});
+test("batch respects one deadline and bounds accumulated results", async (t) => {
+  vi.useFakeTimers({toFake: ["Date"], now: 1000});
+  t.onTestFinished(() => {
+    vi.useRealTimers();
+  });
+  let calls = 0;
+  await assert.rejects(
+    runBatch(
+      batchRpc([
+        {command: "get", args: {}},
+        {command: "get", args: {}},
+      ]),
+      async () => {
+        calls++;
+        vi.advanceTimersByTime(101);
+        return {};
+      },
+    ),
+    errorCode("batch_failed"),
+  );
+  assert.equal(calls, 1);
+  calls = 0;
+  await assert.rejects(
+    runBatch(batchRpc([{command: "fill", args: {}}]), async () => {
+      calls++;
+      return {value: "x".repeat(LIMITS.batchBytes + 1)};
+    }),
+    errorCode("batch_failed"),
+  );
+  assert.equal(calls, 1);
 });
 test("network metadata ring: redaction, completion, filtering, clear/stop and bound", () => {
   const safe = safeUrl("https://user:password@example.test/api?token=secret&plain=ok#private");

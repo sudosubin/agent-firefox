@@ -1,5 +1,6 @@
 //! The command surface: one module per group, owning its clap definition and wire mapping.
 pub mod act;
+pub mod automation;
 pub mod capture;
 pub mod common;
 pub mod data;

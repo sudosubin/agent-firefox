@@ -4769,6 +4769,102 @@
       }
     },
     {
+      "argv": ["--json", "batch", "[[\"tab\",\"42\"]]"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "Unsupported batch command"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "batch",
+        "[[\"tab\",\"42\"]]"
+      ],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "Unsupported batch command"
+        }
+      }
+    },
+    {
+      "argv": ["--json", "batch", "[[\"get\",\"title\",\"--session\",\"escape\"]]"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "Batch items cannot override globals or use local output formatting"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "batch",
+        "[[\"get\",\"title\",\"--session\",\"escape\"]]"
+      ],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "Batch items cannot override globals or use local output formatting"
+        }
+      }
+    },
+    {
+      "argv": ["--json", "batch", "[[\"batch\",\"[]\"]]"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "Unsupported batch command"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "batch",
+        "[[\"batch\",\"[]\"]]"
+      ],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "Unsupported batch command"
+        }
+      }
+    },
+    {
       "argv": [
         "--json",
         "screenshot",
@@ -4988,6 +5084,74 @@
             "compact": false,
             "depth": 16,
             "delta": true
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "batch", "[[\"snapshot\",\"--delta\"]]"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "batch",
+          "args": {
+            "commands": [
+              {
+                "command": "snapshot",
+                "args": {
+                  "interactive": false,
+                  "compact": false,
+                  "depth": 16,
+                  "delta": true
+                }
+              }
+            ]
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "batch",
+        "[[\"snapshot\",\"--delta\"]]"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "batch",
+          "args": {
+            "commands": [
+              {
+                "command": "snapshot",
+                "args": {
+                  "interactive": false,
+                  "compact": false,
+                  "depth": 16,
+                  "delta": true
+                }
+              }
+            ]
           },
           "flags": {
             "json": true,
@@ -5965,6 +6129,26 @@
         "error": {
           "code": "invalid_arguments",
           "message": "invalid value '0' for '--max-output <CHARS>': 0 is not in 1..=16777216"
+        }
+      }
+    },
+    {
+      "argv": ["batch", "[[\"tab\",\"new\"]]"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "Unsupported batch command"
+        }
+      }
+    },
+    {
+      "argv": ["batch", "[[\"request-help\",\"x\"]]"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "Unsupported batch command"
         }
       }
     },

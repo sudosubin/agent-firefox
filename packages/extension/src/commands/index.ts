@@ -11,6 +11,7 @@ import {normalizeUrl} from "@extension/runtime/navigation";
 import {assertAllowed, checkPolicy} from "@extension/runtime/policy";
 import {acquireLease, getTab, ownedTab, resolveTabTarget} from "@extension/runtime/session-tabs";
 import {handlers as act} from "@extension/commands/act/index";
+import {handlers as automation} from "@extension/commands/automation/index";
 import {handlers as capture} from "@extension/commands/capture/index";
 import {handlers as data} from "@extension/commands/data/index";
 import {handlers as navigate} from "@extension/commands/navigate/index";

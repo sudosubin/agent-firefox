@@ -1,6 +1,6 @@
 {
   "VERSION": "0.1.0",
-  "PROTOCOL": 4,
+  "PROTOCOL": 5,
   "HOST_NAME": "agent_firefox",
   "ADDON_ID": "agent-firefox@sudosubin.com",
   "MAX_TRANSFER": 16777216,
@@ -14,6 +14,7 @@
   },
   "COMMANDS": {
     "tab.list": {"scope":"profile","readOnly":true,"batch":false,"pausable":true},
+    "batch": {"scope":"session","readOnly":false,"batch":false,"pausable":false},
     "request-help": {"scope":"session","readOnly":false,"batch":false,"pausable":true},
     "resume": {"scope":"session","readOnly":false,"batch":false,"pausable":false},
     "close": {"scope":"session","readOnly":false,"batch":false,"pausable":true},

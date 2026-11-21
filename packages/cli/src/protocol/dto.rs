@@ -202,6 +202,13 @@ optional!(Args {
     no_navigate: bool, username: String, password: String,
     username_selector: String, password_selector: String,
 });
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct BatchCommand {
+    pub command: String,
+    pub args: Args,
+}
+
 // Request and Rpc repeat fields instead of #[serde(flatten)], which breaks deny_unknown_fields.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]

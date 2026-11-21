@@ -211,6 +211,8 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
   - Navigation, resource, paint, mark and measure entries; not a DevTools trace.
 ### automation
 
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `batch [--bail] [COMMANDS]...`: Run up to 20 commands: "cmd args" strings, JSON argv arrays, or stdin lines
+  - Failures continue unless --bail; human intervention, a pause or the deadline always stops.
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `auth <COMMAND>`: Encrypted credential vault (passwords never reach the model)
   - AES-256-GCM in ~/.agent-firefox/auth/; passwords are never printed.
 ### session

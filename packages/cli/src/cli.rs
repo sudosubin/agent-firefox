@@ -534,6 +534,28 @@ mod tests {
         }
     }
     #[test]
+    fn preflight() {
+        for a in [
+            vec!["tab", "borrow"],
+            vec!["tab", "new", "--label", "list"],
+            vec!["tab", "Bad Label"],
+            vec!["screenshot", "--quality", "80"],
+            vec!["batch", r##"[["click","#x"],["eval","bad"]]"##],
+            vec!["batch", r#"[["get","title","--session","other"]]"#],
+            vec!["batch", r##"[["extract","table","#t","--format","csv"]]"##],
+            vec![
+                "cookies",
+                "set",
+                r#"{"name":"a","value":"b","domain":"evil"}"#,
+            ],
+            vec!["--allowed-domains", "https://a.test", "open", "a.test"],
+            vec!["wait", "100", "--state", "hidden"],
+            vec!["find", "role", "button", "fill"],
+        ] {
+            assert!(p(&a).is_err(), "{a:?}");
+        }
+    }
+    #[test]
     fn agent_browser_surface() {
         let drag = p(&["drag", "@e1", "@e2"]).unwrap();
         assert_eq!(drag.args.target.get().unwrap(), "@e2");

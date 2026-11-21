@@ -254,6 +254,12 @@
         "data": {
           "type": "string"
         },
+        "commands": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/BatchCommand"
+          }
+        },
         "handback": {
           "type": "boolean"
         },
@@ -354,6 +360,22 @@
       "type": "integer",
       "minimum": 0,
       "maximum": 9007199254740991
+    },
+    "BatchCommand": {
+      "type": "object",
+      "properties": {
+        "command": {
+          "type": "string"
+        },
+        "args": {
+          "$ref": "#/definitions/Args"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "args"
+      ]
     },
     "Request": {
       "type": "object",

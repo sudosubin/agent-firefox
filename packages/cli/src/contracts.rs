@@ -19,6 +19,35 @@ macro_rules! registry {
         }
     };
 }
+registry!(
+    Args,
+    BatchCommand,
+    FileSpec,
+    CookieInput,
+    ActionPolicy,
+    Failure,
+    Request,
+    Rpc,
+    Profile,
+    Hello,
+    NativeResult,
+    Success,
+    FailureEnvelope,
+    ResultEnvelope,
+    Rect,
+    SnapshotEntry,
+    DocumentSnapshot,
+    Measurement,
+    FrameGeometry,
+    ContentSuccess,
+    ContentFailure,
+    SameSite,
+    ImageFormat,
+    EffectState,
+    SafeInteger,
+    WireContract
+);
+
 /// The directories the contract owns; any other file in them is obsolete.
 const DIRECTORIES: [&str; 2] = ["contracts", "contracts/schema"];
 

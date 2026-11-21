@@ -104,6 +104,53 @@ test("navigation during screenshot is rejected after exactly one capture", async
   await assert.rejects(setup.run(), errorCode("document_changed"));
   assert.equal(setup.captureTab.mock.calls.length, 1);
 });
+test("annotation movement is detected with a bounded original-node geometry batch before capture", async () => {
+  class Bridge extends ContentBridge {
+    override async send<T>(_tab: number, _frame: number, command: string, args: Args): Promise<T> {
+      if (command === "measure") return measurement as T;
+      if (command === "snapshot")
+        return {
+          documentId: "doc",
+          truncated: false,
+          visited: 1,
+          entries: [
+            {
+              localRef: "original",
+              role: "button",
+              name: "Target",
+              depth: 0,
+              states: [],
+              box: {x: 10, y: 10, width: 20, height: 10},
+            },
+          ],
+        } as T;
+      assert.equal(command, "measureMany");
+      assert.deepEqual(args.localRefs, ["original"]);
+      assert.equal(args.documentId, "doc");
+      return {documentId: "doc", boxes: [{x: 30, y: 10, width: 20, height: 10}]} as T;
+    }
+  }
+  const captureTab = vi.fn();
+  vi.stubGlobal("browser", {
+    webNavigation: {getAllFrames: async () => [{frameId: 0, parentFrameId: -1}]},
+    tabs: {captureTab},
+  });
+  const rpc: Rpc = {
+    type: "rpc",
+    protocol: PROTOCOL,
+    id: "annotation",
+    session: "a",
+    command: "screenshot",
+    args: {annotate: true},
+    timeout: 1000,
+    deadline: Date.now() + 1000,
+  };
+  await assert.rejects(
+    capture("a", 42, rpc, new Bridge(), new References()),
+    errorCode("geometry_changed"),
+  );
+  assert.equal(captureTab.mock.calls.length, 0);
+});
 test("cross-session screenshot refs fail closed before any browser capture", async () => {
   const setup = captureSetup(),
     refs = new References();

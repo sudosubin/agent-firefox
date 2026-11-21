@@ -80,6 +80,7 @@ macro_rules! commands {
 }
 commands! {
     TAB_LIST = "tab.list", Profile, "rp";
+    BATCH = "batch", Session, "";
     REQUEST_HELP = "request-help", Session, "p";
     RESUME = "resume", Session, "";
     CLOSE = "close", Session, "p";
@@ -178,6 +179,10 @@ pub const READ_ONLY_ACTIONS: &[(&str, &[&str])] = &[
 ];
 pub fn find(name: &str) -> Option<&'static Spec> {
     COMMANDS.iter().find(|spec| spec.name == name)
+}
+/// Allowed inside `batch` and flows.
+pub fn batch_allowed(name: &str) -> bool {
+    find(name).is_some_and(|spec| spec.batch)
 }
 /// The native host runs these without binding a session.
 pub fn unbound(name: &str) -> bool {
