@@ -20,6 +20,33 @@ fn log(session: &str) -> Result<PathBuf> {
 fn capture_marker(session: &str) -> Result<PathBuf> {
     Ok(dir("flows")?.join(format!(".capture-{session}")))
 }
+/// `--capture flow` turns step recording on for the session until `close`.
+pub(crate) fn start_capture(session: &str) -> Result<()> {
+    let marker = capture_marker(session)?;
+    if !marker.exists() {
+        write_private(&marker, b"")?;
+    }
+    Ok(())
+}
+/// After `close` (one session) or `close --all` (None): recording stops and the steps are forgotten.
+pub(crate) fn end_capture(session: Option<&str>) {
+    let Ok(flows) = dir("flows") else {
+        return;
+    };
+    let Ok(entries) = fs::read_dir(&flows) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let ours = match session {
+            Some(s) => name == format!(".capture-{s}") || name == format!(".steps-{s}.jsonl"),
+            None => name.starts_with(".capture-") || name.starts_with(".steps-"),
+        };
+        if ours {
+            let _ = fs::remove_file(entry.path());
+        }
+    }
+}
 fn recorded(session: &str) -> Result<Vec<Value>> {
     Ok(fs::read_to_string(log(session)?)
         .unwrap_or_default()

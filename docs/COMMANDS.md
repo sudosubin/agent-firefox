@@ -231,6 +231,8 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
   - A full-page image, so text is not selectable.
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `record <COMMAND>`: Record the tab as a WebM video
   - 5 fps, 1 Mbps, at most 10 MiB.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `record start <PATH> [URL]`: Start recording into PATH (.webm), optionally opening URL first
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `record stop [PATH]`: Stop and save the video (to the start PATH unless given)
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `trace <COMMAND>`: Performance timeline trace (Trace Event JSON for Perfetto/Chrome tracing)
   - Navigation, resource, paint, mark and measure entries; not a DevTools trace.
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `trace start`: Start the timeline trace

@@ -1,5 +1,6 @@
 //! Artifacts: screenshot, pdf, record, trace, vitals, a11y.
 mod image;
+mod record;
 use super::{common::*, spec::name};
 use crate::{
     cli::{Parsed, Wire},
@@ -54,6 +55,14 @@ pub enum Cmd {
         #[arg(long)]
         selector: Option<String>,
     },
+}
+
+#[derive(Subcommand, Debug)]
+pub enum RecordOp {
+    /// Start recording into PATH (.webm), optionally opening URL first
+    Start { path: String, url: Option<String> },
+    /// Stop and save the video (to the start PATH unless given)
+    Stop { path: Option<String> },
 }
 
 #[derive(Subcommand, Debug)]
