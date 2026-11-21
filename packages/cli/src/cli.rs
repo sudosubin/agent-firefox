@@ -62,6 +62,11 @@ pub(crate) struct Global {
     /// Fixed when the session starts. Other commands fail with action_denied and have no effect.
     #[arg(long, global = true, value_name = "JSON|PATH")]
     action_policy: Option<String>,
+    /// Record the session as it runs; only flow is supported [env: AGENT_FIREFOX_CAPTURE]
+    ///
+    /// Successful browser commands become steps for flow save, until the session closes.
+    #[arg(long, global = true, value_name = "LIST", value_delimiter = ',', value_parser = ["flow"])]
+    capture: Vec<String>,
 }
 
 /// Resolved globals. Only routing/policy fields reach the native host.
@@ -87,6 +92,9 @@ pub struct Flags {
     pub action_policy: Option<ActionPolicy>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub enable: Vec<String>,
+    /// CLI-only: record flow steps for this session.
+    #[serde(skip)]
+    pub capture_flow: bool,
 }
 /// Runs a command in the CLI (local files, composed browser commands) instead of one extension request.
 pub type Handler = fn(&Parsed) -> Result<Value>;

@@ -21,6 +21,9 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
   - A listed command or group (e.g. network) returns confirmation_required with details.id; `confirm ID` runs it, `deny ID` drops it. Holds expire after 5 minutes.
 - `--action-policy JSON|PATH`: Session command policy: JSON {"allow":[...]} or {"deny":[...]}, or a file path [env: AGENT_FIREFOX_ACTION_POLICY]
   - Fixed when the session starts. Other commands fail with action_denied and have no effect.
+- `--capture LIST`: Record the session as it runs; only flow is supported [env: AGENT_FIREFOX_CAPTURE]
+  - Successful browser commands become steps for flow save, until the session closes.
+
 <!-- globals:end -->
 
 ## Commands
@@ -213,6 +216,14 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
 
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `batch [--bail] [COMMANDS]...`: Run up to 20 commands: "cmd args" strings, JSON argv arrays, or stdin lines
   - Failures continue unless --bail; human intervention, a pause or the deadline always stops.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `flow <COMMAND>`: Saved flows: record a session's steps, save and replay them
+  - Steps are recorded only with --capture flow.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `flow steps`: Steps recorded so far in this session
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `flow save [--from <FROM>] [--to <TO>] [--param <KEY=VALUE>] [--description <DESCRIPTION>] <NAME>`: Save the steps since the last open as a flow
+  - --param KEY=VALUE turns VALUE into {{KEY}}; --from/--to pick other steps.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `flow run [--param <KEY=VALUE>] <NAME>`: Replay a saved flow
+  - Stops at the first failure; steps that ran are never resent.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `flow list [--origin <ORIGIN>]`: Saved flows with their parameters
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `auth <COMMAND>`: Encrypted credential vault (passwords never reach the model)
   - AES-256-GCM in ~/.agent-firefox/auth/; passwords are never printed.
 ### session

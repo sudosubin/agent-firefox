@@ -1,3 +1,4 @@
+pub(crate) mod flow;
 use super::common::*;
 use super::spec::{batch_allowed, name};
 use super::store::{clear, listing};
@@ -10,6 +11,69 @@ use crate::{
     },
 };
 use clap::Subcommand;
+
+#[derive(Subcommand, Debug)]
+pub enum Cmd {
+    /// Run up to 20 commands: "cmd args" strings, JSON argv arrays, or stdin lines
+    ///
+    /// Failures continue unless --bail; human intervention, a pause or the deadline always stops.
+    Batch {
+        /// Command strings ("open x" "click @e1"), one JSON argv array list, or "-" for stdin
+        commands: Vec<String>,
+        /// Stop at the first failure (batch_failed)
+        #[arg(long)]
+        bail: bool,
+    },
+    /// Saved flows: record a session's steps, save and replay them
+    ///
+    /// Steps are recorded only with --capture flow.
+    Flow {
+        #[command(subcommand)]
+        op: FlowOp,
+    },
+    /// Encrypted credential vault (passwords never reach the model)
+    ///
+    /// AES-256-GCM in ~/.agent-firefox/auth/; passwords are never printed.
+    Auth {
+        #[command(subcommand)]
+        op: AuthOp,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+pub enum FlowOp {
+    /// Steps recorded so far in this session
+    Steps,
+    /// Save the steps since the last open as a flow
+    ///
+    /// --param KEY=VALUE turns VALUE into {{KEY}}; --from/--to pick other steps.
+    Save {
+        name: String,
+        #[arg(long)]
+        from: Option<u64>,
+        #[arg(long)]
+        to: Option<u64>,
+        #[arg(long = "param", value_name = "KEY=VALUE")]
+        params: Vec<String>,
+        #[arg(long)]
+        description: Option<String>,
+    },
+    /// Replay a saved flow
+    ///
+    /// Stops at the first failure; steps that ran are never resent.
+    Run {
+        name: String,
+        /// Value for a {{KEY}} parameter
+        #[arg(long = "param", value_name = "KEY=VALUE")]
+        params: Vec<String>,
+    },
+    /// Saved flows with their parameters
+    List {
+        /// Only flows that start on this host
+        #[arg(long)]
+        origin: Option<String>,
+    },
+}
 
 #[derive(Subcommand, Debug)]
 pub enum AuthOp {
@@ -45,6 +109,99 @@ pub enum AuthOp {
     Show { name: String },
     /// Delete saved credentials
     Delete { name: String },
+}
+
+pub fn wire(command: Cmd) -> Result<Wire> {
+    Ok(match command {
+        Cmd::Batch { commands, bail } => {
+            let text = match commands.as_slice() {
+                [] => batch_stdin()?,
+                [only] if only == "-" => batch_stdin()?,
+                [only] if only.trim_start().starts_with('[') => only.clone(),
+                lines => serde_json::to_string(
+                    &lines.iter().map(|l| words(l)).collect::<Result<Vec<_>>>()?,
+                )?,
+            };
+            let mut w = batch(&text)?;
+            w.args.bail = bail.then_some(true).into();
+            w
+        }
+        Cmd::Flow { op } => match op {
+            FlowOp::Steps => Wire::new(name::FLOW_STEPS, Args::default()).runs(flow::steps),
+            FlowOp::Save {
+                name,
+                from,
+                to,
+                params,
+                description,
+            } => {
+                let params = params_of(params)?;
+                Wire::new(
+                    name::FLOW_SAVE,
+                    args(|a| {
+                        a.from = from.map(SafeInteger).into();
+                        a.to = to.map(SafeInteger).into();
+                        a.values = (!params.is_empty()).then_some(params).into();
+                        a.text = description.into();
+                    }),
+                )
+                .named(name)
+                .runs(flow::save)
+            }
+            FlowOp::Run { name, params } => {
+                let params = params_of(params)?;
+                Wire::new(name::FLOW_RUN, args(|a| a.values = some(params)))
+                    .named(name)
+                    .runs(flow::run)
+            }
+            FlowOp::List { origin } => {
+                Wire::new(name::FLOW_LIST, args(|a| a.filter = origin.into())).runs(flow::list)
+            }
+        },
+        Cmd::Auth { op } => match op {
+            AuthOp::Save {
+                name,
+                url,
+                username,
+                password_stdin,
+                password,
+                username_selector,
+                password_selector,
+            } => {
+                require(
+                    password_stdin || password.is_some(),
+                    "auth save needs --password-stdin or --password",
+                )?;
+                Wire::new(
+                    name::AUTH_SAVE,
+                    args(|a| {
+                        a.url = some(url);
+                        a.username = some(username);
+                        a.password = password.into();
+                        a.username_selector = username_selector.into();
+                        a.password_selector = password_selector.into();
+                    }),
+                )
+                .named(name)
+                .runs(auth::save)
+            }
+            AuthOp::Login { name, no_navigate } => Wire::new(
+                name::AUTH_LOGIN,
+                args(|a| a.no_navigate = no_navigate.then_some(true).into()),
+            )
+            .named(name)
+            .runs(auth::login),
+            AuthOp::List => {
+                Wire::new(name::AUTH_LIST, Args::default()).runs(|_| listing("auth", "json"))
+            }
+            AuthOp::Show { name } => Wire::new(name::AUTH_SHOW, Args::default())
+                .named(name)
+                .runs(auth::show),
+            AuthOp::Delete { name } => Wire::new(name::AUTH_DELETE, Args::default())
+                .named(name)
+                .runs(|p| clear("auth", p.name.as_deref())),
+        },
+    })
 }
 
 /// KEY=VALUE pairs with a non-empty, name-like KEY.

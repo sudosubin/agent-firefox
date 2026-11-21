@@ -163,6 +163,10 @@ commands! {
     STATE_LOAD = "state.load", Cli, "";
     STATE_LIST = "state.list", Cli, "r";
     STATE_CLEAR = "state.clear", Cli, "";
+    FLOW_STEPS = "flow.steps", Cli, "r";
+    FLOW_SAVE = "flow.save", Cli, "";
+    FLOW_RUN = "flow.run", Cli, "";
+    FLOW_LIST = "flow.list", Cli, "r";
     DOCTOR_FIX = "doctor.fix", Cli, "";
     PROFILES = "profiles", Host, "r";
     DOCTOR = "doctor", Host, "r";
