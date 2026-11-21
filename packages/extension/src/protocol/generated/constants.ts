@@ -40,6 +40,7 @@ export const COMMANDS = {
   "screenshot": {"scope":"tab","readOnly":false,"batch":false,"pausable":true},
   "cookies": {"scope":"tab","readOnly":false,"batch":true,"pausable":false},
   "eval": {"scope":"tab","readOnly":false,"batch":false,"pausable":false},
+  "pushstate": {"scope":"tab","readOnly":false,"batch":true,"pausable":false},
   "frame": {"scope":"tab","readOnly":true,"batch":true,"pausable":false},
   "vitals": {"scope":"tab","readOnly":true,"batch":true,"pausable":false},
   "a11y": {"scope":"tab","readOnly":true,"batch":true,"pausable":false},

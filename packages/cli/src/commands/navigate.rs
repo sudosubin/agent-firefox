@@ -26,6 +26,10 @@ pub enum Cmd {
     Reload,
     /// Wait for an element, milliseconds, text, URL, load state or hand-back
     Wait(WaitOptions),
+    /// Client-side SPA navigation (history.pushState + popstate)
+    ///
+    /// Same origin only.
+    Pushstate { url: String },
     /// Run later CSS selectors inside an iframe, or back in the main document
     ///
     /// `frame main` returns to the main document; @eN refs keep their own frame.

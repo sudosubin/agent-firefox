@@ -105,6 +105,7 @@ commands! {
     SCREENSHOT = "screenshot", Tab, "p";
     COOKIES = "cookies", Tab, "b";
     EVAL = "eval", Tab, "";
+    PUSHSTATE = "pushstate", Tab, "b";
     FRAME = "frame", Tab, "rb";
     VITALS = "vitals", Tab, "rb";
     A11Y = "a11y", Tab, "rb";

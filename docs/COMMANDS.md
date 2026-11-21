@@ -42,6 +42,8 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `reload`: Reload the page
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `wait [--text <TEXT>] [--url <GLOB>] [--load <LOAD>] [--state <STATE>] [--handback] [TARGET]`: Wait for an element, milliseconds, text, URL, load state or hand-back
   - <img src="assets/browserskill.webp" width="16" height="16" alt="BrowserSkill"> `--handback`: Use after request-help or while the session is held.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `pushstate <URL>`: Client-side SPA navigation (history.pushState + popstate)
+  - Same origin only.
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `window <OP> [URL]`: New background agent window
 
 ### observe

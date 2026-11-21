@@ -31,6 +31,24 @@ async function waitForUrl(tabId: number, glob: string, rpc: Rpc): Promise<Record
   } while (Date.now() < deadline);
   throw new AgentError("wait_timeout", "URL condition was not satisfied");
 }
+/** Client-side navigation as a SPA router would do it; same origin only. */
+async function pushState(tabId: number, url: string): Promise<Record<string, unknown>> {
+  const result = await inPage<{ok: boolean; url?: string; error?: string}>(
+    tabId,
+    (target: string) => {
+      const next = new URL(target, location.href);
+      if (next.origin !== location.origin)
+        return {ok: false, error: "pushstate stays on the current origin; use open"};
+      history.pushState(history.state, "", next.href);
+      dispatchEvent(new PopStateEvent("popstate", {state: history.state}));
+      return {ok: true, url: location.href};
+    },
+    [url],
+  );
+  if (!result?.ok)
+    throw new AgentError("invalid_arguments", result?.error || "pushstate failed", "none");
+  return {url: result.url, navigation: "history.pushState + popstate"};
+}
 /** frame TARGET|main: later CSS selectors in this tab run inside that iframe. */
 async function selectFrame(
   session: Session,
@@ -77,6 +95,12 @@ export const handlers: Handlers = {
   back: {checkUrl: "none", tab: (ctx) => move(ctx, "back")},
   forward: {checkUrl: "none", tab: (ctx) => move(ctx, "forward")},
   reload: {checkUrl: "none", tab: (ctx) => move(ctx, "reload")},
+  pushstate: {
+    tab: ({tabId, args}) => {
+      agentNavigation.set(tabId, Date.now() + 2000);
+      return pushState(tabId, args.url!);
+    },
+  },
   frame: {tab: ({session, tab, rpc}) => selectFrame(session, tab, rpc)},
   wait: {
     session: ({session, args, rpc}) => (args.handback ? waitHandback(session, rpc) : undefined),
