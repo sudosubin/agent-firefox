@@ -29,6 +29,7 @@ png = { version = "0.18", default-features = false }
 imagesize = { version = "0.15", default-features = false, features = ["png", "jpeg"] }
 csv = "1.4"
 mime_guess = { version = "2", default-features = false }
+aes-gcm = { version = "0.10", default-features = false, features = ["aes", "alloc", "getrandom"] }
 tokio = { version = "1", default-features = false, features = [
   "rt",
   "net",
