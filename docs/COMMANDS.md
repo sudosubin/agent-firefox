@@ -21,6 +21,8 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
   - A listed command or group (e.g. network) returns confirmation_required with details.id; `confirm ID` runs it, `deny ID` drops it. Holds expire after 5 minutes.
 - `--action-policy JSON|PATH`: Session command policy: JSON {"allow":[...]} or {"deny":[...]}, or a file path [env: AGENT_FIREFOX_ACTION_POLICY]
   - Fixed when the session starts. Other commands fail with action_denied and have no effect.
+- `--init-script PATH`: Register a page init script before the first navigation (repeatable; needs eval enabled)
+  - A new session gets a blank tab first. Runs in the page world as each document commits, best effort (it may follow page scripts). `initScripts[].added` is the removeinitscript ID.
 - `--enable FEATURE`: Enable a feature before the first navigation: react-devtools, webmcp
 - `--capture LIST`: Record the session as it runs; only flow is supported [env: AGENT_FIREFOX_CAPTURE]
   - Successful browser commands become steps for flow save, until the session closes.
@@ -140,6 +142,7 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `dialog dismiss`: Dismiss the next dialog
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `eval <SCRIPT>`: Evaluate JavaScript in the page (needs popup opt-in)
   - Needs "Allow page JavaScript" in the popup; returns the JSON value.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `removeinitscript <ID>`: Remove an init script registered with --init-script (ID from the open result)
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `react <COMMAND>`: React components: tree, inspect ID, renders start|stop, suspense
   - Read-only, via bippy.
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `react tree`: Component tree with ids

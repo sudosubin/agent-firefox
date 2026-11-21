@@ -4,6 +4,15 @@ export const HOST_NAME = "agent_firefox" as const;
 export const ADDON_ID = "agent-firefox@sudosubin.com" as const;
 export const MAX_TRANSFER = 16777216 as const;
 export const TRANSFER_CHUNK = 65536 as const;
+export const READ_ONLY_ACTIONS = {
+  "find": ["text","count"],
+  "storage": ["get"],
+  "cookies": ["get"],
+  "dialog": ["status"],
+  "clipboard": ["read","copy"],
+  "initscript": ["list"],
+  "webmcp": ["list","result","enable",""]
+} as const;
 export const COMMANDS = {
   "tab.list": {"scope":"profile","readOnly":true,"batch":false,"pausable":true},
   "batch": {"scope":"session","readOnly":false,"batch":false,"pausable":false},
@@ -36,6 +45,7 @@ export const COMMANDS = {
   "a11y": {"scope":"tab","readOnly":true,"batch":true,"pausable":false},
   "react": {"scope":"tab","readOnly":true,"batch":true,"pausable":false},
   "webmcp": {"scope":"tab","readOnly":false,"batch":false,"pausable":false},
+  "initscript": {"scope":"tab","readOnly":false,"batch":false,"pausable":false},
   "network.replay": {"scope":"document","readOnly":false,"batch":false,"pausable":false},
   "get": {"scope":"document","readOnly":true,"batch":true,"pausable":false},
   "is": {"scope":"document","readOnly":true,"batch":true,"pausable":false},

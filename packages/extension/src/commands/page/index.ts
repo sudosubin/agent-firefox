@@ -86,6 +86,36 @@ commitHooks.push((details, owners) => {
     );
   if (owners.some((session) => session.webmcp)) atCommit(details, installWebMcp);
 });
+function initScript(session: Session, args: Args, allowEval: boolean) {
+  if (args.action !== "list" && !allowEval)
+    throw new AgentError(
+      "eval_disabled",
+      "Init scripts run page JavaScript; the human can enable eval in the extension popup",
+      "none",
+    );
+  const scripts = session.initScripts || [];
+  if (args.action === "add") {
+    if (scripts.length >= 16)
+      throw new AgentError("initscript_limit", "At most 16 init scripts per session", "none");
+    const id = "i" + crypto.randomUUID().slice(0, 8);
+    session.initScripts = [...scripts, {id, code: args.text || ""}];
+    return {
+      added: id,
+      appliesTo: "documents committed after now in this session's tabs",
+      timing: "at commit, best effort",
+    };
+  }
+  if (args.action === "remove") {
+    session.initScripts = scripts.filter((script) => script.id !== args.name);
+    if (session.initScripts.length === scripts.length)
+      throw new AgentError("initscript_not_found", "No init script with this ID", "none");
+    if (!session.initScripts.length) session.initScripts = undefined;
+    return {removed: args.name};
+  }
+  return {
+    scripts: scripts.map(({id, code}) => ({id, bytes: code.length, preview: code.slice(0, 80)})),
+  };
+}
 export const handlers: Handlers = {
   eval: {tab: ({tabId, args}) => evaluate(tabId, args.text || "")},
   initscript: {

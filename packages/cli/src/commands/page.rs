@@ -40,6 +40,8 @@ pub enum Cmd {
     ///
     /// Needs "Allow page JavaScript" in the popup; returns the JSON value.
     Eval { script: String },
+    /// Remove an init script registered with --init-script (ID from the open result)
+    Removeinitscript { id: String },
     /// React components: tree, inspect ID, renders start|stop, suspense
     ///
     /// Read-only, via bippy.
@@ -218,6 +220,58 @@ pub fn wire(command: Cmd) -> Result<Wire> {
         ),
     })
 }
+
+/// Applies --enable/--init-script before open/tab new; a new session first gets an empty tab so hooks precede page scripts.
+pub fn prelude(p: &Parsed) -> Result<Vec<Value>> {
+    let mut added = Vec::new();
+    if (p.flags.init_scripts.is_empty() && p.flags.enable.is_empty())
+        || ![name::OPEN, name::TAB_NEW].contains(&p.command.as_str())
+    {
+        return Ok(added);
+    }
+    // Read all scripts first so a bad file fails before any tab or feature change.
+    const LIMIT: &str = "Init scripts are limited to 64 KiB";
+    let scripts = p
+        .flags
+        .init_scripts
+        .iter()
+        .map(|path| read_limited(path, MAX_SCRIPT, LIMIT))
+        .collect::<Result<Vec<_>>>()?;
+    let fresh = ipc::request(name::SESSION_INFO, Args::default(), &p.flags).is_err();
+    if fresh {
+        let blank = Args {
+            window: p.args.window.clone(),
+            ..Args::default()
+        };
+        ipc::request(name::TAB_NEW, blank, &p.flags)?;
+    }
+    let child = |command: &'static str, args: Args| {
+        let mut child = Parsed::from_wire(Wire::new(command, args), p.flags.clone());
+        child.flags.init_scripts.clear();
+        child.flags.enable.clear();
+        super::dispatch(child)
+    };
+    for feature in &p.flags.enable {
+        let (command, action) = match feature.as_str() {
+            "webmcp" => (name::WEBMCP, "enable"),
+            _ => (name::REACT, "hook"),
+        };
+        added.push(child(command, args(|a| a.action = some(action)))?);
+    }
+    for code in scripts {
+        added.push(child(
+            name::INITSCRIPT,
+            args(|a| {
+                a.action = some("add");
+                a.text = some(code);
+            }),
+        )?);
+    }
+    Ok(added)
+}
+
+/// Eval source, init scripts and WebMCP tool input share one limit.
+const MAX_SCRIPT: usize = 64 * 1024;
 
 /// A UTF-8 file of at most `max` bytes; reads at most `max` + 1, so endless files (/dev/zero) are refused.
 fn read_limited(path: &str, max: usize, message: &str) -> Result<String> {

@@ -39,6 +39,8 @@ export interface Session {
   userAgent?: string;
   /** frame TARGET: later CSS selectors run in this frame of this tab. */
   frameTarget?: {tab: number; frame: number};
+  /** Page scripts run at each commit in task tabs (initscript, eval-gated). */
+  initScripts?: {id: string; code: string}[];
   /** --enable react-devtools / react renders start: install the React hook at each commit. */
   reactHook?: boolean;
   /** --enable webmcp: provide navigator.modelContext in task tabs at each commit. */

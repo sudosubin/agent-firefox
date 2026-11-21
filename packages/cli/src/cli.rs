@@ -62,6 +62,11 @@ pub(crate) struct Global {
     /// Fixed when the session starts. Other commands fail with action_denied and have no effect.
     #[arg(long, global = true, value_name = "JSON|PATH")]
     action_policy: Option<String>,
+    /// Register a page init script before the first navigation (repeatable; needs eval enabled)
+    ///
+    /// A new session gets a blank tab first. Runs in the page world as each document commits, best effort (it may follow page scripts). `initScripts[].added` is the removeinitscript ID.
+    #[arg(long = "init-script", global = true, value_name = "PATH")]
+    init_scripts: Vec<String>,
     /// Enable a feature before the first navigation: react-devtools, webmcp
     #[arg(long, global = true, value_name = "FEATURE", value_parser = ["react-devtools", "webmcp"])]
     enable: Vec<String>,
@@ -93,6 +98,8 @@ pub struct Flags {
     pub confirm_actions: Option<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub action_policy: Option<ActionPolicy>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub init_scripts: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub enable: Vec<String>,
     /// CLI-only: record flow steps for this session.
