@@ -106,6 +106,7 @@ commands! {
     COOKIES = "cookies", Tab, "b";
     EVAL = "eval", Tab, "";
     FRAME = "frame", Tab, "rb";
+    A11Y = "a11y", Tab, "rb";
     NETWORK_REPLAY = "network.replay", Document, "";
     GET = "get", Document, "rb";
     IS = "is", Document, "rb";

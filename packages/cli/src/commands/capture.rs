@@ -39,6 +39,15 @@ pub enum Cmd {
         #[command(subcommand)]
         op: TraceOp,
     },
+    /// axe-core accessibility audit
+    A11y {
+        url: Option<String>,
+        /// Comma-separated axe tags, e.g. wcag2a,wcag2aa
+        #[arg(long)]
+        tags: Option<String>,
+        #[arg(long)]
+        selector: Option<String>,
+    },
 }
 
 #[derive(Subcommand, Debug)]

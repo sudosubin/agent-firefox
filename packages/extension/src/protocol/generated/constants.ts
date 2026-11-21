@@ -32,6 +32,7 @@ export const COMMANDS = {
   "cookies": {"scope":"tab","readOnly":false,"batch":true,"pausable":false},
   "eval": {"scope":"tab","readOnly":false,"batch":false,"pausable":false},
   "frame": {"scope":"tab","readOnly":true,"batch":true,"pausable":false},
+  "a11y": {"scope":"tab","readOnly":true,"batch":true,"pausable":false},
   "network.replay": {"scope":"document","readOnly":false,"batch":false,"pausable":false},
   "get": {"scope":"document","readOnly":true,"batch":true,"pausable":false},
   "is": {"scope":"document","readOnly":true,"batch":true,"pausable":false},
