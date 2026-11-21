@@ -47,6 +47,13 @@ pub enum Cmd {
         #[command(subcommand)]
         op: ReactOp,
     },
+    /// WebMCP page tools (needs --enable webmcp): list, invoke, result, cancel
+    ///
+    /// --enable webmcp adds navigator.modelContext; a page's own implementation wins.
+    Webmcp {
+        #[command(subcommand)]
+        op: WebmcpOp,
+    },
 }
 
 #[derive(Subcommand, Debug)]
@@ -84,6 +91,132 @@ pub enum ReactOp {
 pub enum Renders {
     Start,
     Stop,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum WebmcpOp {
+    /// Registered tools with their input schemas
+    List {
+        tool: Option<String>,
+        /// Frame id (from snapshot/console output); main document by default
+        #[arg(long)]
+        frame: Option<u64>,
+    },
+    /// Run a tool with JSON input (inline or @FILE)
+    ///
+    /// Runs page code, so lease, policy and confirm checks apply.
+    Invoke {
+        tool: String,
+        input: Option<String>,
+        /// Return the invocation id at once; read it later with "webmcp result ID"
+        #[arg(long)]
+        detach: bool,
+        #[arg(long)]
+        frame: Option<u64>,
+    },
+    /// Wait for a detached invocation
+    Result { id: u64 },
+    /// Cancel an invocation (aborts the signal passed to the tool)
+    Cancel { id: u64 },
+}
+
+pub fn wire(command: Cmd) -> Result<Wire> {
+    Ok(match command {
+        Cmd::Console { clear } => Wire::new(name::CONSOLE, args(|a| a.clear = some(clear))),
+        Cmd::Errors { clear } => Wire::new(name::ERRORS, args(|a| a.clear = some(clear))),
+        Cmd::Dialog { op } => {
+            let (action, text) = match op.unwrap_or(DialogOp::Status) {
+                DialogOp::Status => ("status", None),
+                DialogOp::Accept { text } => ("accept", text),
+                DialogOp::Dismiss => ("dismiss", None),
+            };
+            Wire::new(
+                name::DIALOG,
+                args(|a| {
+                    a.action = some(action);
+                    a.text = text.into();
+                }),
+            )
+        }
+        Cmd::Eval { script } => {
+            require(
+                !script.trim().is_empty() && script.len() <= MAX_SCRIPT,
+                "eval needs 1..65536 bytes of JavaScript",
+            )?;
+            Wire::new(name::EVAL, args(|a| a.text = some(script)))
+        }
+        Cmd::Webmcp { op } => Wire::new(
+            name::WEBMCP,
+            match op {
+                WebmcpOp::List { tool, frame } => args(|a| {
+                    a.action = some("list");
+                    a.name = tool.into();
+                    a.frame = frame.map(SafeInteger).into();
+                }),
+                WebmcpOp::Invoke {
+                    tool,
+                    input,
+                    detach,
+                    frame,
+                } => {
+                    const LIMIT: &str = "Tool input is limited to 64 KiB";
+                    let text = match input {
+                        None => "{}".to_owned(),
+                        Some(input) => match input.strip_prefix('@') {
+                            Some(path) => read_limited(path, MAX_SCRIPT, LIMIT)?,
+                            None => input,
+                        },
+                    };
+                    // Size first: never parse an oversized document.
+                    require(text.len() <= MAX_SCRIPT, LIMIT)?;
+                    let value: Value = serde_json::from_str(&text)
+                        .map_err(|_| invalid("Tool input must be JSON"))?;
+                    args(|a| {
+                        a.action = some("invoke");
+                        a.name = some(tool);
+                        a.data = some(value.to_string());
+                        a.detach = detach.then_some(true).into();
+                        a.frame = frame.map(SafeInteger).into();
+                    })
+                }
+                WebmcpOp::Result { id } => args(|a| {
+                    a.action = some("result");
+                    a.id = some(SafeInteger(id));
+                }),
+                WebmcpOp::Cancel { id } => args(|a| {
+                    a.action = some("cancel");
+                    a.id = some(SafeInteger(id));
+                }),
+            },
+        ),
+        Cmd::React { op } => Wire::new(
+            name::REACT,
+            match op {
+                ReactOp::Tree => args(|a| a.action = some("tree")),
+                ReactOp::Inspect { id } => args(|a| {
+                    a.action = some("inspect");
+                    a.id = some(SafeInteger(id));
+                }),
+                ReactOp::Renders { op } => args(|a| {
+                    a.action = some(match op {
+                        Renders::Start => "renders-start",
+                        Renders::Stop => "renders-stop",
+                    })
+                }),
+                ReactOp::Suspense { only_dynamic } => args(|a| {
+                    a.action = some("suspense");
+                    a.only_dynamic = only_dynamic.then_some(true).into();
+                }),
+            },
+        ),
+        Cmd::Removeinitscript { id } => Wire::new(
+            name::INITSCRIPT,
+            args(|a| {
+                a.action = some("remove");
+                a.name = some(id);
+            }),
+        ),
+    })
 }
 
 /// A UTF-8 file of at most `max` bytes; reads at most `max` + 1, so endless files (/dev/zero) are refused.

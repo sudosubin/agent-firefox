@@ -41,6 +41,8 @@ export interface Session {
   frameTarget?: {tab: number; frame: number};
   /** --enable react-devtools / react renders start: install the React hook at each commit. */
   reactHook?: boolean;
+  /** --enable webmcp: provide navigator.modelContext in task tabs at each commit. */
+  webmcp?: boolean;
 }
 
 function sameList(a: string[] = [], b: string[] = []): boolean {

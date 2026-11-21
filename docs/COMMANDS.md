@@ -21,6 +21,7 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
   - A listed command or group (e.g. network) returns confirmation_required with details.id; `confirm ID` runs it, `deny ID` drops it. Holds expire after 5 minutes.
 - `--action-policy JSON|PATH`: Session command policy: JSON {"allow":[...]} or {"deny":[...]}, or a file path [env: AGENT_FIREFOX_ACTION_POLICY]
   - Fixed when the session starts. Other commands fail with action_denied and have no effect.
+- `--enable FEATURE`: Enable a feature before the first navigation: react-devtools, webmcp
 - `--capture LIST`: Record the session as it runs; only flow is supported [env: AGENT_FIREFOX_CAPTURE]
   - Successful browser commands become steps for flow save, until the session closes.
 
@@ -146,6 +147,14 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `react renders <OP>`: Record re-renders (needs the DevTools hook)
   - Needs --enable react-devtools before React loads.
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `react suspense [--only-dynamic]`: Suspense boundaries and whether they show the fallback
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `webmcp <COMMAND>`: WebMCP page tools (needs --enable webmcp): list, invoke, result, cancel
+  - --enable webmcp adds navigator.modelContext; a page's own implementation wins.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `webmcp list [--frame <FRAME>] [TOOL]`: Registered tools with their input schemas
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `webmcp invoke [--detach] [--frame <FRAME>] <TOOL> [INPUT]`: Run a tool with JSON input (inline or @FILE)
+  - Runs page code, so lease, policy and confirm checks apply.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `webmcp result <ID>`: Wait for a detached invocation
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `webmcp cancel <ID>`: Cancel an invocation (aborts the signal passed to the tool)
+
 ### network
 
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `network <COMMAND>`: Session network capture, routes, HAR and replay

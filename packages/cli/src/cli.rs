@@ -62,6 +62,9 @@ pub(crate) struct Global {
     /// Fixed when the session starts. Other commands fail with action_denied and have no effect.
     #[arg(long, global = true, value_name = "JSON|PATH")]
     action_policy: Option<String>,
+    /// Enable a feature before the first navigation: react-devtools, webmcp
+    #[arg(long, global = true, value_name = "FEATURE", value_parser = ["react-devtools", "webmcp"])]
+    enable: Vec<String>,
     /// Record the session as it runs; only flow is supported [env: AGENT_FIREFOX_CAPTURE]
     ///
     /// Successful browser commands become steps for flow save, until the session closes.

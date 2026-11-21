@@ -35,6 +35,7 @@ export const COMMANDS = {
   "vitals": {"scope":"tab","readOnly":true,"batch":true,"pausable":false},
   "a11y": {"scope":"tab","readOnly":true,"batch":true,"pausable":false},
   "react": {"scope":"tab","readOnly":true,"batch":true,"pausable":false},
+  "webmcp": {"scope":"tab","readOnly":false,"batch":false,"pausable":false},
   "network.replay": {"scope":"document","readOnly":false,"batch":false,"pausable":false},
   "get": {"scope":"document","readOnly":true,"batch":true,"pausable":false},
   "is": {"scope":"document","readOnly":true,"batch":true,"pausable":false},

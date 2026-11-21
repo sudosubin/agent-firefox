@@ -1,5 +1,6 @@
 /** Page internals: eval, init scripts, React, WebMCP, DevTools. */
 import {react} from "@extension/commands/page/react";
+import {installWebMcp, webmcp} from "@extension/commands/page/webmcp";
 import type {Handlers} from "@extension/commands/registry";
 import {AgentError, LIMITS, type Args} from "@extension/protocol/index";
 import {atCommit, inPage, loadScript} from "@extension/runtime/page-world";
@@ -85,3 +86,29 @@ commitHooks.push((details, owners) => {
     );
   if (owners.some((session) => session.webmcp)) atCommit(details, installWebMcp);
 });
+export const handlers: Handlers = {
+  eval: {tab: ({tabId, args}) => evaluate(tabId, args.text || "")},
+  initscript: {
+    tab: async ({session, args}) => {
+      const result = initScript(session, args, flags.allowEval);
+      await save();
+      return result;
+    },
+  },
+  react: {
+    tab: async ({session, tabId, args}) => {
+      const result = await react(session, tabId, args);
+      await save();
+      return result;
+    },
+  },
+  webmcp: {
+    tab: async ({session, tabId, args, rpc}) => {
+      if (args.action !== "enable") return webmcp(tabId, args, rpc.timeout);
+      session.webmcp = true;
+      await inPage(tabId, installWebMcp).catch(() => {});
+      await save();
+      return {enabled: "webmcp", appliesTo: "documents loaded from now"};
+    },
+  },
+};

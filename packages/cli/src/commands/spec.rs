@@ -109,6 +109,7 @@ commands! {
     VITALS = "vitals", Tab, "rb";
     A11Y = "a11y", Tab, "rb";
     REACT = "react", Tab, "rb";
+    WEBMCP = "webmcp", Tab, "";
     NETWORK_REPLAY = "network.replay", Document, "";
     GET = "get", Document, "rb";
     IS = "is", Document, "rb";
