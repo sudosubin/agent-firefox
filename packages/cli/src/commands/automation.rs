@@ -1,3 +1,5 @@
+//! Multi-step work: batch, flow, auth vault.
+mod auth;
 pub(crate) mod flow;
 use super::common::*;
 use super::spec::{batch_allowed, name};

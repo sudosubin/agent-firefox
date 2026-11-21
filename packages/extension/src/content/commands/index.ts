@@ -738,3 +738,4 @@ async function fillLogin(ctx: ContentContext, args: Args): Promise<object> {
   return {filled: {username: Boolean(username && args.name), password: true}, submitted};
 }
 
+export const handlers: ContentHandlers = {"auth.fill": fillLogin};

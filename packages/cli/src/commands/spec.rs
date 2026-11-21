@@ -136,6 +136,7 @@ commands! {
     SWIPE = "swipe", Document, "b";
     HIGHLIGHT = "highlight", Document, "rb";
     CLIPBOARD = "clipboard", Document, "";
+    AUTH_FILL = "auth.fill", Document, "";
     FRAME_OF = "frame.of", Document, "r";
     CONSOLE = "console", Hook, "rb";
     ERRORS = "errors", Hook, "rb";
@@ -167,6 +168,11 @@ commands! {
     FLOW_SAVE = "flow.save", Cli, "";
     FLOW_RUN = "flow.run", Cli, "";
     FLOW_LIST = "flow.list", Cli, "r";
+    AUTH_SAVE = "auth.save", Cli, "";
+    AUTH_LOGIN = "auth.login", Cli, "";
+    AUTH_LIST = "auth.list", Cli, "r";
+    AUTH_SHOW = "auth.show", Cli, "r";
+    AUTH_DELETE = "auth.delete", Cli, "";
     DOCTOR_FIX = "doctor.fix", Cli, "";
     PROFILES = "profiles", Host, "r";
     DOCTOR = "doctor", Host, "r";

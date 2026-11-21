@@ -212,6 +212,14 @@ test("batch respects one deadline and bounds accumulated results", async (t) => 
   );
   assert.equal(calls, 1);
 });
+test("network redaction snapshots keys before removing duplicate sensitive parameters", () => {
+  const url = new URL(
+    safeUrl("https://example.test/?token=one&token=two&auth=secret&key=hidden&plain=ok"),
+  );
+  for (const key of ["token", "auth", "key"])
+    assert.deepEqual(url.searchParams.getAll(key), ["[REDACTED]"]);
+  assert.equal(url.searchParams.get("plain"), "ok");
+});
 test("network metadata ring: redaction, completion, filtering, clear/stop and bound", () => {
   const safe = safeUrl("https://user:password@example.test/api?token=secret&plain=ok#private");
   for (const secret of ["password", "secret", "private"]) assert(!safe.includes(secret));

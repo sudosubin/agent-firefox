@@ -226,6 +226,13 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `flow list [--origin <ORIGIN>]`: Saved flows with their parameters
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `auth <COMMAND>`: Encrypted credential vault (passwords never reach the model)
   - AES-256-GCM in ~/.agent-firefox/auth/; passwords are never printed.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `auth save [--password-stdin] [--password <PASSWORD>] [--username-selector <USERNAME_SELECTOR>] [--password-selector <PASSWORD_SELECTOR>] --url <URL> --username <USERNAME> <NAME>`: Encrypt and store credentials for a site
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `auth login [--no-navigate] <NAME>`: Fill and submit a saved login
+  - Fills and submits only on the saved origin (else auth_origin_mismatch).
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `auth list`: Saved credentials (no passwords)
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `auth show <NAME>`: One saved credential (no password)
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `auth delete <NAME>`: Delete saved credentials
+
 ### session
 
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `session [COMMAND]`: This session's tabs and policy; "session list" for all sessions
