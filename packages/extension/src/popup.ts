@@ -18,6 +18,7 @@ const connection = $("#connection"),
   attention = $("#attention"),
   attentionList = $("#attention-list"),
   tasks = $("#tasks"),
+  endedList = $("#ended"),
   clients = $("#clients"),
   allowEval = $<HTMLInputElement>("#allow-eval"),
   allowClipboard = $<HTMLInputElement>("#allow-clipboard"),
@@ -93,6 +94,10 @@ function row(
 }
 function plural(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
+}
+function ago(at: number): string {
+  const minutes = Math.round((Date.now() - at) / 60_000);
+  return minutes < 1 ? "just now" : `${minutes} min ago`;
 }
 function kindOf(session: PopupSession, status: Status): Kind {
   if (session.help) return "help";
@@ -203,6 +208,15 @@ function renderMain(status: Status): void {
   );
   if (!items.length) items.push(element("p", "empty", "No tasks"));
   tasks.replaceChildren(...items);
+  endedList.replaceChildren(
+    ...status.ended.map((entry) =>
+      element(
+        "p",
+        undefined,
+        `${entry.name} ended by ${entry.by === "you" ? "you" : "the agent"} · ${ago(entry.at)}`,
+      ),
+    ),
+  );
 }
 
 function renderTask(status: Status): void {

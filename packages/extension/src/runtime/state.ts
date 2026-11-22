@@ -13,8 +13,10 @@ export const sessions = new Map<string, Session>();
 export const logError = (cause: unknown) =>
   console.error("agent-firefox background: " + String(cause));
 
+/** Who ended a task, as the popup reports it. */
+export type ClosedBy = "you" | "agent";
 /** Lifecycle hooks; per-session cleanup goes through sessionClosed or perSession, not closeTask. */
-export const sessionClosed: ((session: Session) => void)[] = [];
+export const sessionClosed: ((session: Session, by: ClosedBy) => void)[] = [];
 /** Injections at a task-tab commit, before most page scripts; `owners` is never empty. */
 export const commitHooks: ((
   details: browser.webNavigation._OnCommittedDetails,

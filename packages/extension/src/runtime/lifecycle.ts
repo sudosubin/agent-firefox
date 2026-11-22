@@ -25,6 +25,7 @@ import {
   trackTab,
 } from "@extension/runtime/session-tabs";
 import {
+  type ClosedBy,
   activity,
   agentNavigation,
   armed,
