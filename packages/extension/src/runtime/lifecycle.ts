@@ -190,3 +190,38 @@ export async function handBack(session: Session): Promise<void> {
   await browser.notifications.clear("af-help:" + session.name).catch(() => {});
   await save();
 }
+/** Ends a session. Per-session state is dropped by the sessionClosed hooks. */
+export async function closeTask(
+  session: Session,
+  by: ClosedBy = "agent",
+): Promise<Record<string, unknown>> {
+  for (const cleanup of sessionClosed) cleanup(session, by);
+  const preserved: number[] = [],
+    closed: number[] = [];
+  for (const tab of session.tabs) {
+    if (shouldCleanup(session, tab, sessions.values())) {
+      try {
+        await browser.tabs.remove(tab.nativeTabId);
+        closed.push(tab.nativeTabId);
+      } catch {}
+    } else preserved.push(tab.nativeTabId);
+  }
+  // Return kept tabs to the user's tab strip, out of the task group.
+  if (session.groupId !== undefined) {
+    const grouped = (await browser.tabs.query({groupId: session.groupId}).catch(() => [])).map(
+      (tab) => tab.id!,
+    );
+    if (grouped.length) await browser.tabs.ungroup(grouped).catch(logError);
+  }
+  if (session.media)
+    await browser.browserSettings.overrideContentColorScheme.clear({}).catch(logError);
+  sessions.delete(session.name);
+  updatePolicyListener();
+  for (const id of preserved) {
+    await syncHooks(id);
+    await badges.paintTab(sessions.values(), id);
+  }
+  await browser.notifications.clear("af-help:" + session.name).catch(() => {});
+  await save();
+  return {closed, preserved};
+}
