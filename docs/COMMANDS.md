@@ -34,9 +34,13 @@ Global options may come before or after the command. Put literal text that start
 
 ## Commands
 
+Origin: <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> [agent-browser](https://github.com/vercel-labs/agent-browser), <img src="assets/browserskill.webp" width="16" height="16" alt="BrowserSkill"> [BrowserSkill](https://github.com/Tencent/BrowserSkill), unmarked means agent-firefox only. The marked sections are generated from the clap definitions (`pnpm contracts:generate`). Sub-items are the long `--help` text. Groups match the CLI and extension modules and the MCP tools. Edit descriptions in the clap definitions.
+
 <!-- commands:start (pnpm contracts:generate) -->
 
 ### navigate
+
+Navigate the selected tab and wait for conditions. MCP: `af_navigate`.
 
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `open <URL>`: Navigate the selected tab (or a new background tab)
   - HTTP(S) only. Without a selected tab, opens a background tab.
@@ -52,6 +56,8 @@ Global options may come before or after the command. Put literal text that start
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `window <OP> [URL]`: New background agent window
 
 ### observe
+
+Read the page without acting. MCP: `af_observe`.
 
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `snapshot [--interactive] [--compact] [--depth <N>] [--selector <CSS>] [--delta]`: DOM/ARIA snapshot with @eN refs
   - Roles and names follow HTML-AAM/accname, not Firefox's accessibility tree.
@@ -90,6 +96,8 @@ Global options may come before or after the command. Put literal text that start
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `highlight <SELECTOR>`: Outline an element on the page for a few seconds
 
 ### act
+
+Act on elements with synthetic DOM input. MCP: `af_act`.
 
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `click <SELECTOR>`: Click an element
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `dblclick <SELECTOR>`: Double-click an element
@@ -132,6 +140,8 @@ Global options may come before or after the command. Put literal text that start
 
 ### tab
 
+Tabs by native ID or label; new tabs join this session's tab group. MCP: `af_tab`.
+
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `tab [TARGET]`: List, create, select or close tabs
   - Native Firefox tab IDs; only tabs this task opened or borrowed (else tab_not_owned).
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `tab list [--filter <FILTER>]`: All normal tabs in the profile
@@ -148,6 +158,8 @@ Global options may come before or after the command. Put literal text that start
   - live never discards, default restores Firefox's behaviour, frozen discards while hidden.
 
 ### page
+
+Page internals: console, errors, dialogs, eval, init scripts, React, WebMCP. MCP: `af_page`.
 
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `console [--clear]`: Page console messages from task tabs
   - Only messages after the session selected or created the tab; entries are page data.
@@ -178,6 +190,8 @@ Global options may come before or after the command. Put literal text that start
 
 ### network
 
+Network capture, routes, HAR and replay. MCP: `af_network`.
+
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `network <COMMAND>`: Session network capture, routes, HAR and replay
   - Task tabs only. Metadata is always kept; headers and bodies only during `network har start`.
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `network requests [--filter <FILTER>] [--clear]`: Captured requests
@@ -192,6 +206,8 @@ Global options may come before or after the command. Put literal text that start
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `network har stop [--overwrite] <PATH>`: Write the capture as HAR 1.2 to PATH, then stop capturing
 
 ### set
+
+Emulation for this session's tabs. MCP: `af_set`.
 
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `set <COMMAND>`: Emulation for task tabs
   - Per session; not applied while the human has taken over.
@@ -209,6 +225,8 @@ Global options may come before or after the command. Put literal text that start
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `set geo <LATITUDE> [LONGITUDE] [ACCURACY]`: Geolocation reported to pages in task tabs, or "clear"
 
 ### data
+
+Cookies, storage, extraction, saved state and file transfers. MCP: `af_data`.
 
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `cookies [COMMAND]`: Cookies of the selected URL and container
   - Non-partitioned cookies only; HttpOnly values can be sensitive.
@@ -240,6 +258,8 @@ Global options may come before or after the command. Put literal text that start
 
 ### capture
 
+Screenshots, PDF, recordings, traces, vitals and accessibility audits. MCP: `af_capture`.
+
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `screenshot [--selector <TARGET>] [--full] [--overwrite] [--format <FORMAT>] [--quality <QUALITY>] [--annotate] [ARG]...`: Capture a PNG/JPEG screenshot: [TARGET] [PATH]
   - A single positional is PATH; use --selector for a target alone. PNG by default.
   - `--annotate`: Bounded; coverage can be incomplete.
@@ -258,6 +278,8 @@ Global options may come before or after the command. Put literal text that start
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `a11y [--tags <TAGS>] [--selector <SELECTOR>] [URL]`: axe-core accessibility audit
 
 ### automation
+
+Batches, saved flows and the credential vault. MCP: `af_automation`.
 
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `batch [--bail] [COMMANDS]...`: Run up to 20 commands: "cmd args" strings, JSON argv arrays, or stdin lines
   - Failures continue unless --bail; human intervention, a pause or the deadline always stops.
@@ -280,6 +302,8 @@ Global options may come before or after the command. Put literal text that start
 
 ### session
 
+Task lifecycle and human control. MCP: `af_session`.
+
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `session [COMMAND]`: This session's tabs and policy; "session list" for all sessions
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `session list`: All sessions in the profile
 - `containers [COMMAND]`: Firefox containers
@@ -298,9 +322,13 @@ Global options may come before or after the command. Put literal text that start
 
 ### system
 
+Profiles and diagnostics. MCP: `af_system`.
+
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `profiles`: Connected Firefox profiles
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `doctor [--fix]`: Connection diagnostics
   - `--fix`: Removes step logs and capture markers older than 7 days.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `mcp`: Serve MCP over stdio
+  - One tool per command group, through the CLI parser; close --all, auth save/delete and skills are CLI only.
 - <img src="assets/browserskill.webp" width="16" height="16" alt="BrowserSkill"> `pair [--name <NAME>]`: Pair this client; the human approves the code in the Firefox popup
   - Needed when "Require paired clients" is on; the token is saved to ~/.agent-firefox/client.token.
 - <img src="assets/browserskill.webp" width="16" height="16" alt="BrowserSkill"> `unpair`: Revoke and delete this client's pairing token
@@ -311,4 +339,8 @@ Global options may come before or after the command. Put literal text that start
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `skills get [--ref <NAME>] [--full] [--all] [NAMES]...`: Print a skill: core is the usage guide
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `skills path [NAME]`: Write a skill to ~/.agent-firefox/skills and print its directory
 <!-- commands:end -->
+
+## MCP
+
+`agent-firefox mcp` is a stdio server with one tool per group (`af_navigate` … `af_system`). Calls go through the same CLI parser and executor. Details: `agent-firefox mcp --help`.
 

@@ -12,3 +12,7 @@ Let an AI agent operate the tabs you choose in your own [Firefox](https://www.fi
 
 Keep your sign-ins, stay in control. A Rust CLI and a Firefox extension talk over **WebExtensions + Native Messaging**: no Playwright, CDP or debugging port, and no built-in LLM. Commands follow [agent-browser](https://github.com/vercel-labs/agent-browser).
 
+### MCP
+
+`agent-firefox mcp` serves MCP over stdio, with one tool per command group.
+

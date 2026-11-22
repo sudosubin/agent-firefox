@@ -176,6 +176,7 @@ commands! {
     INSTALL = "install", Cli, "";
     PAIR = "pair", Cli, "";
     UNPAIR = "unpair", Cli, "";
+    MCP = "mcp", Cli, "";
     UPLOAD = "upload", Cli, "";
     DOWNLOAD = "download", Cli, "";
     NETWORK_HAR = "network.har", Cli, "";

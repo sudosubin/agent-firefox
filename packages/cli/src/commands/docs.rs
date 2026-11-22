@@ -92,6 +92,28 @@ fn globals() -> String {
     }
     out.join("\n")
 }
+fn reference() -> String {
+    tree()
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|group| {
+            let mut out = Vec::new();
+            for command in group["commands"].as_array().unwrap() {
+                lines(command, &mut out);
+            }
+            format!(
+                "### {}\n\n{} MCP: `{}`.\n\n{}",
+                group["name"].as_str().unwrap(),
+                group["about"].as_str().unwrap(),
+                group["tool"].as_str().unwrap(),
+                out.join("\n")
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n\n")
+}
+
 /// How a limit reads in the docs, with an optional trailing noun.
 #[derive(Clone, Copy)]
 enum Unit {

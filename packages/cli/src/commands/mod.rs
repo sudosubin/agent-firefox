@@ -25,6 +25,15 @@ use crate::{
 use clap::Subcommand;
 use serde_json::{Value, json};
 
+/// One command group: its CLI subcommands, and the MCP tool that exposes them.
+pub struct Group {
+    /// The group heading in the docs command list (a test generates it).
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub name: &'static str,
+    pub about: &'static str,
+    pub tool: &'static str,
+    commands: fn() -> clap::Command,
+}
 impl Group {
     /// (name, one-line help) of each top-level command in the group, from clap.
     pub fn members(&self) -> Vec<(String, String)> {
@@ -42,6 +51,30 @@ fn group<C: Subcommand>() -> clap::Command {
 }
 pub const GROUPS: &[Group] = &[
     Group {
+        name: "navigate",
+        about: "Navigate the selected tab and wait for conditions.",
+        tool: "af_navigate",
+        commands: group::<navigate::Cmd>,
+    },
+    Group {
+        name: "observe",
+        about: "Read the page without acting.",
+        tool: "af_observe",
+        commands: group::<observe::Cmd>,
+    },
+    Group {
+        name: "act",
+        about: "Act on elements with synthetic DOM input.",
+        tool: "af_act",
+        commands: group::<act::Cmd>,
+    },
+    Group {
+        name: "tab",
+        about: "Tabs by native ID or label; new tabs join this session's tab group.",
+        tool: "af_tab",
+        commands: group::<tab::Cmd>,
+    },
+    Group {
         name: "page",
         about: "Page internals: console, errors, dialogs, eval, init scripts, React, WebMCP.",
         tool: "af_page",
@@ -52,6 +85,42 @@ pub const GROUPS: &[Group] = &[
         about: "Network capture, routes, HAR and replay.",
         tool: "af_network",
         commands: group::<network::Cmd>,
+    },
+    Group {
+        name: "set",
+        about: "Emulation for this session's tabs.",
+        tool: "af_set",
+        commands: group::<set::Cmd>,
+    },
+    Group {
+        name: "data",
+        about: "Cookies, storage, extraction, saved state and file transfers.",
+        tool: "af_data",
+        commands: group::<data::Cmd>,
+    },
+    Group {
+        name: "capture",
+        about: "Screenshots, PDF, recordings, traces, vitals and accessibility audits.",
+        tool: "af_capture",
+        commands: group::<capture::Cmd>,
+    },
+    Group {
+        name: "automation",
+        about: "Batches, saved flows and the credential vault.",
+        tool: "af_automation",
+        commands: group::<automation::Cmd>,
+    },
+    Group {
+        name: "session",
+        about: "Task lifecycle and human control.",
+        tool: "af_session",
+        commands: group::<session::Cmd>,
+    },
+    Group {
+        name: "system",
+        about: "Profiles and diagnostics.",
+        tool: "af_system",
+        commands: group::<system::Cmd>,
     },
 ];
 #[derive(Subcommand, Debug)]

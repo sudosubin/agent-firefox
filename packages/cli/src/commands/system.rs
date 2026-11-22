@@ -17,6 +17,11 @@ use clap::Subcommand;
 pub enum Cmd {
     /// Connected Firefox profiles
     Profiles,
+    /// Serve MCP over stdio
+    ///
+    /// One tool per command group, through the CLI parser; close --all, auth save/delete and skills
+    /// are CLI only.
+    Mcp,
     /// Pair this client; the human approves the code in the Firefox popup
     ///
     /// Needed when "Require paired clients" is on; the token is saved to

@@ -5,6 +5,7 @@ pub mod contracts;
 mod files;
 mod host;
 mod ipc;
+mod mcp;
 mod native;
 mod output;
 pub mod protocol;
@@ -56,5 +57,57 @@ fn internal(argv: &[String]) -> Option<Result<()>> {
             Some(Ok(()))
         }
         _ => None,
+    }
+}
+/// Parse, run one command, print, and exit 0 (success), 2 (usage error) or 1 (other failure).
+pub fn main() {
+    // `env::args` panics on a non-UTF-8 argument; report it as a usage error instead.
+    let argv: Vec<String> = match std::env::args_os()
+        .skip(1)
+        .map(OsString::into_string)
+        .collect()
+    {
+        Ok(argv) => argv,
+        Err(_) => {
+            let json_mode = std::env::args_os()
+                .skip(1)
+                .take_while(|a| a != "--")
+                .any(|a| a == "--json");
+            print(
+                &invalid("Arguments must be valid UTF-8").response(),
+                json_mode,
+            );
+            std::process::exit(2);
+        }
+    };
+    if let Some(result) = internal(&argv) {
+        if let Err(e) = result {
+            eprintln!("{e}");
+            std::process::exit(1);
+        }
+        return;
+    }
+    let mut json_mode = cli::json_requested(&argv);
+    let result = (|| -> Result<Option<Value>> {
+        let p = cli::parse(&argv)?;
+        json_mode = p.flags.json;
+        match p.command.as_str() {
+            "version" => out(format_args!("{VERSION}\n")),
+            "help" => out(format_args!("{}", p.local.help.as_deref().unwrap_or(""))),
+            spec::name::MCP => mcp::serve(&p.flags)?,
+            _ => return commands::execute(p).map(|data| Some(success(data))),
+        }
+        Ok(None)
+    })();
+    match result {
+        Ok(Some(value)) => {
+            print(&value, json_mode);
+            std::process::exit(0);
+        }
+        Ok(None) => {}
+        Err(e) => {
+            print(&e.response(), json_mode);
+            std::process::exit(if e.code == "invalid_arguments" { 2 } else { 1 });
+        }
     }
 }
