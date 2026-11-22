@@ -2,6 +2,7 @@
 import type {Handlers} from "@extension/commands/registry";
 import {AgentError, type Rpc} from "@extension/protocol/index";
 import {closeTask, handBack, repaint, syncHooks} from "@extension/runtime/lifecycle";
+import {type Session, sessionInfo} from "@extension/runtime/session";
 import {confirmations, logError, save, sessions} from "@extension/runtime/state";
 import {deadlineOf, sleep} from "@extension/runtime/time";
 async function requestHelp(session: Session, message: string): Promise<Record<string, unknown>> {
@@ -51,6 +52,7 @@ export const handlers: Handlers = {
       };
     },
   },
+  "session.list": {profile: () => ({sessions: [...sessions.values()].map(sessionInfo)})},
   "close.all": {
     profile: async () => {
       const closed: Record<string, unknown> = {};
@@ -60,6 +62,7 @@ export const handlers: Handlers = {
   },
   confirm: {beforePolicy: ({session, rpc, dispatch}) => dispatch(confirmations.take(session, rpc))},
   deny: {beforePolicy: ({session, args}) => confirmations.drop(session, args.token || "")},
+  "session.info": {session: ({session}) => sessionInfo(session)},
   "request-help": {session: ({session, args}) => requestHelp(session, args.text || "")},
   resume: {
     session: async ({session}) => {

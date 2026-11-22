@@ -81,8 +81,10 @@ macro_rules! commands {
 commands! {
     CONTAINERS_LIST = "containers.list", Profile, "r";
     CONTAINERS_CREATE = "containers.create", Profile, "";
+    SESSION_LIST = "session.list", Profile, "r";
     TAB_LIST = "tab.list", Profile, "rp";
     BATCH = "batch", Session, "";
+    SESSION_INFO = "session.info", Session, "rp";
     REQUEST_HELP = "request-help", Session, "p";
     RESUME = "resume", Session, "";
     CLOSE = "close", Session, "p";

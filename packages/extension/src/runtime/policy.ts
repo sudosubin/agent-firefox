@@ -29,6 +29,16 @@ export function assertAllowed(session: Session, url: string | undefined): void {
       "none",
     );
 }
+/** Commands that stay available under any action policy. */
+const EXEMPT = new Set([
+  "session.info",
+  "close",
+  "confirm",
+  "deny",
+  "tab.list",
+  "request-help",
+  "resume",
+]);
 export function checkPolicy(session: Session, command: string, args: Args): void {
   if (EXEMPT.has(command) || (command === "wait" && args.handback)) return;
   const name = command;

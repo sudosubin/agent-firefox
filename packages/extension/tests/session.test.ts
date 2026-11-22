@@ -2,6 +2,15 @@ import {test, vi} from "vite-plus/test";
 import assert from "node:assert/strict";
 import {PROTOCOL, type Args, type Rpc} from "@extension/protocol/index";
 import {
+  canAct,
+  containerId,
+  holdTab,
+  release,
+  resolveSession,
+  sessionInfo,
+  type Session,
+} from "@extension/runtime/session";
+import {
   acquireLease,
   assignLabel,
   resolveTabTarget,

@@ -66,6 +66,9 @@ export interface Session {
   borrow?: {tabId: number; title: string; requestedAt: number; decision?: boolean};
 }
 
+export function sessionInfo({nonce: _, ...info}: Session): Omit<Session, "nonce"> {
+  return info;
+}
 function sameList(a: string[] = [], b: string[] = []): boolean {
   return new Set(a).symmetricDifference(new Set(b)).size === 0;
 }
