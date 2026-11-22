@@ -10,6 +10,16 @@ import {agentNavigate, commandTab, sessionFor} from "@extension/runtime/lifecycl
 import {normalizeUrl} from "@extension/runtime/navigation";
 import {assertAllowed, checkPolicy} from "@extension/runtime/policy";
 import {acquireLease, getTab, ownedTab, resolveTabTarget} from "@extension/runtime/session-tabs";
+import {
+  activity,
+  assertControl,
+  confirmations,
+  content,
+  flags,
+  pairing,
+  save,
+  sessions,
+} from "@extension/runtime/state";
 import {handlers as act} from "@extension/commands/act/index";
 import {handlers as automation} from "@extension/commands/automation/index";
 import {handlers as capture} from "@extension/commands/capture/index";
@@ -20,6 +30,7 @@ import {handlers as observe} from "@extension/commands/observe/index";
 import {handlers as pageCommands} from "@extension/commands/page/index";
 import {handlers as sessionCommands} from "@extension/commands/session/index";
 import {handlers as set} from "@extension/commands/set/index";
+import {handlers as system} from "@extension/commands/system/index";
 import {handlers as tabCommands} from "@extension/commands/tab/index";
 
 /** Built from the command groups (named as the CLI groups). */

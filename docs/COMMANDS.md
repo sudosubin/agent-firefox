@@ -301,6 +301,9 @@ Global options may come before or after the command. Put literal text that start
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `profiles`: Connected Firefox profiles
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `doctor [--fix]`: Connection diagnostics
   - `--fix`: Removes step logs and capture markers older than 7 days.
+- <img src="assets/browserskill.webp" width="16" height="16" alt="BrowserSkill"> `pair [--name <NAME>]`: Pair this client; the human approves the code in the Firefox popup
+  - Needed when "Require paired clients" is on; the token is saved to ~/.agent-firefox/client.token.
+- <img src="assets/browserskill.webp" width="16" height="16" alt="BrowserSkill"> `unpair`: Revoke and delete this client's pairing token
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `install [--manifest-dir <PATH>] [--host-name <NAME>]`: Register the native messaging host (Firefox connects to the CLI through it)
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `skills [COMMAND]`: Bundled skills: list, get NAME, path
   - Always matches the installed CLI.

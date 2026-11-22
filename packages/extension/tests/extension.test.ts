@@ -22,6 +22,21 @@ import {canAct, type Session} from "@extension/runtime/session";
 import {parseTabId, shouldCleanup, trackTab} from "@extension/runtime/session-tabs";
 import {errorCode, throwsCode} from "@extension-tests/helpers";
 
+test("the generated command table is consistent", () => {
+  for (const [name, spec] of Object.entries(COMMANDS)) {
+    if (spec.scope === "profile") assert(UNBOUND.has(name), name);
+  }
+  assert.deepEqual([...UNBOUND].sort(), [
+    "containers.create",
+    "containers.list",
+    "pair.request",
+    "pair.revoke",
+    "pair.status",
+    "session.list",
+    "tab.list",
+  ]);
+  assert.deepEqual(PAGE_HOOK_COMMANDS, ["console", "errors", "dialog"]);
+});
 test("command policies share batch membership and fail closed for unknown commands", () => {
   // Internal content steps, the clipboard and replay are not user batch commands.
   const internal = ["clipboard", "auth.fill", "frame.of", "network.replay"];

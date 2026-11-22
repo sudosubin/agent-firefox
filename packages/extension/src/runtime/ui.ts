@@ -9,8 +9,22 @@ import {
   repaint,
   syncHooks,
 } from "@extension/runtime/lifecycle";
+import type {PairingView} from "@extension/runtime/pairing";
 import type {HoldReason, Session} from "@extension/runtime/session";
 import {recordOf} from "@extension/runtime/session-tabs";
+import {
+  type PersistedFlag,
+  content,
+  flags,
+  host,
+  logError,
+  pairing,
+  save,
+  sessions,
+  setFlag,
+  transfers,
+} from "@extension/runtime/state";
+
 /** One task as the popup shows it. */
 export interface PopupSession {
   name: string;
@@ -155,6 +169,18 @@ const POPUP: PopupHandlers = {
   "ui:eval": toggle("allowEval"),
   "ui:clipboard": toggle("allowClipboard"),
   "ui:auto-borrow": toggle("autoBorrow"),
+  "ui:pairing-required": async ({required}) => {
+    await pairing.setRequired(required);
+    return pairing.view();
+  },
+  "ui:pairing-decide": async ({id, approve}) => {
+    await pairing.decide(id, approve);
+    return pairing.view();
+  },
+  "ui:pairing-revoke": async ({id}) => {
+    await pairing.revoke({id});
+    return pairing.view();
+  },
 };
 
 browser.runtime.onMessage.addListener((message, sender) => {

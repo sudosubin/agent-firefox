@@ -129,6 +129,10 @@ export interface Request {
    */
   allowedDomains?: string[];
   /**
+   * Paired-client secret; required only when the profile demands pairing.
+   */
+  clientToken?: string;
+  /**
    * Commands held for confirmation in this session (fixed at start).
    */
   confirmActions?: string[];

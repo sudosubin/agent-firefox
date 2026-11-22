@@ -1,6 +1,7 @@
 import {ContentBridge} from "@extension/runtime/content-bridge";
 import {ContentCommands} from "@extension/runtime/content-commands";
 import {NetworkLog} from "@extension/runtime/network-log";
+import {Pairing} from "@extension/runtime/pairing";
 import {Confirmations} from "@extension/runtime/policy";
 import {References} from "@extension/runtime/references";
 import {type Session, canAct} from "@extension/runtime/session";
@@ -42,6 +43,7 @@ sessionClosed.push((session) => {
   transfers.discard(undefined, session.nonce);
   refs.clearSession(session.nonce);
 });
+export const pairing = new Pairing((state) => browser.storage.local.set({pairing: state}));
 /** Sessions with a command in flight; other sessions run concurrently. */
 export const busy = new Set<string>();
 /** Tab -> time until which agent commands may cause navigations there. */

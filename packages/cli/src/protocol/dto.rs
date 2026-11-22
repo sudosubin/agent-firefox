@@ -228,6 +228,9 @@ pub struct Request {
     /// Session navigation/request allow-list; fixed by the first command.
     #[serde(default, skip_serializing_if = "Optional::is_none")]
     pub allowed_domains: Optional<Vec<String>>,
+    /// Paired-client secret; required only when the profile demands pairing.
+    #[serde(default, skip_serializing_if = "Optional::is_none")]
+    pub client_token: Optional<String>,
     /// Commands held for confirmation in this session (fixed at start).
     #[serde(default, skip_serializing_if = "Optional::is_none")]
     pub confirm_actions: Optional<Vec<String>>,

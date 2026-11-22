@@ -412,6 +412,10 @@
             "type": "string"
           }
         },
+        "clientToken": {
+          "description": "Paired-client secret; required only when the profile demands pairing.",
+          "type": "string"
+        },
         "confirmActions": {
           "description": "Commands held for confirmation in this session (fixed at start).",
           "type": "array",
@@ -491,6 +495,10 @@
           "items": {
             "type": "string"
           }
+        },
+        "clientToken": {
+          "description": "Paired-client secret; required only when the profile demands pairing.",
+          "type": "string"
         },
         "confirmActions": {
           "description": "Commands held for confirmation in this session (fixed at start).",

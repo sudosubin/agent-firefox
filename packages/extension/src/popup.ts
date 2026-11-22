@@ -5,6 +5,25 @@ type Panel = "main" | "task" | "end" | "settings";
 type Kind = "help" | "paused" | "working";
 
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+const connection = $("#connection"),
+  connectionDot = $("#connection-dot"),
+  banner = $("#banner"),
+  toggle = $<HTMLButtonElement>("#toggle"),
+  toggleIcon = $("#toggle-icon"),
+  toggleLabel = $("#toggle-label"),
+  profileButton = $<HTMLButtonElement>("#profile"),
+  profileLabel = $("#profile-label"),
+  rename = $<HTMLFormElement>("#rename"),
+  nameInput = $<HTMLInputElement>("#profile-name"),
+  attention = $("#attention"),
+  attentionList = $("#attention-list"),
+  tasks = $("#tasks"),
+  clients = $("#clients"),
+  allowEval = $<HTMLInputElement>("#allow-eval"),
+  allowClipboard = $<HTMLInputElement>("#allow-clipboard"),
+  autoBorrow = $<HTMLInputElement>("#auto-borrow"),
+  requirePairing = $<HTMLInputElement>("#require-pairing");
+
 const HELD: Record<HoldReason, string> = {
   human_input: "Paused: you used its tab",
   human_navigation: "Paused: you navigated its tab",
@@ -231,6 +250,25 @@ function renderTask(status: Status): void {
     : "The agent can no longer act in this task.";
 }
 
+function renderSettings(status: Status): void {
+  allowEval.checked = status.allowEval;
+  allowClipboard.checked = status.allowClipboard;
+  autoBorrow.checked = status.autoBorrow;
+  requirePairing.checked = status.pairing.required;
+  const items = status.pairing.clients.map((client) => {
+    const item = element("div", "client");
+    const revoke = element("button", "icon-button");
+    revoke.type = "button";
+    revoke.title = `Revoke ${client.name}`;
+    revoke.append(icon("delete"));
+    revoke.addEventListener("click", () => void send({type: "ui:pairing-revoke", id: client.id}));
+    item.append(element("span", "menu-text", client.name), revoke);
+    return item;
+  });
+  if (!items.length) items.push(element("p", "empty", "No paired clients"));
+  clients.replaceChildren(...items);
+}
+
 function render(): void {
   if (!state) return;
   // Re-render only on change, so buttons keep focus and clicks between polls.
@@ -264,6 +302,10 @@ for (const [input, type] of [
   [autoBorrow, "ui:auto-borrow"],
 ] as const)
   input.addEventListener("change", () => void send({type, allowed: input.checked}));
+requirePairing.addEventListener(
+  "change",
+  () => void send({type: "ui:pairing-required", required: requirePairing.checked}),
+);
 function editing(on: boolean): void {
   rename.hidden = !on;
   profileButton.hidden = on;

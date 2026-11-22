@@ -83,6 +83,9 @@ commands! {
     CONTAINERS_CREATE = "containers.create", Profile, "";
     SESSION_LIST = "session.list", Profile, "r";
     TAB_LIST = "tab.list", Profile, "rp";
+    PAIR_REQUEST = "pair.request", Profile, "";
+    PAIR_STATUS = "pair.status", Profile, "r";
+    PAIR_REVOKE = "pair.revoke", Profile, "";
     BATCH = "batch", Session, "";
     SESSION_INFO = "session.info", Session, "rp";
     REQUEST_HELP = "request-help", Session, "p";
@@ -171,6 +174,8 @@ commands! {
     FRAMEGEOMETRY = "frameGeometry", Internal, "r";
     MEDIA_REPORT = "media.report", Internal, "";
     INSTALL = "install", Cli, "";
+    PAIR = "pair", Cli, "";
+    UNPAIR = "unpair", Cli, "";
     UPLOAD = "upload", Cli, "";
     DOWNLOAD = "download", Cli, "";
     NETWORK_HAR = "network.har", Cli, "";

@@ -65,6 +65,15 @@ export function validateActionPolicy(
   return parsed.allow ? {allow: parsed.allow} : {deny: parsed.deny!};
 }
 
+const PairingRequest = v.object({
+  token: v.pipe(v.string(), v.regex(/^[0-9a-f]{64}$/)),
+  name: v.pipe(v.string(), v.minLength(1), v.maxLength(80)),
+  code: v.pipe(v.string(), v.regex(/^\d{3}-\d{3}$/)),
+});
+export function validatePairingRequest(request: {token: string; name: string; code: string}) {
+  return parse(PairingRequest, request, "Invalid pairing request", "none");
+}
+
 const ScreenshotOptions = v.pipe(
   v.looseObject({
     format: v.optional(v.picklist(["png", "jpeg"] as const satisfies readonly ImageFormat[])),

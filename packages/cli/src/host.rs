@@ -286,6 +286,17 @@ mod tests {
             Err(oneshot::error::TryRecvError::Empty)
         ));
     }
+    #[tokio::test(flavor = "current_thread")]
+    async fn client_eof_drops_only_its_wait() {
+        let (server, mut client) = UnixStream::pair().unwrap();
+        let mut reader = BufReader::new(server);
+        let (tx, mut rx) = oneshot::channel::<Reply>();
+        client.shutdown().await.unwrap();
+        assert!(wait(&mut reader, &mut rx, 100).await.unwrap().is_none());
+        assert!(!tx.is_closed());
+        drop(rx);
+        assert!(tx.is_closed());
+    }
     #[test]
     fn default_limits_are_explicit_and_finite() {
         let v = limits();

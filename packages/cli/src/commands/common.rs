@@ -98,5 +98,13 @@ pub(crate) fn args(f: impl FnOnce(&mut Args)) -> Args {
     a
 }
 
+/// The single-use token of a pairing or transfer step.
+pub(crate) fn token(token: &str) -> Args {
+    Args {
+        token: some(token),
+        ..Args::default()
+    }
+}
+
 pub(crate) const RESERVED_LABELS: &[&str] =
     &["list", "new", "select", "close", "borrow", "return", "keep"];
