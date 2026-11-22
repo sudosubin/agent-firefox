@@ -293,6 +293,18 @@ mod tests {
         assert!(!read_only("no-such-command"));
     }
     #[test]
+    fn tools_never_expose_local_only_commands() {
+        for tool in tools() {
+            for command in &tool.commands {
+                assert!(
+                    !CLI_ONLY.contains(&command.as_str()) && command != "help",
+                    "{} exposes {command}",
+                    tool.name
+                );
+            }
+        }
+    }
+    #[test]
     fn tools_reject_policy_overrides() {
         let escape = call_tool(
             "af_act",
