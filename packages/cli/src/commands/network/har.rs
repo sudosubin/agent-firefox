@@ -1,3 +1,5 @@
+//! HAR 1.2 export, serialised from the borrowed capture reply straight into the private file.
+use crate::{files::AtomicFile, protocol::*};
 use serde::{Serialize, Serializer};
 use serde_json::{Value, json};
 use std::io::{self, BufWriter, Write};

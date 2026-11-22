@@ -1,3 +1,5 @@
+/** The tabs a session holds: tracking, ownership (opened or borrowed), labels, lease, listings. */
+import {AgentError} from "@extension/protocol/index";
 import type {Session, TaskTab} from "@extension/runtime/session";
 
 const TAB_ID = /^t?\d+$/;
@@ -16,6 +18,17 @@ export function recordOf(
   id: number | undefined,
 ): TaskTab | undefined {
   return session?.tabs.find((tab) => tab.nativeTabId === id);
+}
+/** A tab this task opened or borrowed. Anything else must go through tab borrow. */
+export function ownedTab(session: Session | undefined, id: number): TaskTab {
+  const record = recordOf(session, id);
+  if (!record)
+    throw new AgentError(
+      "tab_not_owned",
+      `t${id} is not a tab of this task; borrow it first with "tab borrow t${id}"`,
+      "none",
+    );
+  return record;
 }
 /** Resolves N, tN or a label of `session`. Positions are never used. */
 export function resolveTabTarget(session: Session | undefined, target: string): number {

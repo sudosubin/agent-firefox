@@ -101,6 +101,32 @@
         <h1 class="title">Settings</h1>
       </header>
       <hr />
+      <div class="menu">
+        <label class="switch-row">
+          <span class="switch-text"
+            >Allow Page JavaScript<small>eval and init scripts can run in pages</small></span
+          >
+          <input type="checkbox" class="switch" id="allow-eval" />
+        </label>
+        <label class="switch-row">
+          <span class="switch-text"
+            >Allow Clipboard Reading<small>Agents can read what you copied</small></span
+          >
+          <input type="checkbox" class="switch" id="allow-clipboard" />
+        </label>
+        <label class="switch-row">
+          <span class="switch-text"
+            >Borrow Tabs Without Asking<small>tab borrow skips your approval</small></span
+          >
+          <input type="checkbox" class="switch" id="auto-borrow" />
+        </label>
+        <label class="switch-row">
+          <span class="switch-text"
+            >Require Paired Clients<small>Only CLIs you approved can connect</small></span
+          >
+          <input type="checkbox" class="switch" id="require-pairing" />
+        </label>
+      </div>
       <hr />
       <div id="clients" class="menu"></div>
       <hr />

@@ -9,6 +9,20 @@ import type {Route} from "@extension/runtime/traffic";
 
 /** Why a session stopped accepting mutations until hand-back. */
 export type HoldReason = "human_input" | "human_navigation" | "help_requested" | "browser_restart";
+export interface TaskTab {
+  nativeTabId: number;
+  id: string;
+  created: boolean;
+  touched?: boolean;
+  /** Session-local alias; resolves to the native ID, never to a position. */
+  label?: string;
+  /** This session holds the tab's mutation lease. */
+  leased?: boolean;
+  /** Persistent stamp that survives restarts and tab reopening. */
+  key?: string;
+  /** The human let this task borrow this existing tab; tab return gives it back. */
+  borrowed?: boolean;
+}
 export interface Session {
   name: string;
   nonce: string;
@@ -45,6 +59,8 @@ export interface Session {
   reactHook?: boolean;
   /** --enable webmcp: provide navigator.modelContext in task tabs at each commit. */
   webmcp?: boolean;
+  /** A pending "tab borrow" waiting for the human's popup decision. */
+  borrow?: {tabId: number; title: string; requestedAt: number; decision?: boolean};
 }
 
 function sameList(a: string[] = [], b: string[] = []): boolean {

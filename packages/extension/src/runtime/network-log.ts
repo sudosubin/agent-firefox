@@ -79,6 +79,8 @@ export function safeUrl(raw: string): string {
 }
 /** Bounded metadata for tabs explicitly selected or created by a session. */
 export class NetworkLog {
+  /** Also keep headers and response bodies (network har start). */
+  bodies = false;
   private bodyBytes = 0;
   since = Date.now();
   dropped = 0;

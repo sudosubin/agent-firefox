@@ -12,6 +12,10 @@ import type {Readable} from "node:stream";
 export const root = fileURLToPath(new URL("../../../", import.meta.url));
 export const exec = promisify(execFile);
 export const binary = path.join(root, "packages/cli/dist/agent-firefox");
+/** Where a profile's native host listens. Mirrors ipc::profile_socket in the Rust CLI; keep them in sync. */
+export const hostSocket = (home: string, profile: string) =>
+  path.join(home, "hosts", profile.replaceAll("-", "").slice(0, 12).toLowerCase() + ".sock");
+
 /** A release binary in Cargo's target directory (custom CARGO_TARGET_DIR included). */
 async function cargoBinary(name = "agent-firefox"): Promise<string> {
   if (process.env.CARGO_BUILD_TARGET)

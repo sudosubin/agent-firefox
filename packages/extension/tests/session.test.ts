@@ -120,6 +120,20 @@ test("allowed-domains is fixed per session and matches hosts exactly or by subdo
     assert(!hostAllowed(bound.allowedDomains, url), url);
   assert(hostAllowed(undefined, "https://anything.test/"));
 });
+test("help requests hold until a human hands back; human holds keep their reason", () => {
+  const current = session("help");
+  trackTab(current, tab(42));
+  current.held = true;
+  current.holdReason = "help_requested";
+  throwsCode(() => canAct(current, false), "help_pending");
+  holdTab([current], 42, "human_input");
+  assert.equal(current.holdReason, "help_requested");
+  release(current);
+  canAct(current, false);
+  holdTab([current], 42, "human_navigation");
+  throwsCode(() => canAct(current, false), "human_intervention");
+  assert.equal(groupTitle(current), "agent · help · held");
+});
 test("a created tab moved out of the session group by a human stays addressable and is kept", () => {
   const current = session("grouped");
   const created = trackTab(current, tab(42), true),

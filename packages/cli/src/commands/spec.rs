@@ -90,6 +90,9 @@ commands! {
     TAB_NEW = "tab.new", Session, "";
     TAB_SELECT = "tab.select", Session, "";
     TAB_CLOSE = "tab.close", Session, "";
+    TAB_BORROW = "tab.borrow", Session, "";
+    TAB_RETURN = "tab.return", Session, "p";
+    TAB_KEEP = "tab.keep", Session, "";
     NETWORK_REQUESTS = "network.requests", Session, "rb";
     NETWORK_REQUEST = "network.request", Session, "rb";
     NETWORK_HAR_START = "network.har.start", Session, "b";

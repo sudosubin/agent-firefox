@@ -57,6 +57,30 @@ async function hosts(session: Session): Promise<string[]> {
   }
   return [...names];
 }
+async function status(): Promise<PopupStatus> {
+  return {
+    profile: host.profile,
+    connected: flags.connected,
+    paused: flags.paused,
+    allowEval: flags.allowEval,
+    allowClipboard: flags.allowClipboard,
+    autoBorrow: flags.autoBorrow,
+    pairing: pairing.view(),
+    sessions: await Promise.all(
+      sessions.values().map(async (session) => ({
+        name: session.name,
+        held: session.held,
+        holdReason: session.holdReason ?? null,
+        help: session.help ?? null,
+        tabs: session.tabs.length,
+        hosts: await hosts(session),
+        allowedDomains: session.allowedDomains ?? null,
+        borrow: session.borrow ? {tabId: session.borrow.tabId, title: session.borrow.title} : null,
+      })),
+    ),
+  };
+}
+
 /** A paused task waits for hand-back, as after human input. */
 async function holdTask(session: Session): Promise<void> {
   session.held = true;
@@ -121,6 +145,11 @@ const POPUP: PopupHandlers = {
     const task = sessions.get(session);
     if (task) await handBack(task);
     return {handedBack: Boolean(task)};
+  },
+  "ui:borrow": async ({session, approve}) => {
+    const task = sessions.get(session);
+    if (task?.borrow) task.borrow.decision = approve;
+    return {decided: Boolean(task?.borrow)};
   },
   "ui:pause": ({paused}) => setPaused(paused),
   "ui:eval": toggle("allowEval"),

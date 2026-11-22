@@ -16,6 +16,16 @@ import {
 type Name = "lcp" | "fcp" | "cls" | "ttfb" | "inp";
 const KEY = Symbol.for("agent-firefox.vitals");
 const scope = globalThis as unknown as Record<symbol, unknown>;
+if (!scope[KEY]) {
+  const metrics: Partial<Record<Metric["name"], Metric>> = {};
+  // reportAllChanges: report what the buffered timeline already holds, not only on page hide.
+  const keep = (metric: Metric) => {
+    metrics[metric.name] = metric;
+  };
+  for (const on of [onCLS, onFCP, onINP, onLCP, onTTFB]) on(keep, {reportAllChanges: true});
+  Object.defineProperty(scope, KEY, {value: {snapshot: () => snapshot(metrics)}});
+}
+
 function snapshot(metrics: Partial<Record<Metric["name"], Metric>>): Record<string, unknown> {
   const supported = PerformanceObserver.supportedEntryTypes;
   // Firefox has no layout-shift entries, so CLS stays null there.

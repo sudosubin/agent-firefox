@@ -112,6 +112,80 @@ function request(
   return node;
 }
 
+function renderMain(status: Status): void {
+  profileLabel.textContent = status.profile.name;
+  profileButton.title = `Rename this profile (used by --profile NAME)\nID ${status.profile.id}`;
+  const [label, look] = !status.connected
+    ? ["Not Connected", "off"]
+    : status.paused
+      ? ["All Tasks Paused", "paused"]
+      : ["Connected", "working"];
+  connection.textContent = label;
+  connectionDot.className = "dot " + look;
+  toggle.hidden = !status.connected;
+  toggleIcon.dataset.icon = status.paused ? "play" : "pause";
+  toggleLabel.textContent = status.paused ? "Resume All Tasks" : "Pause All Tasks";
+  banner.hidden = status.connected;
+  banner.replaceChildren(
+    "Run ",
+    element("code", undefined, "agent-firefox install"),
+    ", then reopen this panel.",
+  );
+
+  const requests: HTMLElement[] = [];
+  for (const pending of status.pairing.pending)
+    requests.push(
+      request(
+        "pairing",
+        "key",
+        `${pending.name} wants to connect`,
+        ["Approve only if your terminal shows", element("span", "code", pending.code)],
+        button("Deny", {type: "ui:pairing-decide", id: pending.id, approve: false}, ""),
+        button(
+          "Approve",
+          {type: "ui:pairing-decide", id: pending.id, approve: true},
+          "primary approve",
+        ),
+      ),
+    );
+  for (const session of status.sessions) {
+    if (session.help)
+      requests.push(
+        request(
+          "help",
+          "help",
+          `${session.name} asked for help`,
+          [session.help.message],
+          button("Show Tab", {type: "ui:show", session: session.name}, "", closeSoon),
+          button("Hand Back", {type: "ui:handback", session: session.name}, "primary handback"),
+        ),
+      );
+    if (session.borrow)
+      requests.push(
+        request(
+          "borrow",
+          "move-tab",
+          `${session.name} wants to borrow a tab`,
+          [`${session.borrow.title} (t${session.borrow.tabId})`],
+          button("Deny", {type: "ui:borrow", session: session.name, approve: false}, ""),
+          button("Allow", {type: "ui:borrow", session: session.name, approve: true}, "primary"),
+        ),
+      );
+  }
+  attention.hidden = requests.length === 0;
+  attentionList.replaceChildren(...requests);
+
+  const items = status.sessions.map((session) =>
+    row(element("span", "dot " + kindOf(session, status)), session.name, {
+      count: plural(session.tabs, "tab"),
+      arrow: true,
+      onClick: () => go("task", session.name),
+    }),
+  );
+  if (!items.length) items.push(element("p", "empty", "No tasks"));
+  tasks.replaceChildren(...items);
+}
+
 function renderTask(status: Status): void {
   const session = status.sessions.find((item) => item.name === current);
   if (!session) {
@@ -157,6 +231,16 @@ function renderTask(status: Status): void {
     : "The agent can no longer act in this task.";
 }
 
+function render(): void {
+  if (!state) return;
+  // Re-render only on change, so buttons keep focus and clicks between polls.
+  const key = JSON.stringify([state, panel, current]);
+  if (key === shown) return;
+  shown = key;
+  renderMain(state);
+  renderTask(state);
+  renderSettings(state);
+}
 async function refresh(): Promise<void> {
   state = (await browser.runtime.sendMessage({type: "ui:status"} satisfies UiMessage)) as Status;
   render();

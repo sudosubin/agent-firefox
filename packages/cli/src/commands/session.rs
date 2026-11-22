@@ -21,6 +21,17 @@ pub enum Cmd {
     ///
     /// Only the human's hand-back in the popup releases it; wait with wait --handback.
     RequestHelp { message: String },
+    /// End the task (Firefox keeps running)
+    ///
+    /// Closes the task's own tabs; borrowed and human-touched tabs stay open.
+    #[command(visible_aliases = ["quit", "exit"])]
+    Close {
+        /// End every task session in the profile
+        ///
+        /// Also ends other sessions; CLI only.
+        #[arg(long)]
+        all: bool,
+    },
     /// Resume after reconciling human input
     ///
     /// Releases this session's hold (after browser_restart, check tab list first); a global pause

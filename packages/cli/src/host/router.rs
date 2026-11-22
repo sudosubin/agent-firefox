@@ -64,6 +64,14 @@ pub(super) struct Router<B: Bindings = Files> {
     limits: Limits,
 }
 #[derive(Deserialize)]
+struct Envelope<'a> {
+    #[serde(rename = "type")]
+    kind: &'a str,
+    id: Option<&'a str>,
+    #[serde(borrow)]
+    response: Option<&'a RawValue>,
+}
+#[derive(Deserialize)]
 struct Status {
     success: bool,
 }

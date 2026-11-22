@@ -131,3 +131,35 @@ async function verifyRoutes(context: Context): Promise<void> {
   );
 }
 
+async function verifyArchive(context: Context): Promise<void> {
+  const {as, origin, root, log} = context;
+  const traffic = as("traffic");
+  await traffic(["open", origin + "/agent"]);
+  await traffic(["network", "route", "*/api?route=1*", "--abort", "--resource-type", "fetch"]);
+  await traffic(["click", "#fetch"]);
+  await until(
+    () => text(traffic, "#out"),
+    (value) => value !== "idle",
+  );
+  assert.equal(await text(traffic, "#out"), "failed");
+  await traffic(["network", "unroute"]);
+  await traffic(["network", "har", "start"]);
+  await traffic(["click", "#fetch-status"]);
+  await until(
+    () => text(traffic, "#out"),
+    (value) => value.startsWith("201"),
+  );
+  const har = await traffic(["network", "har", "stop", path.join(root, "surface.har")]);
+  const archive = JSON.parse(await fs.readFile(har.path, "utf8"));
+  assert(
+    archive.log.entries.some((entry: {request: {url: string}}) => /api/.test(entry.request.url)),
+  );
+  const requests = (await traffic(["network", "requests"])).requests;
+  const api = requests.findLast((entry: {url: string}) => entry.url.includes("/api?route=1"));
+  const replayed = await traffic(["network", "replay", String(api.id)]);
+  assert.equal(replayed.status, 201);
+  assert.equal(replayed.body, '{"ok":true}');
+  assert.equal((await traffic(["tab", "keep", "live"])).keep, "live");
+  assert.equal((await traffic(["tab", "keep", "throttled"])).keep, "default");
+  log("route --resource-type, har start/stop, network replay and tab keep");
+}

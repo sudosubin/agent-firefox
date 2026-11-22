@@ -98,3 +98,5 @@ pub(crate) fn args(f: impl FnOnce(&mut Args)) -> Args {
     a
 }
 
+pub(crate) const RESERVED_LABELS: &[&str] =
+    &["list", "new", "select", "close", "borrow", "return", "keep"];

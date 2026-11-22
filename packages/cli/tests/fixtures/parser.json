@@ -4253,6 +4253,55 @@
       }
     },
     {
+      "argv": ["--json", "tab", "borrow", "42"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "tab.borrow",
+          "args": {
+            "target": "42"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "tab",
+        "borrow",
+        "42"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "tab.borrow",
+          "args": {
+            "target": "42"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
       "argv": ["--json", "tab", "return", "42"],
       "expected": {
         "success": true,

@@ -44,6 +44,8 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
   - <img src="assets/browserskill.webp" width="16" height="16" alt="BrowserSkill"> `--handback`: Use after request-help or while the session is held.
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `pushstate <URL>`: Client-side SPA navigation (history.pushState + popstate)
   - Same origin only.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `frame <TARGET>`: Run later CSS selectors inside an iframe, or back in the main document
+  - `frame main` returns to the main document; @eN refs keep their own frame.
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `window <OP> [URL]`: New background agent window
 
 ### observe
@@ -127,10 +129,21 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
 
 ### tab
 
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `tab [TARGET]`: List, create, select or close tabs
+  - Native Firefox tab IDs; only tabs this task opened or borrowed (else tab_not_owned).
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `tab list [--filter <FILTER>]`: All normal tabs in the profile
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `tab new [--label <LABEL>] [--window] [URL]`: Open a background tab in this session's tab group
   - A tab moved out of the group stays reachable but is kept when the task closes.
   - `--label`: a-z first, then a-z, 0-9, _ or -; at most 32 characters.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `tab select <TARGET>`: Select a tab this task opened or borrowed
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `tab close [TARGET]`: Close a tab of this session
+  - Only tabs this task opened or borrowed; tab_locked while another session holds it.
+- <img src="assets/browserskill.webp" width="16" height="16" alt="BrowserSkill"> `tab borrow <TARGET>`: Borrow an existing tab (the human approves in the popup)
+  - The only way to use a tab this task did not open. Waits up to --timeout for approval unless "Borrow tabs without asking" is on.
+- <img src="assets/browserskill.webp" width="16" height="16" alt="BrowserSkill"> `tab return <TARGET>`: Give a borrowed tab back to the human
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `tab keep <MODE> [TARGET]`: Set a tab's discarding: live, default or frozen
+  - live never discards, default restores Firefox's behaviour, frozen discards while hidden.
+
 ### page
 
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `console [--clear]`: Page console messages from task tabs
@@ -268,6 +281,9 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `session list`: All sessions in the profile
 - <img src="assets/browserskill.webp" width="16" height="16" alt="BrowserSkill"> `request-help <MESSAGE>`: Ask the human for help; the task stays held until hand-back
   - Only the human's hand-back in the popup releases it; wait with wait --handback.
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `close [--all]`: End the task (Firefox keeps running)
+  - Closes the task's own tabs; borrowed and human-touched tabs stay open.
+  - `--all`: Also ends other sessions; CLI only.
 - <img src="assets/browserskill.webp" width="16" height="16" alt="BrowserSkill"> `resume`: Resume after reconciling human input
   - Releases this session's hold (after browser_restart, check tab list first); a global pause is released only in the popup.
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `confirm <ID>`: Approve an action held by --confirm-actions

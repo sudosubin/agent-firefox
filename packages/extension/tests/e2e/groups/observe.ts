@@ -85,3 +85,94 @@ export async function verify(context: Context): Promise<void> {
   log("diff snapshot/url/screenshot with a private highlighted difference image");
 }
 
+/** Parity fixture: query JSON shape and scoped snapshot deltas. */
+async function verifyParityQueries(context: Context): Promise<void> {
+  const {as, origin, log, toggle} = context;
+  const {task, tab} = await openParity(context, "parity");
+  const peer = as("parity-peer");
+  assert.equal((await task(["get", "title"])).title, "Fixture");
+  assert.equal((await task(["get", "url"])).url, origin + "/parity");
+  const text = await task(["get", "text", "#delta-change"]);
+  assert.equal(text.text, text.value);
+  const html = await task(["get", "html", "#rich"]);
+  assert.equal(html.html, html.value);
+  const styles = await task(["get", "styles", "#switch"]);
+  assert.deepEqual(styles.styles, styles.value);
+  const box = await task(["get", "box", "#switch"]);
+  assert.equal(box.width, box.value.width);
+  assert.equal((await task(["get", "count", "xpath=//main/h1"])).count, 1);
+  assert.equal((await task(["get", "text", "xpath=//main/h1"])).text, "Parity fixture");
+  assert.equal((await task(["get", "text", "xpath=//@id"], false)).code, "invalid_selector");
+  await task(["find", "first", "xpath=//main/h1", "text"]);
+  assert.equal(
+    (await task(["find", "label", "Hidden accessible name", "count", "--exact"])).count,
+    1,
+  );
+  assert.equal(
+    (await task(["find", "role", "button", "count", "--name", "Save icon Document", "--exact"]))
+      .count,
+    1,
+  );
+  assert.equal(
+    (await task(["find", "role", "button", "count", "--name", "Semantic hidden", "--exact"])).count,
+    0,
+  );
+  assert.equal((await task(["is", "visible", "#semantic-hidden"])).visible, true);
+  assert.equal((await task(["is", "enabled", "#inherited-disabled"])).enabled, false);
+  assert.equal((await task(["click", "#inherited-disabled"], false)).code, "target_disabled");
+  await task(["check", "#switch"]);
+  assert.equal((await task(["is", "checked", "#switch"])).checked, true);
+  await task(["uncheck", "#switch"]);
+  assert.equal((await task(["is", "checked", "#switch"])).value, false);
+  await task(["check", "#mixed"]);
+  assert.equal((await task(["is", "checked", "#mixed"])).checked, true);
+  await task(["check", "#decorated-label"]);
+  assert.equal((await task(["is", "checked", "#decorated-label"])).checked, true);
+  await task(["uncheck", "#decorated-label"]);
+  assert.equal((await task(["check", "#disabled-label"], false)).code, "target_disabled");
+  await task(["select", "#choice", "Spaced label"]);
+  assert.equal((await task(["get", "value", "#choice"])).value, "spaced");
+  assert.equal((await task(["select", "#choice", "forbidden"], false)).code, "option_not_found");
+  assert.equal((await task(["get", "value", "#choice"])).value, "spaced");
+  log(
+    "parity: additive query JSON, XPath, hidden labels/image names, ARIA/label checked and disabled optgroup",
+  );
+
+  await task(["snapshot", "-i"]);
+  const unchanged = await task(["snapshot", "-i", "--delta"]);
+  assert.equal(unchanged.delta.kind, "delta");
+  assert.equal(unchanged.delta.changed, false);
+  assert.deepEqual(unchanged.refs, {});
+  await task(["click", "#delta-change"]);
+  const changed = await task(["snapshot", "-i", "--delta"]);
+  assert.equal(changed.delta.kind, "delta");
+  assert.match(changed.snapshot, /Updated delta name/);
+  assert(changed.delta.updated.length > 0);
+  await task(["click", "#delta-add"]);
+  const added = await task(["snapshot", "-i", "--delta"]);
+  const addedRef = Object.entries(added.refs).find(
+    ([, data]) => (data as {name: string}).name === "Added delta item",
+  );
+  assert(addedRef);
+  assert(added.delta.added.includes(addedRef[0]));
+  await task(["click", "#delta-remove"]);
+  const removed = await task(["snapshot", "-i", "--delta"]);
+  assert(removed.delta.removed.includes(addedRef[0]));
+  assert.equal((await task(["click", "@" + addedRef[0]], false)).code, "stale_ref");
+  assert.equal((await task(["snapshot", "-i", "-c", "--delta"])).delta.reason, "scope_changed");
+  // Another task's tab must be borrowed; borrowing without asking keeps this check popup-free.
+  await toggle("#auto-borrow");
+  await peer(["tab", "borrow", String(tab.nativeTabId)]);
+  await toggle("#auto-borrow");
+  assert.equal((await peer(["snapshot", "-i", "--delta"])).delta.reason, "baseline_missing");
+  await peer(["close"]);
+  await task(["reload"]);
+  assert.equal((await task(["snapshot", "-i", "--delta"])).delta.kind, "full");
+  await task(["tab", "new", origin + "/next"]);
+  await task(["tab", String(tab.nativeTabId)]);
+  assert.equal((await task(["snapshot", "-i", "--delta"])).delta.reason, "baseline_missing");
+  await task(["close"]);
+  log(
+    "parity: scoped DOM snapshot delta, add/update/remove, stale refs, options/session/navigation/selection reset",
+  );
+}

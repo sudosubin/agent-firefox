@@ -51,6 +51,13 @@ pub fn socket_temp_dir() -> TempDir {
     private_temp("af-").tempdir_in(SOCKET_ROOT).unwrap()
 }
 
+/// Where a profile's native host listens. Mirrors `ipc::profile_socket`; keep them in sync.
+pub fn host_socket(home: &Path, profile: &str) -> PathBuf {
+    let key: String = profile.chars().filter(|c| *c != '-').take(12).collect();
+    home.join("hosts")
+        .join(format!("{}.sock", key.to_ascii_lowercase()))
+}
+
 pub fn private_dir(path: &Path) {
     fs::DirBuilder::new()
         .recursive(true)
@@ -476,6 +483,57 @@ pub struct Usage {
     pub rss_bytes: u64,
 }
 
+/// Reads PID's thread count and resident size (proc_pidinfo on macOS, /proc on Linux).
+#[cfg(target_os = "macos")]
+pub fn process_info(pid: u32) -> Usage {
+    // struct proc_taskinfo from <sys/proc_info.h>, field for field (96 bytes, no padding).
+    #[repr(C)]
+    #[derive(Default)]
+    struct TaskInfo {
+        virtual_size: u64,
+        resident_size: u64,
+        total_user: u64,
+        total_system: u64,
+        threads_user: u64,
+        threads_system: u64,
+        policy: i32,
+        faults: i32,
+        pageins: i32,
+        cow_faults: i32,
+        messages_sent: i32,
+        messages_received: i32,
+        syscalls_mach: i32,
+        syscalls_unix: i32,
+        csw: i32,
+        threadnum: i32,
+        numrunning: i32,
+        priority: i32,
+    }
+    const _: () = assert!(std::mem::size_of::<TaskInfo>() == 96);
+    const PROC_PIDTASKINFO: i32 = 4;
+    #[link(name = "proc")]
+    unsafe extern "C" {
+        fn proc_pidinfo(
+            pid: i32,
+            flavor: i32,
+            arg: u64,
+            buffer: *mut std::ffi::c_void,
+            size: i32,
+        ) -> i32;
+    }
+    let mut task = TaskInfo::default();
+    let size = std::mem::size_of::<TaskInfo>() as i32;
+    let pid = i32::try_from(pid).expect("pid fits pid_t");
+    // SAFETY: the buffer is a live, writable, exclusively borrowed proc_taskinfo of `size`
+    // bytes; the kernel writes at most `size` bytes and returns how many it wrote.
+    let read = unsafe { proc_pidinfo(pid, PROC_PIDTASKINFO, 0, (&raw mut task).cast(), size) };
+    // 0 with errno on failure; a short count would leave fields unwritten.
+    assert_eq!(read, size, "proc_pidinfo: {}", io::Error::last_os_error());
+    Usage {
+        threads: u64::try_from(task.threadnum).expect("non-negative thread count"),
+        rss_bytes: task.resident_size,
+    }
+}
 #[cfg(target_os = "linux")]
 pub fn process_info(pid: u32) -> Usage {
     let status = fs::read_to_string(format!("/proc/{pid}/status")).unwrap();
