@@ -127,8 +127,41 @@ pub struct Flags {
     #[serde(skip)]
     pub capture_flow: bool,
 }
+/// CLI-local behavior that never goes over the wire.
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct Local {
+    pub overwrite: bool,
+    pub manifest_dir: Option<String>,
+    pub host_name: Option<String>,
+    pub help: Option<String>,
+    /// skills get core --ref NAME (repeatable)
+    pub refs: Vec<String>,
+    /// skills get core --full
+    pub full: bool,
+    /// skills get --all
+    pub all: bool,
+}
 /// Runs a command in the CLI (local files, composed browser commands) instead of one extension request.
 pub type Handler = fn(&Parsed) -> Result<Value>;
+#[derive(Serialize, Debug, Clone)]
+pub struct Parsed {
+    pub command: String,
+    pub args: Args,
+    pub flags: Flags,
+    /// A path the command writes or reads.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub output: Option<String>,
+    /// A saved item the command names: a flow, state, credential or skill.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub files: Vec<String>,
+    #[serde(skip)]
+    pub local: Local,
+    #[serde(skip)]
+    pub run: Option<Handler>,
+}
+
 fn nonempty(value: Option<String>) -> Option<String> {
     value.filter(|s| !s.is_empty())
 }

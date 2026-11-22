@@ -23,6 +23,21 @@ const BROWSERSKILL: &[&str] = &[
     "wait --handback",
 ];
 const OWN: &[&str] = &["containers"];
+/// The origin icon in front of a command or option (docs/assets), empty for agent-firefox's own.
+fn badge(path: &str) -> &'static str {
+    let within = |list: &[&str]| {
+        list.iter()
+            .any(|c| path == *c || path.starts_with(&format!("{c} ")))
+    };
+    if within(OWN) {
+        ""
+    } else if within(BROWSERSKILL) {
+        r#"<img src="assets/browserskill.webp" width="16" height="16" alt="BrowserSkill"> "#
+    } else {
+        r#"<img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> "#
+    }
+}
+
 /// The text after the one-line summary, as paragraphs.
 fn notes(long: Option<&clap::builder::StyledStr>, short: &str) -> Vec<String> {
     let long = long.map(|l| l.to_string()).unwrap_or_default();
@@ -33,6 +48,88 @@ fn notes(long: Option<&clap::builder::StyledStr>, short: &str) -> Vec<String> {
         .collect()
 }
 
+/// The clap command tree by group: names, help, usage, options and long help.
+fn tree() -> Value {
+    fn node(command: &mut clap::Command, path: &str) -> Value {
+        let path = format!("{path} {}", command.get_name());
+        let usage = command.clone().bin_name(&path).render_usage().to_string();
+        let arguments = || {
+            command
+                .get_arguments()
+                .filter(|arg| !arg.is_global_set() && arg.get_id() != "help")
+        };
+        let options: Vec<Value> = arguments()
+            .filter(|arg| !arg.is_positional() && !arg.is_required_set())
+            .map(|arg| {
+                let flag = arg.get_long().map(|l| format!("--{l}")).unwrap_or_default();
+                let value = if arg.get_action().takes_values() {
+                    arg.get_value_names()
+                        .map(|v| v.iter().map(|n| format!(" <{n}>")).collect::<String>())
+                        .unwrap_or_default()
+                } else {
+                    String::new()
+                };
+                json!(flag + &value)
+            })
+            .collect();
+        let mut details = notes(
+            command.get_long_about(),
+            &command
+                .get_about()
+                .map(|a| a.to_string())
+                .unwrap_or_default(),
+        );
+        for arg in arguments() {
+            let help = arg.get_help().map(|h| h.to_string()).unwrap_or_default();
+            let name = match arg.get_long() {
+                Some(long) => format!("--{long}"),
+                None => format!("<{}>", arg.get_id().as_str().to_uppercase()),
+            };
+            let own = path.strip_prefix("agent-firefox ").unwrap_or(&path);
+            let option = format!("{own} {name}");
+            let origin = if BROWSERSKILL.contains(&option.as_str()) {
+                badge(&option)
+            } else {
+                ""
+            };
+            for (i, note) in notes(arg.get_long_help(), &help).into_iter().enumerate() {
+                details.push(if i == 0 {
+                    format!("{origin}`{name}`: {note}")
+                } else {
+                    note
+                });
+            }
+        }
+        let runnable = !command.is_subcommand_required_set();
+        let children: Vec<Value> = command
+            .get_subcommands_mut()
+            .filter(|c| c.get_name() != "help")
+            .map(|c| node(c, &path))
+            .collect();
+        json!({
+            "about": command.get_about().map(|a| a.to_string()).unwrap_or_default(),
+            "usage": usage.trim_start_matches("Usage: ").to_owned(),
+            "path": path.strip_prefix("agent-firefox ").unwrap_or(&path),
+            "options": options,
+            "details": details,
+            "runnable": runnable,
+            "commands": children,
+        })
+    }
+    json!(
+        GROUPS
+            .iter()
+            .map(|group| {
+                let mut command = (group.commands)();
+                let commands: Vec<Value> = command
+                    .get_subcommands_mut()
+                    .map(|c| node(c, "agent-firefox"))
+                    .collect();
+                json!({"name": group.name, "about": group.about, "tool": group.tool, "commands": commands})
+            })
+            .collect::<Vec<_>>()
+    )
+}
 /// One line per command (usage with its own options, and the summary), its
 /// long help as sub-items, then its subcommands. Parents that need a
 /// subcommand and have no long help are skipped.

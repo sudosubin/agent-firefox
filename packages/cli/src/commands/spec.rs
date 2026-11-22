@@ -196,6 +196,9 @@ commands! {
     AUTH_LIST = "auth.list", Cli, "r";
     AUTH_SHOW = "auth.show", Cli, "r";
     AUTH_DELETE = "auth.delete", Cli, "";
+    SKILLS_LIST = "skills.list", Cli, "r";
+    SKILLS_GET = "skills.get", Cli, "r";
+    SKILLS_PATH = "skills.path", Cli, "r";
     DOCTOR_FIX = "doctor.fix", Cli, "";
     PROFILES = "profiles", Host, "r";
     DOCTOR = "doctor", Host, "r";

@@ -79,6 +79,44 @@ pub fn shape(data: &mut Value, flags: &Flags) {
 
 const INCOMPLETE: &str = "incomplete snapshot: some frames or rows are missing";
 
+/// A payload's text: snapshot, CSV or skill as-is, else JSON (a terminal gets bare values, pretty JSON, a newline).
+pub fn render(data: &Value, terminal: bool) -> String {
+    if let Some(skill) = data["skill"].as_str() {
+        return skill.to_owned();
+    }
+    let page = |parts: &[&str]| {
+        let newline = if terminal { "\n" } else { "" };
+        let len = parts.iter().map(|p| p.len()).sum::<usize>() + newline.len();
+        let mut out = String::with_capacity(len);
+        parts.iter().for_each(|p| out.push_str(p));
+        out.push_str(newline);
+        out
+    };
+    if let Some(snapshot) = data["snapshot"].as_str() {
+        return if !terminal && incomplete(data) {
+            page(&[snapshot, "\n[", INCOMPLETE, "]"])
+        } else {
+            page(&[snapshot])
+        };
+    }
+    if let Some(csv) = data["csv"].as_str() {
+        return page(&[csv]);
+    }
+    if !terminal {
+        return data.to_string();
+    }
+    let mut text = if let Some(value) = data.get("value") {
+        value
+            .as_str()
+            .map_or_else(|| value.to_string(), str::to_owned)
+    } else if let Some(path) = data["path"].as_str() {
+        path.to_owned()
+    } else {
+        serde_json::to_string_pretty(data).unwrap_or_else(|_| data.to_string())
+    };
+    text.push('\n');
+    text
+}
 fn incomplete(data: &Value) -> bool {
     data.get("snapshot").is_some() && data["coverage"]["complete"] != true
 }

@@ -17,6 +17,28 @@ use protocol::*;
 use serde_json::Value;
 use std::{ffi::OsString, io::Write};
 
+/// The core usage guide (`skills get core`): setup, the snapshot loop, tabs, hand-offs, safety.
+const SKILL: &str = include_str!("../../../skill-data/core/SKILL.md");
+/// Details loaded with `skills get core --ref NAME`.
+const SKILL_REFERENCES: &[(&str, &str)] = &[
+    (
+        "input",
+        include_str!("../../../skill-data/core/references/input.md"),
+    ),
+    (
+        "tabs",
+        include_str!("../../../skill-data/core/references/tabs.md"),
+    ),
+    (
+        "data",
+        include_str!("../../../skill-data/core/references/data.md"),
+    ),
+    (
+        "more",
+        include_str!("../../../skill-data/core/references/more.md"),
+    ),
+];
+
 /// Writes to stdout without `println!`'s panic: a closed reader (`| head`) is ignored, other failures exit 1.
 fn out(text: std::fmt::Arguments) {
     if let Err(e) = std::io::stdout().lock().write_fmt(text)
