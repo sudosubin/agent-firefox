@@ -154,6 +154,7 @@ const POPUP: PopupHandlers = {
   "ui:pause": ({paused}) => setPaused(paused),
   "ui:eval": toggle("allowEval"),
   "ui:clipboard": toggle("allowClipboard"),
+  "ui:auto-borrow": toggle("autoBorrow"),
 };
 
 browser.runtime.onMessage.addListener((message, sender) => {

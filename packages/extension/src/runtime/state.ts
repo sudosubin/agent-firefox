@@ -47,6 +47,16 @@ export const busy = new Set<string>();
 /** Tab -> time until which agent commands may cause navigations there. */
 export const activity = new Map<number, number>(),
   agentNavigation = new Map<number, number>();
+/** Mutable flags shared across modules (ES module bindings cannot be reassigned by importers). */
+export const flags = {
+  paused: false,
+  allowEval: false,
+  allowClipboard: false,
+  autoBorrow: false,
+  connected: false,
+};
+/** Flags the popup sets; kept in storage.local under the same names. */
+export const PERSISTED_FLAGS = ["paused", "allowEval", "allowClipboard", "autoBorrow"] as const;
 export type PersistedFlag = (typeof PERSISTED_FLAGS)[number];
 export async function setFlag(name: PersistedFlag, value: boolean): Promise<void> {
   flags[name] = value;
