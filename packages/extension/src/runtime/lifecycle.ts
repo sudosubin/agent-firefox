@@ -3,6 +3,28 @@ import {AgentError, type Rpc} from "@extension/protocol/index";
 import {navigate} from "@extension/runtime/navigation";
 import {updatePolicyListener} from "@extension/runtime/requests";
 import {
+  type HoldReason,
+  type Session,
+  type TaskTab,
+  containerId,
+  holdTab,
+  release,
+  resolveSession,
+} from "@extension/runtime/session";
+import {
+  acquireLease,
+  assertTabContainer,
+  assignLabel,
+  getTab,
+  ownedTab,
+  recordOf,
+  resolveTabTarget,
+  selected,
+  shouldCleanup,
+  tabListing,
+  trackTab,
+} from "@extension/runtime/session-tabs";
+import {
   activity,
   agentNavigation,
   armed,
@@ -61,6 +83,17 @@ export function selectTab(session: Session, tab: TaskTab): void {
   }
   session.selected = tab.nativeTabId;
 }
+export async function sessionFor(rpc: Rpc, target?: browser.tabs.Tab): Promise<Session> {
+  const existing = sessions.get(rpc.session);
+  const requested = rpc.container ? await containerId(rpc.container) : undefined;
+  const session = resolveSession(existing, rpc, requested, target);
+  if (!existing) {
+    sessions.set(session.name, session);
+    updatePolicyListener();
+    await save();
+  }
+  return session;
+}
 export async function attach(
   session: Session,
   tab: browser.tabs.Tab,
@@ -76,6 +109,31 @@ export async function attach(
   }
   return record;
 }
+/** The tab a command runs in: an explicit --tab, else the session selection. */
+export async function commandTab(session: Session, rpc: Rpc): Promise<browser.tabs.Tab> {
+  if (rpc.tab === undefined) return selected(session);
+  const id = resolveTabTarget(session, rpc.tab);
+  ownedTab(session, id);
+  const tab = await getTab(id);
+  assertTabContainer(session, tab);
+  return tab;
+}
+export async function newTab(
+  session: Session,
+  url: string | undefined,
+  label: string | undefined,
+  rpc: Rpc,
+): Promise<Record<string, unknown>> {
+  const {tab, grouped} = await badges.create(session, rpc.args.window === true);
+  const record = await attach(session, tab, true);
+  if (label) assignLabel(session, record, label);
+  selectTab(session, record);
+  acquireLease(sessions.values(), session, tab.id!);
+  await save();
+  let loaded: Record<string, unknown> = {url: "about:blank"};
+  if (url) loaded = await agentNavigate(tab.id!, "open", url, rpc);
+  return {...record, ...loaded, container: session.container, grouped, groupId: session.groupId};
+}
 /** Runs an agent navigation; commits during it and 1s after (late redirects) are the agent's. */
 export async function agentNavigate(
   tabId: number,
@@ -89,6 +147,14 @@ export async function agentNavigate(
   } finally {
     agentNavigation.set(tabId, Date.now() + 1000);
   }
+}
+export async function listTabs(rpc: Rpc): Promise<Record<string, unknown>> {
+  const session = sessions.get(rpc.session);
+  const container = rpc.container ? await containerId(rpc.container) : undefined;
+  if (session && container && container !== session.container)
+    throw new AgentError("container_mismatch", "Session is bound to a different container", "none");
+  const tabs = await browser.tabs.query(container ? {cookieStoreId: container} : {});
+  return tabListing(tabs, sessions.values(), session, rpc.args.filter);
 }
 export function invalidateTab(id: number, frame?: number): void {
   content.clear(id);

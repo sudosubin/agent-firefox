@@ -4,11 +4,14 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
 
 ## Global options
 
+Global options may come before or after the command. Put literal text that starts like a flag after `--`. When a profile or container name is ambiguous, use its UUID or cookieStoreId. If an explicit target is not found, nothing falls back to another account or the active tab.
+
 <!-- globals:start (pnpm contracts:generate) -->
 
 - `--profile UUID|NAME`: Firefox profile UUID or name (defaults to the only connected profile)
   - A name works only when set in the popup and unique. A session never moves to another profile.
 - `--session NAME`: Task session name [env: AGENT_FIREFOX_SESSION] [default: default]
+- `--container ID|NAME`: Firefox container for a new session
 - `--tab TAB`: Run this command against a tab (N, tN or label) without changing selection
 - `--timeout MS`: Command timeout in milliseconds [default: 10000]
 - `--allowed-domains LIST`: Session domain allow-list, fixed when the session starts (a.com,*.b.com)
@@ -279,6 +282,9 @@ The installed CLI's `agent-firefox --help` and `agent-firefox COMMAND --help` ar
 
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `session [COMMAND]`: This session's tabs and policy; "session list" for all sessions
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `session list`: All sessions in the profile
+- `containers [COMMAND]`: Firefox containers
+- `containers list`: Firefox containers
+- `containers create <NAME>`: Create a container
 - <img src="assets/browserskill.webp" width="16" height="16" alt="BrowserSkill"> `request-help <MESSAGE>`: Ask the human for help; the task stays held until hand-back
   - Only the human's hand-back in the popup releases it; wait with wait --handback.
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `close [--all]`: End the task (Firefox keeps running)

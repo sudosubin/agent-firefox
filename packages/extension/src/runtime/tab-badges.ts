@@ -23,6 +23,38 @@ export class TabBadges {
 
   constructor(private log: (cause: unknown) => void) {}
 
+  /** A background tab in the session group; `window` opens an unfocused agent window. */
+  async create(
+    session: Session,
+    window = false,
+  ): Promise<{tab: browser.tabs.Tab; grouped: boolean}> {
+    if (window) {
+      const created = await browser.windows
+        .create({url: "about:blank", focused: false, cookieStoreId: session.container})
+        .catch(() =>
+          browser.windows.create({url: "about:blank", cookieStoreId: session.container}),
+        );
+      const tab = created.tabs![0];
+      session.windowId = created.id;
+      session.groupId = undefined;
+      return {tab, grouped: await this.group(session, tab)};
+    }
+    let windowId: number | undefined;
+    if (session.groupId !== undefined) {
+      try {
+        windowId = (await browser.tabGroups.get(session.groupId)).windowId;
+      } catch {
+        session.groupId = undefined;
+      }
+    }
+    const tab = await browser.tabs.create({
+      url: "about:blank",
+      active: false,
+      cookieStoreId: session.container,
+      ...(windowId === undefined ? {} : {windowId}),
+    });
+    return {tab, grouped: await this.group(session, tab)};
+  }
   private async group(session: Session, tab: browser.tabs.Tab): Promise<boolean> {
     this.grouping.add(tab.id!);
     try {

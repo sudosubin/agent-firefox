@@ -13,11 +13,38 @@ export function parseTabId(value: string): number {
     throw new AgentError("invalid_arguments", "Expected a Firefox tab ID: N or tN");
   return id;
 }
+export type TabLike = Pick<browser.tabs.Tab, "id" | "cookieStoreId">;
+export function tabContainer(tab: TabLike): string {
+  if (!tab.cookieStoreId)
+    throw new AgentError(
+      "containers_unavailable",
+      "Cannot determine the tab's container; no fallback",
+      "none",
+    );
+  return tab.cookieStoreId;
+}
+export function assertTabContainer(session: Session, tab: TabLike): void {
+  if (tabContainer(tab) !== session.container)
+    throw new AgentError(
+      "container_mismatch",
+      "Tab is in another container; use a separate session",
+      "none",
+    );
+}
 export function recordOf(
   session: Session | undefined,
   id: number | undefined,
 ): TaskTab | undefined {
   return session?.tabs.find((tab) => tab.nativeTabId === id);
+}
+export function trackTab(session: Session, tab: TabLike, created = false): TaskTab {
+  assertTabContainer(session, tab);
+  let record = recordOf(session, tab.id);
+  if (!record) {
+    record = {nativeTabId: tab.id!, id: tabHandle(tab.id!), created, key: crypto.randomUUID()};
+    session.tabs.push(record);
+  }
+  return record;
 }
 /** A tab this task opened or borrowed. Anything else must go through tab borrow. */
 export function ownedTab(session: Session | undefined, id: number): TaskTab {
@@ -81,6 +108,18 @@ export async function getTab(id: number): Promise<browser.tabs.Tab> {
       "none",
     );
   }
+}
+export async function selected(session: Session): Promise<browser.tabs.Tab> {
+  const record = recordOf(session, session.selected);
+  if (!record)
+    throw new AgentError(
+      "tab_gone",
+      "No tab selected; use tab N, tab select N, or tab new",
+      "none",
+    );
+  const tab = await getTab(record.nativeTabId);
+  assertTabContainer(session, tab);
+  return tab;
 }
 function groupOf(tab: browser.tabs.Tab): number | undefined {
   return tab.groupId === undefined || tab.groupId < 0 ? undefined : tab.groupId;

@@ -1,6 +1,7 @@
 {
   "manifest_version": 3,
   "name": "agent-firefox",
+  "description": "Let a trusted local agent use existing and new tabs in this Firefox profile and its containers. Agent-created tabs are grouped per task.",
   "browser_specific_settings": {
     "gecko": {
       "strict_min_version": "153.0",
@@ -18,6 +19,7 @@
     "sessions",
     "webNavigation",
     "cookies",
+    "contextualIdentities",
     "webRequest",
     "webRequestBlocking",
     "webRequestFilterResponse",

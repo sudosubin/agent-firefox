@@ -220,6 +220,8 @@ pub struct Request {
     pub session: String,
     #[serde(default, skip_serializing_if = "Optional::is_none")]
     pub profile: Optional<String>,
+    #[serde(default, skip_serializing_if = "Optional::is_none")]
+    pub container: Optional<String>,
     /// Command-scoped tab (native ID or session label); selection is unchanged.
     #[serde(default, skip_serializing_if = "Optional::is_none")]
     pub tab: Optional<String>,

@@ -14,6 +14,8 @@ export const READ_ONLY_ACTIONS = {
   "webmcp": ["list","result","enable",""]
 } as const;
 export const COMMANDS = {
+  "containers.list": {"scope":"profile","readOnly":true,"batch":false,"pausable":false},
+  "containers.create": {"scope":"profile","readOnly":false,"batch":false,"pausable":false},
   "tab.list": {"scope":"profile","readOnly":true,"batch":false,"pausable":true},
   "batch": {"scope":"session","readOnly":false,"batch":false,"pausable":false},
   "request-help": {"scope":"session","readOnly":false,"batch":false,"pausable":true},

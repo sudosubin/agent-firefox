@@ -22,6 +22,7 @@ const BROWSERSKILL: &[&str] = &[
     "unpair",
     "wait --handback",
 ];
+const OWN: &[&str] = &["containers"];
 /// The text after the one-line summary, as paragraphs.
 fn notes(long: Option<&clap::builder::StyledStr>, short: &str) -> Vec<String> {
     let long = long.map(|l| l.to_string()).unwrap_or_default();

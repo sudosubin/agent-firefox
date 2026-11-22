@@ -106,6 +106,39 @@ test("references enforce session/tab/frame/document identity and bounded evictio
   refs.clear(1);
   throwsCode(() => refs.target("task", 1, {selector: "@" + newest}), "stale_ref");
 });
+test("existing tabs attach without approval/exclusivity and cleanup only uses creation history", () => {
+  const session = (name: string): Session => ({
+    name,
+    nonce: name,
+    container: "firefox-default",
+    tabs: [],
+    held: false,
+  });
+  const first = session("first"),
+    second = session("second"),
+    actual = {id: 42, cookieStoreId: "firefox-default"};
+  const existing = trackTab(first, actual);
+  assert.equal(existing.id, "t42");
+  assert.equal(existing.created, false);
+  assert.equal(trackTab(second, actual).nativeTabId, 42);
+  assert.equal(shouldCleanup(first, existing, [first, second]), false);
+  const created = trackTab(first, {id: 43, cookieStoreId: "firefox-default"}, true);
+  assert(shouldCleanup(first, created, [first, second]));
+  trackTab(second, {id: 43, cookieStoreId: "firefox-default"});
+  assert(!shouldCleanup(first, created, [first, second]));
+  assert(shouldCleanup(first, created, [first]));
+  created.touched = true;
+  assert(!shouldCleanup(first, created, [first]));
+  throwsCode(
+    () => trackTab(first, {id: 44, cookieStoreId: "other-container"}),
+    "container_mismatch",
+  );
+  throwsCode(() => trackTab(first, {id: 45}), "containers_unavailable");
+  first.held = true;
+  throwsCode(() => canAct(first, false), "human_intervention");
+  assert.equal(parseTabId("42"), 42);
+  assert.equal(parseTabId("t42"), 42);
+});
 test("ending a session does not invalidate another session's refs to the same tab", () => {
   const refs = new References();
   const reference = {tab: 42, frame: 0, documentId: "doc", localRef: "l1"};

@@ -241,6 +241,58 @@ fn one_corpus_agrees_across_rust_serde_and_the_json_schema_with_every_dto_covere
 }
 
 #[test]
+fn real_cli_producer_requests_conform_to_the_dto_schemas_without_a_browser_or_mutation_replay() {
+    let (schemas, _) = Schemas::get();
+    let broker = Broker::new(|_| json!({"success": true, "data": {"value": "fixture"}}));
+    let commands: &[&[&str]] = &[
+        &["get", "title"],
+        &["click", "@e1"],
+        &["type", "#field", "hello"],
+        &["snapshot", "--delta"],
+        &[
+            "--profile",
+            "Fixture",
+            "--container",
+            "work",
+            "--session",
+            "task",
+            "get",
+            "url",
+        ],
+        &[
+            "--tab",
+            "docs",
+            "--allowed-domains",
+            "a.test,*.b.test",
+            "drag",
+            "@e1",
+            "@e2",
+        ],
+        &["click", "#save"],
+        &["cookies", "set", "name", "value"],
+    ];
+    for argv in commands {
+        let args: Vec<&str> = ["--json"].iter().chain(argv.iter()).copied().collect();
+        let result = broker.run(&args);
+        assert_eq!(result.status, 0, "{argv:?}: {result:?}");
+    }
+    let calls = broker.calls();
+    assert_eq!(calls.len(), commands.len());
+    for (index, call) in calls.iter().enumerate() {
+        assert!(schemas.valid("Request", call), "Request: {call}");
+        assert!(contracts::roundtrip("Request", call.clone()).is_ok());
+        // Router::prepare drops client-only metadata and adds these two fields.
+        let mut rpc = call.clone();
+        rpc.as_object_mut().unwrap().remove("role");
+        rpc["type"] = json!("rpc");
+        rpc["id"] = json!(format!("owned:{index}"));
+        assert!(schemas.valid("Rpc", &rpc), "Rpc: {rpc}");
+        let decoded = contracts::roundtrip("Rpc", rpc.clone());
+        assert!(decoded.is_ok(), "Rpc: {rpc} → {decoded:?}");
+    }
+}
+
+#[test]
 fn generating_the_contract_twice_yields_identical_files_equal_to_the_committed_ones() {
     let (first, second) = (temp_dir(), temp_dir());
     let files = contracts::contract();

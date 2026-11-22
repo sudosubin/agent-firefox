@@ -244,6 +244,7 @@
         "field": "title"
       },
       "session": "task",
+      "container": "firefox-default",
       "timeout": 1000,
       "deadline": 1000000
     }

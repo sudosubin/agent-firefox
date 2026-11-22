@@ -119,6 +119,7 @@ export interface Request {
   args: Args;
   session: string;
   profile?: string;
+  container?: string;
   /**
    * Command-scoped tab (native ID or session label); selection is unchanged.
    */

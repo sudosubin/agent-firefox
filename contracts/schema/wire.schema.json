@@ -398,6 +398,9 @@
         "profile": {
           "type": "string"
         },
+        "container": {
+          "type": "string"
+        },
         "tab": {
           "description": "Command-scoped tab (native ID or session label); selection is unchanged.",
           "type": "string"
@@ -475,6 +478,9 @@
           "type": "string"
         },
         "profile": {
+          "type": "string"
+        },
+        "container": {
           "type": "string"
         },
         "tab": {

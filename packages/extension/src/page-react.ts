@@ -52,6 +52,25 @@ function name(fiber: Fiber): string {
   if (fiber.tag === SUSPENSE) return "Suspense";
   return getDisplayName(fiber.type) || "Anonymous";
 }
+/** Roots bippy saw commit, else the containers React marks in the DOM (React loaded first). */
+function roots(): Fiber[] {
+  const found = [..._fiberRoots].map((root: FiberRoot) => root.current as Fiber);
+  if (found.length) return found;
+  for (const element of document.querySelectorAll("*")) {
+    const record = element as unknown as Record<string, unknown>;
+    for (const key of Object.keys(record))
+      if (key.startsWith("__reactContainer$")) {
+        const host = record[key] as Fiber;
+        // The container keeps the first HostRoot fiber; the FiberRoot knows the current one.
+        found.push(((host?.stateNode as {current?: Fiber})?.current ?? host) as Fiber);
+      }
+    const legacy = (record._reactRootContainer as {_internalRoot?: {current: Fiber}})?._internalRoot
+      ?.current;
+    if (legacy) found.push(legacy);
+    if (found.length >= 8) break;
+  }
+  return found;
+}
 /** Depth-first over every root, depth counting components only; false stops. */
 function walk(visit: (fiber: Fiber, depth: number) => boolean | void): void {
   let count = 0;

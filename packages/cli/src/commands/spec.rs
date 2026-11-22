@@ -79,6 +79,8 @@ macro_rules! commands {
     };
 }
 commands! {
+    CONTAINERS_LIST = "containers.list", Profile, "r";
+    CONTAINERS_CREATE = "containers.create", Profile, "";
     TAB_LIST = "tab.list", Profile, "rp";
     BATCH = "batch", Session, "";
     REQUEST_HELP = "request-help", Session, "p";

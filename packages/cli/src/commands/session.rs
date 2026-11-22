@@ -17,6 +17,11 @@ pub enum Cmd {
         #[command(subcommand)]
         op: Option<SessionOp>,
     },
+    /// Firefox containers
+    Containers {
+        #[command(subcommand)]
+        op: Option<ContainersOp>,
+    },
     /// Ask the human for help; the task stays held until hand-back
     ///
     /// Only the human's hand-back in the popup releases it; wait with wait --handback.
@@ -51,3 +56,38 @@ pub enum SessionOp {
     List,
 }
 
+#[derive(Subcommand, Debug)]
+pub enum ContainersOp {
+    /// Firefox containers
+    List,
+    /// Create a container
+    Create { name: String },
+}
+
+pub fn wire(command: Cmd) -> Result<Wire> {
+    let plain = |command| Wire::new(command, Args::default());
+    Ok(match command {
+        Cmd::Close { all: true } => plain(name::CLOSE_ALL),
+        Cmd::Close { all: false } => plain(name::CLOSE),
+        Cmd::Resume => plain(name::RESUME),
+        Cmd::Session { op: None } => plain(name::SESSION_INFO),
+        Cmd::Session {
+            op: Some(SessionOp::List),
+        } => plain(name::SESSION_LIST),
+        Cmd::Containers { op } => match op.unwrap_or(ContainersOp::List) {
+            ContainersOp::List => plain(name::CONTAINERS_LIST),
+            ContainersOp::Create { name } => {
+                Wire::new(name::CONTAINERS_CREATE, args(|a| a.name = some(name)))
+            }
+        },
+        Cmd::RequestHelp { message } => {
+            require(
+                !message.trim().is_empty() && message.chars().count() <= 500,
+                "request-help needs a 1..500 character message",
+            )?;
+            Wire::new(name::REQUEST_HELP, args(|a| a.text = some(message)))
+        }
+        Cmd::Confirm { id } => Wire::new(name::CONFIRM, token(&id)),
+        Cmd::Deny { id } => Wire::new(name::DENY, token(&id)),
+    })
+}

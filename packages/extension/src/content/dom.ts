@@ -223,6 +223,57 @@ function contentName(element: HTMLElement, hidden = false): string {
   }
   return normalize(text(element)).slice(0, MAX_NAME);
 }
+/** Containers and fields: never named from their (possibly huge) content. */
+const NO_CONTENT = new Set([
+  "textbox",
+  "searchbox",
+  "combobox",
+  "listbox",
+  "main",
+  "navigation",
+  "complementary",
+  "article",
+  "list",
+  "table",
+  "rowgroup",
+  "group",
+  "region",
+  "form",
+  "dialog",
+  "banner",
+  "contentinfo",
+  "figure",
+]);
+/**
+ * Accessible name per accname, else visible text for non-container roles: the library misses
+ * closed shadow roots, ARIA fallback roles ("unknown switch") and paragraph or list item text.
+ */
+export function name(element: HTMLElement, elementRole: string): string {
+  if (elementRole === "text")
+    return normalize(
+      [...element.childNodes]
+        .filter((node) => node.nodeType === Node.TEXT_NODE)
+        .map((node) => node.textContent)
+        .join(" "),
+    ).slice(0, MAX_NAME);
+  let label = "";
+  try {
+    label = normalize(computeAccessibleName(element)).slice(0, MAX_NAME);
+  } catch {}
+  if (!label && !NO_CONTENT.has(elementRole)) label = contentName(element);
+  if (
+    !label &&
+    element.localName === "input" &&
+    ["button", "submit", "reset"].includes((element as HTMLInputElement).type)
+  )
+    label = (element as HTMLInputElement).value;
+  return (
+    label ||
+    normalize(element.getAttribute("title")) ||
+    normalize(element.getAttribute("placeholder"))
+  ).slice(0, MAX_NAME);
+}
+
 export class DocumentRefs {
   readonly documentId = crypto.randomUUID();
   private nodes = new Map<string, HTMLElement>();

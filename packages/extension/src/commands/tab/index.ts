@@ -13,6 +13,15 @@ import {
 import {normalizeUrl} from "@extension/runtime/navigation";
 import {assertAllowed} from "@extension/runtime/policy";
 import type {Session} from "@extension/runtime/session";
+import {
+  assertTabContainer,
+  leaseHolder,
+  ownedTab,
+  recordOf,
+  selected,
+  tabHandle,
+  tabInfo,
+} from "@extension/runtime/session-tabs";
 import {assertControl, badges, flags, logError, save, sessions} from "@extension/runtime/state";
 import {deadlineOf, sleep} from "@extension/runtime/time";
 /** The human approves a borrow in the popup first, unless borrowing without asking is on. */
@@ -122,6 +131,22 @@ export const handlers: Handlers = {
       return newTab(session, args.url ? normalizeUrl(args.url) : undefined, args.label, rpc);
     },
   },
+  "tab.select": {
+    targetsTab: true,
+    // Existing tabs of the human go through tab borrow.
+    ownedTarget: true,
+    session: async ({session, target}) => {
+      assertControl(session);
+      if (!target)
+        throw new AgentError("invalid_arguments", "tab select requires a tab ID", "none");
+      assertTabContainer(session, target);
+      assertAllowed(session, target.url);
+      const record = ownedTab(session, target.id!);
+      selectTab(session, record);
+      await save();
+      return tabInfo(target, record, session);
+    },
+  },
   "tab.close": {
     targetsTab: true,
     // Opened or borrowed tabs only; a borrowed one really closes.
@@ -155,5 +180,13 @@ export const handlers: Handlers = {
   "tab.return": {
     targetsTab: true,
     session: async ({session, target}) => returnTab(session, target || (await selected(session))),
+  },
+  "tab.keep": {
+    targetsTab: true,
+    session: async ({session, target, args}) => {
+      const tab = target || (await selected(session));
+      assertTabContainer(session, tab);
+      return keepTab(tab, args.action || "default");
+    },
   },
 };

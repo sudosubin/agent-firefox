@@ -5,6 +5,8 @@ import {
   validateAllowedDomains,
 } from "@extension/protocol/index";
 import type {Route} from "@extension/runtime/traffic";
+import {type TabLike, recordOf, tabContainer} from "@extension/runtime/session-tabs";
+
 /** Sessions: creating or matching one per request, holds and hand-back. */
 
 /** Why a session stopped accepting mutations until hand-back. */
@@ -26,6 +28,7 @@ export interface TaskTab {
 export interface Session {
   name: string;
   nonce: string;
+  container: string;
   selected?: number;
   tabs: TaskTab[];
   held: boolean;
@@ -107,6 +110,13 @@ export function resolveSession(
   }
   if (!["open", "tab.new", "request-help"].includes(request.command) && !target)
     throw new AgentError("session_not_found", "Start with open, tab new, or tab N");
+  const inferred = target ? tabContainer(target) : undefined;
+  if (requested && inferred && requested !== inferred)
+    throw new AgentError(
+      "container_mismatch",
+      "Tab is in another container; use a separate session",
+      "none",
+    );
   return {
     name: request.session,
     nonce: crypto.randomUUID(),
@@ -117,6 +127,24 @@ export function resolveSession(
     ...(policy ? {actionPolicy: policy} : {}),
     ...(confirmActions ? {confirmActions} : {}),
   };
+}
+export async function containerId(value?: string): Promise<string> {
+  if (!value || value === "firefox-default") return "firefox-default";
+  let identities: browser.contextualIdentities.ContextualIdentity[];
+  try {
+    identities = await browser.contextualIdentities.query({});
+  } catch {
+    throw new AgentError("containers_unavailable", "Containers are disabled or unavailable");
+  }
+  const matches = identities.filter(
+    (identity) => value === identity.cookieStoreId || value === identity.name,
+  );
+  if (matches.length !== 1)
+    throw new AgentError(
+      matches.length ? "ambiguous_container" : "container_not_found",
+      "Select a unique existing container ID; no fallback to default",
+    );
+  return matches[0].cookieStoreId;
 }
 /** Holds every session tracking the tab. A help request keeps its reason. */
 export function holdTab(sessions: Iterable<Session>, id: number, reason: HoldReason): boolean {

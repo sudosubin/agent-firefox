@@ -1,3 +1,5 @@
+/** data: extract, transfers, container isolation, cookies/storage CRUD, state save/load. */
+import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import fsSync from "node:fs";
 import path from "node:path";
@@ -120,6 +122,77 @@ export async function verify(context: Context): Promise<void> {
 
   await verifyContainers(context);
   await verifyState(context);
+}
+
+async function verifyContainers(context: Context): Promise<void> {
+  const {run, profile, origin, root, log} = context;
+  const ca = (await run(["containers", "create", "AF test A"])).container.cookieStoreId;
+  const cb = (await run(["containers", "create", "AF test B"])).container.cookieStoreId;
+  const inContainer = (name: string, container: string, args: string[]) =>
+    run(["--profile", profile.id, "--session", name, "--container", container, ...args]);
+  for (const [name, container, value] of [
+    ["a", ca, "alpha"],
+    ["b", cb, "beta"],
+  ]) {
+    await inContainer(name, container, ["open", origin + "/state"]);
+    assert.equal(
+      (await inContainer(name, container, ["get", "text", "#state-output"])).value,
+      "empty",
+    );
+    await inContainer(name, container, ["fill", "#state-value", value]);
+    await inContainer(name, container, ["click", "#save-state"]);
+  }
+  await inContainer("a", ca, ["reload"]);
+  assert.equal((await inContainer("a", ca, ["get", "text", "#state-output"])).value, "alpha");
+  assert.match((await inContainer("a", ca, ["get", "text", "#cookie-output"])).value, /alpha/);
+  assert.equal(
+    (await run(["--session", "a", "--container", cb, "get", "url"], false)).code,
+    "container_mismatch",
+  );
+  assert.equal(
+    (await run(["--session", "missing", "--container", "not-existing", "open", origin], false))
+      .code,
+    "container_not_found",
+  );
+  log(
+    "existing container reuse, same-origin cookie/localStorage separation, no container fallback",
+  );
+  for (const [name, container, value] of [
+    ["a", ca, "alpha"],
+    ["b", cb, "beta"],
+  ]) {
+    await inContainer(name, container, [
+      "cookies",
+      "set",
+      JSON.stringify({name: "af-cli", value, path: "/", httpOnly: true}),
+    ]);
+    await inContainer(name, container, ["storage", "local", "set", "cli-state", value]);
+  }
+  assert.equal(
+    (await inContainer("a", ca, ["cookies", "get", "af-cli"])).cookies[0].value,
+    "alpha",
+  );
+  assert.equal((await inContainer("b", cb, ["cookies", "get", "af-cli"])).cookies[0].value, "beta");
+  assert.equal(
+    (await inContainer("a", ca, ["storage", "local", "get", "cli-state"])).value,
+    "alpha",
+  );
+  assert.equal(
+    (await inContainer("b", cb, ["storage", "local", "get", "cli-state"])).value,
+    "beta",
+  );
+  await inContainer("a", ca, ["storage", "session", "set", "one-tab", "yes"]);
+  assert.equal((await inContainer("a", ca, ["storage", "session", "get", "one-tab"])).value, "yes");
+  await inContainer("a", ca, ["download", "#cookie-download", path.join(root, "cookie-a.txt")]);
+  const cookieEcho = await fs.readFile(path.join(root, "cookie-a.txt"), "utf8");
+  assert.match(cookieEcho, /af-cli=alpha/);
+  assert(!cookieEcho.includes("beta"));
+  await inContainer("a", ca, ["cookies", "clear", "af-cli"]);
+  assert.equal((await inContainer("a", ca, ["cookies", "get", "af-cli"])).cookies.length, 0);
+  assert.equal((await inContainer("b", cb, ["cookies", "get", "af-cli"])).cookies[0].value, "beta");
+  await inContainer("a", ca, ["storage", "local", "clear", "cli-state"]);
+  assert.equal((await inContainer("a", ca, ["storage", "local", "get", "cli-state"])).value, null);
+  log("cookie/local/session-storage CRUD and authenticated download preserve container isolation");
 }
 
 async function verifyState(context: Context): Promise<void> {

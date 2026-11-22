@@ -30,6 +30,27 @@ export async function waitHandback(session: Session, rpc: Rpc): Promise<Record<s
   return {satisfied: true, next: "Take a fresh snapshot before acting"};
 }
 export const handlers: Handlers = {
+  "containers.list": {
+    profile: async () => ({
+      containers: [
+        {name: "Default", cookieStoreId: "firefox-default"},
+        ...(await browser.contextualIdentities.query({})),
+      ],
+    }),
+  },
+  "containers.create": {
+    profile: async ({args}) => {
+      if (!args.name?.trim() || args.name.length > 80)
+        throw new AgentError("invalid_arguments", "Container name must be 1..80 characters");
+      return {
+        container: await browser.contextualIdentities.create({
+          name: args.name,
+          color: "blue",
+          icon: "briefcase",
+        }),
+      };
+    },
+  },
   "close.all": {
     profile: async () => {
       const closed: Record<string, unknown> = {};

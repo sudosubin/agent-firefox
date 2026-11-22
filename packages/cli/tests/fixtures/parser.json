@@ -2871,6 +2871,98 @@
       }
     },
     {
+      "argv": ["--json", "containers"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "containers.list",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "containers"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "containers.list",
+          "args": {},
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
+      "argv": ["--json", "containers", "create", "Work"],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "containers.create",
+          "args": {
+            "name": "Work"
+          },
+          "flags": {
+            "json": true,
+            "session": "default",
+            "timeout": 10000
+          }
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "containers",
+        "create",
+        "Work"
+      ],
+      "expected": {
+        "success": true,
+        "data": {
+          "command": "containers.create",
+          "args": {
+            "name": "Work"
+          },
+          "flags": {
+            "json": true,
+            "session": "태스크",
+            "timeout": 1234,
+            "profile": "00000000-0000-4000-8000-000000000001",
+            "container": "Work"
+          }
+        }
+      }
+    },
+    {
       "argv": ["--json", "find", "role", "button", "click", "--name", "Save", "--exact"],
       "expected": {
         "success": true,
@@ -4543,6 +4635,39 @@
         "error": {
           "code": "invalid_arguments",
           "message": "unrecognized subcommand 'bad'"
+        }
+      }
+    },
+    {
+      "argv": ["--json", "containers", "list", "extra"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "unexpected argument 'extra' found"
+        }
+      }
+    },
+    {
+      "argv": [
+        "--json",
+        "--profile",
+        "00000000-0000-4000-8000-000000000001",
+        "--session",
+        "태스크",
+        "--container",
+        "Work",
+        "--timeout",
+        "1234",
+        "containers",
+        "list",
+        "extra"
+      ],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "unexpected argument 'extra' found"
         }
       }
     },

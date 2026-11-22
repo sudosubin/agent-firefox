@@ -42,9 +42,35 @@ export async function edit(
   let range: Range | undefined;
   let start = 0,
     end = before.length;
+  if (textControl(element)) {
+    if (append) {
+      start = element.selectionStart ?? before.length;
+      end = element.selectionEnd ?? start;
+    }
+  } else {
+    const selection = element.ownerDocument.getSelection();
+    if (append && selection?.rangeCount) {
+      const selected = selection.getRangeAt(0);
+      if (element.contains(selected.startContainer) && element.contains(selected.endContainer))
+        range = selected.cloneRange();
+    }
+    if (!range) {
+      range = element.ownerDocument.createRange();
+      range.selectNodeContents(element);
+      if (append) range.collapse(false);
+    }
+    const prefix = element.ownerDocument.createRange();
+    prefix.selectNodeContents(element);
+    prefix.setEnd(range.startContainer, range.startOffset);
+    start = prefix.toString().length;
+    end = start + range.toString().length;
+  }
   const expected = before.slice(0, start) + text + before.slice(end);
   const selectionBefore = textControl(element)
     ? [element.selectionStart, element.selectionEnd]
+    : undefined;
+  const rangeBefore = range
+    ? [range.startContainer, range.startOffset, range.endContainer, range.endOffset]
     : undefined;
   if (
     !element.dispatchEvent(
@@ -58,6 +84,28 @@ export async function edit(
   )
     throw new AgentError("page_cancelled", "Page cancelled the edit");
   assertControl();
+  if (
+    !element.isConnected ||
+    value() !== before ||
+    (append &&
+      textControl(element) &&
+      selectionBefore &&
+      (element.selectionStart !== selectionBefore[0] ||
+        element.selectionEnd !== selectionBefore[1])) ||
+    (range &&
+      rangeBefore &&
+      (range.startContainer !== rangeBefore[0] ||
+        range.startOffset !== rangeBefore[1] ||
+        range.endContainer !== rangeBefore[2] ||
+        range.endOffset !== rangeBefore[3] ||
+        !element.contains(range.startContainer) ||
+        !element.contains(range.endContainer)))
+  )
+    throw new AgentError(
+      "edit_not_applied",
+      "Page changed the edit target during beforeinput; inspect before retrying",
+      "unknown",
+    );
   const native = editorEdit(element, text, start, end, before.length, range, inputType);
   if (!native) synthetic(element, text, start, expected, range, inputType);
   element.dispatchEvent(new Event("change", {bubbles: true}));

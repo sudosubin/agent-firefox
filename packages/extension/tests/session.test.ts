@@ -20,6 +20,32 @@ import {References} from "@extension/runtime/references";
 import {errorCode, throwsCode} from "@extension-tests/helpers";
 
 const session = (name: string) => resolveSession(undefined, {command: "open", session: name});
+const tab = (id: number, container = "firefox-default") =>
+  ({
+    id,
+    cookieStoreId: container,
+    url: "https://example.test/",
+    title: "Page",
+    windowId: 1,
+    active: false,
+    discarded: false,
+  }) as browser.tabs.Tab;
+
+test("session resolution infers once, rejects explicit mismatches and never adopts a tab implicitly", () => {
+  const request = {command: "tab.select", session: "existing"},
+    actual = tab(42, "blue");
+  const bound = resolveSession(undefined, request, undefined, actual);
+  assert.equal(bound.container, "blue");
+  assert.deepEqual(bound.tabs, []);
+  assert.equal(resolveSession(bound, request, undefined, tab(43, "red")), bound);
+  assert.equal(bound.container, "blue");
+  throwsCode(() => resolveSession(bound, request, "red"), "container_mismatch");
+  throwsCode(() => resolveSession(undefined, request, "red", actual), "container_mismatch");
+  throwsCode(() => resolveSession(undefined, request), "session_not_found");
+  assert.equal(session("new").container, "firefox-default");
+  assert(!("nonce" in sessionInfo(bound)));
+  assert.equal(typeof bound.nonce, "string");
+});
 test("tab listing reports every tab with stable creation/selection metadata without mutating sessions", () => {
   const first = session("first"),
     second = session("second"),
@@ -59,6 +85,20 @@ test("human input holds every attached session but only touches that tab", () =>
   assert.equal(sibling.touched, undefined);
   assert(!holdTab([first, second, third], 99, "human_input"));
 });
+test("container lookup accepts unique IDs/names and never falls back on API failure or ambiguity", async () => {
+  const query = vi.fn(async () => [
+    {cookieStoreId: "blue", name: "Work"},
+    {cookieStoreId: "red", name: "Work"},
+  ]);
+  vi.stubGlobal("browser", {contextualIdentities: {query}});
+  assert.equal(await containerId(), "firefox-default");
+  assert.equal(query.mock.calls.length, 0);
+  assert.equal(await containerId("blue"), "blue");
+  await assert.rejects(containerId("Work"), errorCode("ambiguous_container"));
+  await assert.rejects(containerId("missing"), errorCode("container_not_found"));
+  query.mockRejectedValueOnce(new Error("disabled"));
+  await assert.rejects(containerId("blue"), errorCode("containers_unavailable"));
+});
 test("navigation URL normalization keeps the HTTP(S)-only policy", () => {
   assert.equal(normalizeUrl("example.test/path"), "https://example.test/path");
   assert.equal(normalizeUrl("http://example.test/"), "http://example.test/");
@@ -69,6 +109,65 @@ test("navigation URL normalization keeps the HTTP(S)-only policy", () => {
     "http://example.test:bad",
   ])
     throwsCode(() => normalizeUrl(url), "unsupported_url");
+});
+test("page commands retain frame/document binding and recheck human hold before granting control", async () => {
+  const current: Session = session("page"),
+    actual = tab(42);
+  trackTab(current, actual);
+  current.selected = 42;
+  let holdDuringPing = false;
+  const sendMessage = vi.fn(
+    async (
+      _id: number,
+      message: {type: string; command?: string; args?: Args},
+      options?: {frameId?: number},
+    ) => {
+      if (message.command === "ping" && holdDuringPing) current.held = true;
+      return {ok: true, data: {applied: true, frameId: options?.frameId}};
+    },
+  );
+  vi.stubGlobal("browser", {tabs: {get: vi.fn(async () => actual), sendMessage}});
+  const refs = new References(),
+    ref = refs.add({nonce: current.nonce, tab: 42, frame: 4, documentId: "doc", localRef: "l1"});
+  const page = new ContentCommands(new ContentBridge(), refs, (s) => canAct(s, false));
+  const rpc = (command: string, args: Args): Rpc => ({
+    type: "rpc",
+    protocol: PROTOCOL,
+    id: "page",
+    session: current.name,
+    command,
+    args,
+    timeout: 100,
+    deadline: Date.now() + 1000,
+  });
+  await page.execute(current, rpc("fill", {selector: "@" + ref, text: "value"}), actual);
+  const action = sendMessage.mock.calls.find(([, message]) => message.command === "fill")!;
+  assert.equal(action[0], 42);
+  assert.equal(action[2]?.frameId, 4);
+  assert.deepEqual(action[1].args, {
+    selector: undefined,
+    text: "value",
+    timeout: 100,
+    localRef: "l1",
+    documentId: "doc",
+  });
+  sendMessage.mockClear();
+  holdDuringPing = true;
+  await assert.rejects(
+    page.execute(current, rpc("fill", {selector: "@" + ref, text: "blocked"}), actual),
+    errorCode("human_intervention"),
+  );
+  assert(
+    !sendMessage.mock.calls.some(
+      ([, message]) => message.type === "af:grant" || message.command === "fill",
+    ),
+  );
+  holdDuringPing = false;
+  sendMessage.mockClear();
+  await page.execute(current, rpc("get", {field: "text", selector: "#field"}), actual);
+  assert(!sendMessage.mock.calls.some(([, message]) => message.type === "af:grant"));
+  actual.cookieStoreId = "other";
+  await assert.rejects(selected(current), errorCode("container_mismatch"));
 });
 test("tabs resolve by native ID or session label, never by position", () => {
   const current = session("labels");
@@ -146,6 +245,49 @@ test("a created tab moved out of the session group by a human stays addressable 
   assert.equal(resolveTabTarget(current, "t42"), 42);
   assert(tabs.onGroupRemoved([current], 5));
   assert.equal(current.groupId, undefined);
+});
+test("new task tabs join one session group in the group window", async () => {
+  const current = session("grouping");
+  const created: object[] = [],
+    grouped: object[] = [],
+    updated: object[] = [];
+  let nextId = 100;
+  vi.stubGlobal("browser", {
+    tabs: {
+      create: vi.fn(async (options: object) => {
+        created.push(options);
+        return {...tab(nextId++), windowId: 9};
+      }),
+      group: vi.fn(async (options: {groupId?: number}) => {
+        grouped.push(options);
+        return options.groupId ?? 5;
+      }),
+    },
+    tabGroups: {
+      get: vi.fn(async () => ({id: 5, windowId: 9})),
+      update: vi.fn(async (id: number, options: object) => updated.push({id, ...options})),
+    },
+    action: {
+      setBadgeText: vi.fn(async () => {}),
+      setBadgeBackgroundColor: vi.fn(async () => {}),
+      setTitle: vi.fn(async () => {}),
+    },
+  });
+  const tabs = new TabBadges(() => {});
+  assert.equal((await tabs.create(current)).grouped, true);
+  assert.equal(current.groupId, 5);
+  assert.equal((await tabs.create(current)).grouped, true);
+  assert.deepEqual(grouped, [
+    {tabIds: [100], createProperties: {windowId: 9}},
+    {tabIds: [101], groupId: 5},
+  ]);
+  assert.deepEqual(created[1], {
+    url: "about:blank",
+    active: false,
+    cookieStoreId: "firefox-default",
+    windowId: 9,
+  });
+  assert.deepEqual(updated[0], {id: 5, title: "agent · grouping", color: "cyan", collapsed: false});
 });
 test("only address-bar, bookmark or idle reload/history navigations count as human", () => {
   const now = 1000;

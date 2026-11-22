@@ -145,6 +145,55 @@ async function verifyTaskGroups(context: Context): Promise<void> {
   log("per-tab mutation lease and per-session concurrency within one profile");
 }
 
+/** Tabs of two containers this group creates for itself (sessions tab-a/tab-b). */
+async function verifyContainerTabs(context: Context): Promise<void> {
+  const {run, as, profile, origin, log} = context;
+  const ca = (await run(["containers", "create", "AF tab A"])).container.cookieStoreId;
+  const cb = (await run(["containers", "create", "AF tab B"])).container.cookieStoreId;
+  for (const [name, container, value] of [
+    ["tab-a", ca, "alpha"],
+    ["tab-b", cb, "beta"],
+  ]) {
+    const inContainer = (args: string[]) =>
+      run(["--profile", profile.id, "--session", name, "--container", container, ...args]);
+    await inContainer(["open", origin + "/state"]);
+    await inContainer(["fill", "#state-value", value]);
+    await inContainer(["click", "#save-state"]);
+  }
+  const inSession = (name: string, args: string[], success = true) => as(name)(args, success);
+  const allContainers = await inSession("container-list", ["tab"]);
+  const aTab = allContainers.tabs.find((tab: any) => tab.createdBy === "tab-a"),
+    bTab = allContainers.tabs.find((tab: any) => tab.createdBy === "tab-b");
+  assert(aTab && bTab);
+  const filtered = await inSession("container-list", ["--container", cb, "tab"]);
+  assert(filtered.tabs.every((tab: any) => tab.container === cb));
+  await inSession("direct-container", ["tab", "borrow", aTab.id]);
+  assert.equal((await inSession("direct-container", ["session"])).container, ca);
+  assert.equal(
+    (await inSession("direct-container", ["get", "text", "#state-output"])).value,
+    "alpha",
+  );
+  assert.equal(
+    (await inSession("direct-container", ["tab", "borrow", bTab.id], false)).code,
+    "container_mismatch",
+  );
+  assert.equal(
+    (await inSession("wrong-container", ["--container", cb, "tab", "borrow", aTab.id], false)).code,
+    "container_mismatch",
+  );
+  assert(
+    !(await run(["session", "list"])).sessions.some(
+      (session: any) => session.name === "wrong-container",
+    ),
+  );
+  assert((await inSession("direct-container", ["close"])).preserved.includes(aTab.nativeTabId));
+  log(
+    "all-container tab discovery, explicit container filtering and first-selection container inference without fallback",
+  );
+  await as("tab-a")(["close"]);
+  await as("tab-b")(["close"]);
+}
+
 async function verifySharing(context: Context): Promise<void> {
   const {as, ref, origin, driver, log} = context;
   const inSession = (name: string, args: string[], success = true) => as(name)(args, success);

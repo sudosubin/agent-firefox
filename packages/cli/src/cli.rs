@@ -18,6 +18,22 @@ Input is DOM-synthetic (untrusted events). eval runs only when the human enables
 Human input or navigation in a task tab holds the task until explicit hand-back.
 Task close preserves existing/human-touched/shared tabs.";
 
+#[derive(Parser, Debug)]
+#[command(
+    name = "agent-firefox",
+    version,
+    about = "Firefox profile/container automation for AI agents",
+    help_template = "{name} {version} — {about}\n\n{usage-heading} {usage}\n\n{all-args}{after-help}",
+    after_help = NOTES,
+    max_term_width = 100
+)]
+pub(crate) struct Cli {
+    #[command(flatten)]
+    global: Global,
+    #[command(subcommand)]
+    command: Option<Command>,
+}
+
 #[derive(Options, Debug, Default, PartialEq)]
 pub(crate) struct Global {
     /// Firefox profile UUID or name (defaults to the only connected profile)
@@ -28,6 +44,9 @@ pub(crate) struct Global {
     /// Task session name [env: AGENT_FIREFOX_SESSION] [default: default]
     #[arg(long, global = true, value_name = "NAME")]
     session: Option<String>,
+    /// Firefox container for a new session
+    #[arg(long, global = true, value_name = "ID|NAME")]
+    container: Option<String>,
     /// Run this command against a tab (N, tN or label) without changing selection
     #[arg(long, global = true, value_name = "TAB")]
     tab: Option<String>,
@@ -86,6 +105,8 @@ pub struct Flags {
     pub timeout: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub profile: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub container: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tab: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
