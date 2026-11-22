@@ -11,6 +11,7 @@ import {VERSION, PROTOCOL, type Result} from "@extension/protocol/index";
 import {Driver, until} from "@extension-tests/e2e/driver";
 import {createFixture} from "@extension-tests/e2e/fixture";
 import {createContext, forGroup, type Context} from "@extension-tests/e2e/context";
+import * as lifecycle from "@extension-tests/e2e/lifecycle";
 import * as navigate from "@extension-tests/e2e/groups/navigate";
 import * as observe from "@extension-tests/e2e/groups/observe";
 import * as act from "@extension-tests/e2e/groups/act";
