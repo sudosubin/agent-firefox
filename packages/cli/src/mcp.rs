@@ -305,6 +305,21 @@ mod tests {
         }
     }
     #[test]
+    fn tools_keep_cross_session_and_secret_commands_in_the_cli() {
+        for (tool, args) in [
+            ("af_session", json!({"command": "close", "args": ["--all"]})),
+            (
+                "af_automation",
+                json!({"command": "auth", "args": ["save", "s", "--url", "u", "--username", "n", "--password", "p"]}),
+            ),
+        ] {
+            let refused = call_tool(tool, args);
+            assert_eq!(refused["isError"], true, "{tool}");
+            let text = refused["content"][0]["text"].as_str().unwrap();
+            assert!(text.contains("CLI"), "{tool}: {text}");
+        }
+    }
+    #[test]
     fn tools_reject_policy_overrides() {
         let escape = call_tool(
             "af_act",
