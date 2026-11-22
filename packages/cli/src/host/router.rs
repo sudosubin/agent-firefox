@@ -125,6 +125,17 @@ impl<B: Bindings> Router<B> {
         })?;
         Ok(format!("{}-{:x}", self.nonce, self.sequence))
     }
+    pub fn stats(&self) -> Value {
+        json!({
+            "profile": self.info.id,
+            "pid": std::process::id(),
+            "bindings": self.owned.len(),
+            "pending": self.pending.len(),
+            "busySessions": self.busy.len(),
+            "queued": self.writer.max_capacity() - self.writer.capacity(),
+            "limits": self.limits.json(),
+        })
+    }
     pub fn prepare(&mut self, request: Request) -> Result<Dispatch> {
         if request.protocol.0 != PROTOCOL {
             return Err(Error::new(

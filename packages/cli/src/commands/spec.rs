@@ -198,6 +198,7 @@ commands! {
     DOCTOR_FIX = "doctor.fix", Cli, "";
     PROFILES = "profiles", Host, "r";
     DOCTOR = "doctor", Host, "r";
+    HOST_STATS = "host.stats", Host, "r";
 }
 /// Commands that are read-only only for some actions. "" stands for no action.
 pub const READ_ONLY_ACTIONS: &[(&str, &[&str])] = &[

@@ -191,6 +191,11 @@ impl Fixture {
     fn request(&self, profile: &str, command: &str, session: &str) -> Value {
         self.send(profile, command, session).next()
     }
+    fn stats(&self, profile: &str) -> Value {
+        let result = self.request(profile, "host.stats", "guard");
+        assert_eq!(result["success"], true, "{result}");
+        result["data"].clone()
+    }
     /// Waits up to five seconds for PREDICATE.
     fn until(&self, mut predicate: impl FnMut() -> bool) {
         poll(Duration::from_secs(5), || predicate().then_some(()))
@@ -226,6 +231,76 @@ fn hello_gets_a_private_per_profile_socket_and_an_old_protocol_gets_none() {
 }
 
 #[test]
+fn a_duplicate_host_is_refused_closing_stdin_removes_the_socket_and_bound_sessions_fail_closed() {
+    let fixture = Fixture::new();
+    let (a, b) = (uuid(), uuid());
+    let mut ha = Host::started(fixture.path(), &a, &[]);
+    let mut hb = Host::started(fixture.path(), &b, &[]);
+    let binding = fixture.send(&a, "click", "bound");
+    let rpc = ha.next();
+    ha.answer(&rpc, "ok");
+    assert_eq!(binding.next()["success"], true);
+
+    let mut duplicate = Host::launch(fixture.path(), &a, &[], PROTOCOL);
+    assert_eq!(duplicate.next()["error"]["code"], "duplicate_profile");
+    clean_exit(duplicate.exited());
+    assert_eq!(fixture.stats(&a)["profile"], a.as_str());
+    // With a gone, "bound" must not fall back to b.
+    ha.close_stdin();
+    clean_exit(ha.exited());
+    fixture.gone(&a);
+    let unbound = fixture
+        .cli(&["--session", "bound", "get", "title"])
+        .join()
+        .unwrap();
+    assert_eq!(
+        unbound["error"]["code"], "profile_not_connected",
+        "{unbound}"
+    );
+    let mismatch = fixture
+        .cli(&["--session", "bound", "--profile", &b, "get", "title"])
+        .join()
+        .unwrap();
+    assert_eq!(mismatch["error"]["code"], "profile_mismatch", "{mismatch}");
+    let mut reconnected = Host::started(fixture.path(), &a, &["bound"]);
+    let routed = fixture.cli(&["--session", "bound", "get", "title"]);
+    let rpc = reconnected.next();
+    reconnected.answer(&rpc, "ok");
+    assert_eq!(routed.join().unwrap()["success"], true);
+    hb.close_stdin();
+    clean_exit(hb.exited());
+}
+
+#[test]
+fn response_slots_stay_charged_through_stalled_client_writes_and_an_excess_result_waits() {
+    let fixture = Fixture::new();
+    let slots = limits()["responseSlots"].as_u64().unwrap();
+    let a = uuid();
+    let mut host = Host::started(fixture.path(), &a, &[]);
+    let big = "x".repeat(4 * 1024 * 1024);
+    // Clients that never read: each held 4 MiB result fills its socket buffer.
+    let mut stalled = Vec::new();
+    for i in 0..slots {
+        let mut peer = UnixStream::connect(fixture.socket(&a)).unwrap();
+        write_json_line(&mut peer, &packet("get", &format!("slow{i}"))).unwrap();
+        stalled.push(peer);
+        let rpc = host.next();
+        host.answer(&rpc, &big);
+        fixture.until(|| fixture.stats(&a)["pending"] == 0);
+    }
+    assert_eq!(fixture.stats(&a)["responsesHeld"], slots);
+    let fifth = fixture.send(&a, "get", "fifth");
+    let rpc = host.next();
+    host.answer(&rpc, "ok");
+    // Negative check: nothing signals the answer was parked, so allow time for a wrong delivery to clear `pending`.
+    thread::sleep(Duration::from_millis(30));
+    assert_eq!(fixture.stats(&a)["pending"], 1);
+    drop(stalled);
+    assert_eq!(fifth.next()["success"], true);
+    fixture.until(|| fixture.stats(&a)["responsesHeld"] == 0);
+}
+
+#[test]
 fn an_incomplete_request_expires_rather_than_occupying_admission_forever() {
     let fixture = Fixture::new();
     let a = uuid();
@@ -247,6 +322,38 @@ fn an_incomplete_request_expires_rather_than_occupying_admission_forever() {
 }
 
 #[test]
+fn a_connection_flood_stays_at_three_host_threads_and_sigterm_still_removes_the_socket() {
+    let fixture = Fixture::new();
+    let connections = limits()["connections"].as_u64().unwrap();
+    let a = uuid();
+    let mut host = Host::started(fixture.path(), &a, &[]);
+    // Accepts are in order on one thread: a probe served after all but one of the flood proves them admitted;
+    // its freed slot then takes the last flood connection, so the next must be refused.
+    let mut flood: Vec<Lines> = (1..connections).map(|_| fixture.open(&a)).collect();
+    let probe = fixture.send(&a, "host.stats", "guard");
+    assert_eq!(probe.next()["data"]["connections"], connections);
+    probe.closed();
+    flood.push(fixture.open(&a));
+    let mut rejected = fixture.open(&a);
+    // A host at capacity may answer host_busy or close first; closing first can fail the write.
+    match write_json_line(&mut rejected.stream, &packet("host.stats", "guard")) {
+        Err(error) => assert_eq!(error.kind(), io::ErrorKind::BrokenPipe, "{error}"),
+        Ok(()) => match rejected.try_next() {
+            Ok(reply) => assert_eq!(reply["error"]["code"], "host_busy", "{reply}"),
+            Err(why) => assert_eq!(why, "Peer closed before reply"),
+        },
+    }
+    drop(rejected);
+    // The event loop, the stdin reader and the stdout writer: fixed, not per connection.
+    let usage = process_info(host.child.id());
+    assert_eq!(usage.threads, 3, "{usage:?}");
+    host.signal(Signal::TERM);
+    clean_exit(host.exited());
+    fixture.gone(&a);
+    drop(flood);
+}
+
+#[test]
 fn sigint_uses_the_same_graceful_cleanup_path() {
     let fixture = Fixture::new();
     let a = uuid();
@@ -256,3 +363,30 @@ fn sigint_uses_the_same_graceful_cleanup_path() {
     fixture.gone(&a);
 }
 
+#[test]
+fn eight_concurrent_hosts_after_a_sigkill_replace_the_stale_socket_with_exactly_one_owner() {
+    let fixture = Fixture::new();
+    let a = uuid();
+    let mut killed = Host::started(fixture.path(), &a, &[]);
+    killed.signal(Signal::KILL);
+    let status = killed.exited();
+    assert_eq!((status.code(), status.signal()), (None, Some(9)));
+    assert!(fixture.socket(&a).exists(), "SIGKILL leaves the socket");
+    let racers: Vec<Host> = (0..8)
+        .map(|_| Host::launch(fixture.path(), &a, &[], PROTOCOL))
+        .collect();
+    let frames: Vec<Value> = racers.iter().map(Host::next).collect();
+    let mut owners: Vec<Host> = Vec::new();
+    for (racer, frame) in racers.into_iter().zip(&frames) {
+        if frame["type"] == "ready" {
+            owners.push(racer);
+        } else {
+            assert_eq!(frame["error"]["code"], "duplicate_profile", "{frame}");
+        }
+    }
+    assert_eq!(owners.len(), 1, "{frames:?}");
+    assert_eq!(fixture.stats(&a)["pid"], owners[0].child.id());
+    owners[0].close_stdin();
+    clean_exit(owners[0].exited());
+    fixture.gone(&a);
+}

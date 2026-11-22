@@ -33,6 +33,16 @@ struct Context {
     responses: Arc<Semaphore>,
     limits: Limits,
 }
+impl Context {
+    /// host.stats: the router's queue and bindings, and the admission budgets here.
+    fn stats(&self) -> Value {
+        let mut stats = self.router.borrow().stats();
+        stats["connections"] =
+            json!(self.limits.connections - self.connections.available_permits());
+        stats["responsesHeld"] = json!(self.limits.responses - self.responses.available_permits());
+        stats
+    }
+}
 pub fn limits() -> Value {
     Limits::default().json()
 }
