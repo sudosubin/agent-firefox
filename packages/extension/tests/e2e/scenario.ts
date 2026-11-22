@@ -21,6 +21,9 @@ import * as set from "@extension-tests/e2e/groups/set";
 import * as data from "@extension-tests/e2e/groups/data";
 import * as capture from "@extension-tests/e2e/groups/capture";
 import * as automation from "@extension-tests/e2e/groups/automation";
+import * as session from "@extension-tests/e2e/groups/session";
+import * as system from "@extension-tests/e2e/groups/system";
+
 interface Group {
   verify: (context: Context) => Promise<void>;
   /** Destructive checks, run after every group and the lifecycle checks. */
