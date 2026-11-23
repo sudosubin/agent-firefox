@@ -173,6 +173,38 @@ function find(ctx: ContentContext, args: Args): Promise<object> | object {
     text: args.values?.[0],
   });
 }
+function read(element: HTMLElement, args: Args): object {
+  if (
+    args.field === "value" &&
+    element.localName === "input" &&
+    (element as HTMLInputElement).type === "password"
+  )
+    throw new AgentError("sensitive_value", "Password values are never returned");
+  const readers: Record<string, () => unknown> = {
+    text: () => element.innerText ?? element.textContent,
+    html: () => element.innerHTML,
+    value: () => valueOf(element) ?? null,
+    attr: () => element.getAttribute(args.attribute!),
+    box: () => element.getBoundingClientRect().toJSON(),
+    styles: () => {
+      const styles = getComputedStyle(element);
+      return args.attribute
+        ? styles.getPropertyValue(args.attribute)
+        : Object.fromEntries([...styles].map((key) => [key, styles.getPropertyValue(key)]));
+    },
+  };
+  const value = readers[args.field!]();
+  if (encodedSize(value) > LIMITS.readBytes)
+    throw new AgentError("result_too_large", "Read exceeds 256 KiB; choose a narrower selector");
+  if (args.field === "box") {
+    const box = value as Record<string, number>;
+    return {value, x: box.x, y: box.y, width: box.width, height: box.height};
+  }
+  return {
+    value,
+    ...(["text", "html", "styles"].includes(args.field!) ? {[args.field!]: value} : {}),
+  };
+}
 /** get count works on any number of matches; other fields resolve one element. */
 function get({refs}: ContentContext, args: Args): object {
   if (args.field !== "count") return read(refs.resolve(args), args);

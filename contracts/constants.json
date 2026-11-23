@@ -6,6 +6,9 @@
   "MAX_TRANSFER": 16777216,
   "TRANSFER_CHUNK": 65536,
   "LIMITS": {
+    "readBytes": 262144,
+    "batchCommands": 20,
+    "batchBytes": 2097152,
     "networkEntries": 200,
     "transferFiles": 16,
     "transferSlots": 2,
