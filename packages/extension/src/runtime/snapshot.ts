@@ -200,6 +200,18 @@ export class SnapshotHistory {
       }
     }
     this.remove(key);
+    if (generation === this.generation && current.data.coverage.complete) {
+      const entry = {nonce, tab, scope, observation: current, bytes: encodedSize(current)};
+      if (entry.bytes <= LIMITS.snapshotHistoryBytes) {
+        this.entries.set(key, entry);
+        this.bytes += entry.bytes;
+        while (
+          this.entries.size > LIMITS.snapshotBaselines ||
+          this.bytes > LIMITS.snapshotHistoryBytes
+        )
+          this.remove(this.entries.keys().next().value!);
+      }
+    }
     return result;
   }
 }

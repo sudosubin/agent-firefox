@@ -39,6 +39,18 @@ export function children(element: HTMLElement): HTMLElement[] {
       : [];
   return [...(assigned.length ? assigned : (shadow(element) || element).children)] as HTMLElement[];
 }
+export function descendants(root: HTMLElement): HTMLElement[] {
+  const output: HTMLElement[] = [],
+    seen = new Set<Element>();
+  function walk(node: HTMLElement): void {
+    if (!node || seen.has(node) || output.length >= LIMITS.domNodes) return;
+    seen.add(node);
+    output.push(node);
+    for (const child of children(node)) walk(child);
+  }
+  walk(root);
+  return output;
+}
 /** Rendered with a box, not transparent, and not visibility: hidden itself. */
 export function visible(element: HTMLElement | null): boolean {
   return Boolean(
