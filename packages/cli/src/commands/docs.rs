@@ -1,3 +1,7 @@
+//! Generated parts of docs/COMMANDS.md: the command list (clap) and limits (PAGE_LIMITS).
+//! `pnpm contracts:generate` sets AGENT_FIREFOX_UPDATE_DOCS to rewrite them.
+use super::GROUPS;
+use crate::protocol::constants::{CHUNK, MAX_TRANSFER, PAGE_LIMITS};
 use serde_json::{Value, json};
 
 const DOCS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/COMMANDS.md");
@@ -9,6 +13,11 @@ const GLOBALS: (&str, &str) = (
     "<!-- globals:start (pnpm contracts:generate) -->",
     "<!-- globals:end -->",
 );
+const LIMITS: (&str, &str) = (
+    "<!-- limits:start (pnpm contracts:generate) -->",
+    "<!-- limits:end -->",
+);
+
 /// Commands and options that come from BrowserSkill; `containers` from neither tool; the rest from agent-browser.
 const BROWSERSKILL: &[&str] = &[
     "blur",
@@ -234,6 +243,106 @@ fn show(value: usize, unit: Unit) -> String {
     };
     text.trim_end().to_owned()
 }
+/// One line per limit group; every PAGE_LIMITS entry appears exactly once.
+fn limits() -> String {
+    use Unit::*;
+    let rows: &[(&str, &[(&str, Unit)])] = &[
+        ("DOM string reads", &[("readBytes", Bytes(""))]),
+        (
+            "Batch",
+            &[
+                ("batchCommands", Count("commands")),
+                ("batchBytes", Bytes("aggregate output")),
+            ],
+        ),
+        (
+            "Network log",
+            &[("networkEntries", Count("metadata entries"))],
+        ),
+        (
+            "Console / errors (per document)",
+            &[
+                ("consoleEntries", Count("")),
+                ("errorEntries", Count("entries")),
+                ("pageEntryBytes", Count("chars per entry")),
+            ],
+        ),
+        (
+            "Dialog log (per document)",
+            &[("dialogEntries", Count("entries"))],
+        ),
+        ("Keyboard input", &[("typeCharacters", Count("chars"))]),
+        ("Allowed domains", &[("allowedDomains", Count("patterns"))]),
+        ("Upload", &[("transferFiles", Count("files"))]),
+        (
+            "Staged transfers",
+            &[("transferSlots", Count("")), ("transferLifetime", Seconds)],
+        ),
+        (
+            "Screenshot",
+            &[
+                ("screenshotPixels", Pixels),
+                ("screenshotBase64", Bytes("base64")),
+            ],
+        ),
+        (
+            "Snapshot",
+            &[
+                ("refs", Count("refs")),
+                ("domNodes", Count("nodes")),
+                ("snapshotEntries", Count("entries per document")),
+                ("snapshotRows", Count("rows")),
+                ("frames", Count("frames")),
+            ],
+        ),
+        (
+            "Delta history",
+            &[
+                ("snapshotBaselines", Count("baselines")),
+                ("snapshotHistoryBytes", Bytes("")),
+            ],
+        ),
+        ("Annotations", &[("annotations", Count("targets"))]),
+        (
+            "Extract",
+            &[
+                ("extractRows", Count("rows/items")),
+                ("extractColumns", Count("columns")),
+            ],
+        ),
+    ];
+    let mut used = Vec::new();
+    let mut out: Vec<String> = rows
+        .iter()
+        .map(|(label, parts)| {
+            let parts: Vec<String> = parts
+                .iter()
+                .map(|&(key, unit)| {
+                    let (_, value) = PAGE_LIMITS
+                        .iter()
+                        .find(|(k, _)| *k == key)
+                        .unwrap_or_else(|| panic!("no PAGE_LIMITS entry {key}"));
+                    used.push(key);
+                    show(*value, unit)
+                })
+                .collect();
+            format!("- {label}: {}", parts.join(" / "))
+        })
+        .collect();
+    out.push(format!(
+        "- Upload/download transfer: {} total / {}",
+        show(MAX_TRANSFER, Bytes("")),
+        show(CHUNK, Bytes("chunks"))
+    ));
+    for (key, _) in PAGE_LIMITS {
+        assert!(
+            used.contains(key),
+            "PAGE_LIMITS entry {key} is not in the docs"
+        );
+    }
+    out.join("\n")
+}
+
 fn replace(docs: &str, (start, end): (&str, &str), body: &str) -> String {
     let (before, rest) = docs
         .split_once(start)

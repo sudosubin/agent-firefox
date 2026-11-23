@@ -5,6 +5,22 @@
   "ADDON_ID": "agent-firefox@sudosubin.com",
   "MAX_TRANSFER": 16777216,
   "TRANSFER_CHUNK": 65536,
+  "LIMITS": {
+    "networkEntries": 200,
+    "transferFiles": 16,
+    "transferSlots": 2,
+    "transferLifetime": 120000,
+    "screenshotPixels": 16000000,
+    "screenshotBase64": 12582912,
+    "refs": 10000,
+    "snapshotBaselines": 16,
+    "annotations": 200,
+    "frames": 32,
+    "extractRows": 500,
+    "extractColumns": 50,
+    "typeCharacters": 4096,
+    "allowedDomains": 64
+  },
   "READ_ONLY_ACTIONS": {
     "find": ["text","count"],
     "storage": ["get"],

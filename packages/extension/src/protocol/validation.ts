@@ -1,6 +1,8 @@
 /** Input checks for values the generated wire types cannot constrain. */
 import * as v from "valibot";
 import {AgentError} from "@extension/protocol/errors";
+import {LIMITS} from "@extension/protocol/generated/constants";
+import {encodedSize} from "@extension/protocol/limits";
 import type {CookieInput, ImageFormat, SameSite} from "@extension/protocol/types";
 
 /** Parses `value`, or throws invalid_arguments with `message`. */
@@ -42,6 +44,12 @@ export function validateCookie(value: unknown): CookieInput {
 }
 
 const unique = (list: string[]) => [...new Set(list)];
+const AllowedDomains = v.pipe(
+  v.array(v.pipe(v.string(), v.regex(/^(\*\.)?[a-z0-9-]+(\.[a-z0-9-]+)*$/))),
+  v.minLength(1),
+  v.maxLength(LIMITS.allowedDomains),
+  v.transform(unique),
+);
 /** --allowed-domains: host patterns, deduplicated. */
 export function validateAllowedDomains(patterns: string[] | undefined): string[] | undefined {
   if (patterns === undefined) return undefined;
