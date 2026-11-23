@@ -344,3 +344,35 @@ Profiles and diagnostics. MCP: `af_system`.
 
 `agent-firefox mcp` is a stdio server with one tool per group (`af_navigate` … `af_system`). Calls go through the same CLI parser and executor. Details: `agent-firefox mcp --help`.
 
+## Limits
+
+Limits enforced by the extension are generated from `PAGE_LIMITS` (`protocol/constants.rs`).
+
+<!-- limits:start (pnpm contracts:generate) -->
+
+- DOM string reads: 256 KiB
+- Batch: 20 commands / 2 MiB aggregate output
+- Network log: 200 metadata entries
+- Console / errors (per document): 500 / 100 entries / 4096 chars per entry
+- Dialog log (per document): 50 entries
+- Keyboard input: 4096 chars
+- Allowed domains: 64 patterns
+- Upload: 16 files
+- Staged transfers: 2 / 120 s
+- Screenshot: 16 MP / 12 MiB base64
+- Snapshot: 10000 refs / 20000 nodes / 1000 entries per document / 2000 rows / 32 frames
+- Delta history: 16 baselines / 4 MiB
+- Annotations: 200 targets
+- Extract: 500 rows/items / 50 columns
+- Upload/download transfer: 16 MiB total / 64 KiB chunks
+
+<!-- limits:end -->
+
+Limits without a constant (maintained by hand):
+
+- Concurrency: 1 per session, 8 per profile
+- Init scripts: 16 per session / 64 KiB each
+- Record: 10 MiB WebM
+- Network body capture: 256 KiB per response / 4 MiB total
+- Pending confirms: at most 16 per session / 5 minutes
+- Flow save: from the last `open` unless `--from` is given
