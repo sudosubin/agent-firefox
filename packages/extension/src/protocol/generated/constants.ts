@@ -4,6 +4,33 @@ export const HOST_NAME = "agent_firefox" as const;
 export const ADDON_ID = "agent-firefox@sudosubin.com" as const;
 export const MAX_TRANSFER = 16777216 as const;
 export const TRANSFER_CHUNK = 65536 as const;
+export const LIMITS = {
+  "readBytes": 262144,
+  "batchCommands": 20,
+  "batchBytes": 2097152,
+  "networkEntries": 200,
+  "transferFiles": 16,
+  "transferSlots": 2,
+  "transferLifetime": 120000,
+  "screenshotPixels": 16000000,
+  "screenshotBase64": 12582912,
+  "refs": 10000,
+  "domNodes": 20000,
+  "snapshotEntries": 1000,
+  "snapshotRows": 2000,
+  "snapshotBaselines": 16,
+  "snapshotHistoryBytes": 4194304,
+  "annotations": 200,
+  "frames": 32,
+  "extractRows": 500,
+  "extractColumns": 50,
+  "consoleEntries": 500,
+  "errorEntries": 100,
+  "dialogEntries": 50,
+  "pageEntryBytes": 4096,
+  "typeCharacters": 4096,
+  "allowedDomains": 64
+} as const;
 export const READ_ONLY_ACTIONS = {
   "find": ["text","count"],
   "storage": ["get"],

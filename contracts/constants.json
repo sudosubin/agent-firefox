@@ -22,6 +22,10 @@
     "frames": 32,
     "extractRows": 500,
     "extractColumns": 50,
+    "consoleEntries": 500,
+    "errorEntries": 100,
+    "dialogEntries": 50,
+    "pageEntryBytes": 4096,
     "typeCharacters": 4096,
     "allowedDomains": 64
   },

@@ -19,6 +19,29 @@ export class HookBridge {
       true,
     );
   }
+  private receive(detail: unknown): void {
+    let entry: Entry;
+    try {
+      entry = JSON.parse(String(detail).slice(0, LIMITS.pageEntryBytes * 4));
+    } catch {
+      return;
+    }
+    if (!entry || typeof entry !== "object") return;
+    if (entry.kind === "ready") {
+      this.hooked = true;
+      return;
+    }
+    for (const key of ["text", "message", "stack", "source"])
+      if (typeof entry[key] === "string")
+        entry[key] = (entry[key] as string).slice(0, LIMITS.pageEntryBytes);
+    if (typeof entry.time !== "number") entry.time = Date.now();
+    if (entry.kind === "console") this.push("console", entry, LIMITS.consoleEntries);
+    else if (entry.kind === "error") this.push("errors", entry, LIMITS.errorEntries);
+    else if (entry.kind === "dialog") {
+      this.next = undefined;
+      this.push("dialogs", entry, LIMITS.dialogEntries);
+    }
+  }
   private push(kind: "console" | "errors" | "dialogs", entry: Entry, limit: number): void {
     const list = this[kind];
     const {kind: _, ...rest} = entry;
