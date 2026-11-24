@@ -1,3 +1,12 @@
+/** The native messaging connection: the native host serves this profile to the CLI. */
+import {
+  AgentError,
+  PROTOCOL,
+  type Result,
+  type Rpc,
+  UNBOUND,
+  failure,
+} from "@extension/protocol/index";
 import {ready} from "@extension/runtime/boot";
 import {busy, flags, host, logError, sessions} from "@extension/runtime/state";
 declare const __NATIVE_HOST__: string;

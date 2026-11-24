@@ -1,3 +1,5 @@
+/** Shared background state and the small helpers every command needs. */
+import {PROTOCOL, type Profile} from "@extension/protocol/index";
 import {ContentBridge} from "@extension/runtime/content-bridge";
 import {ContentCommands} from "@extension/runtime/content-commands";
 import {NetworkLog} from "@extension/runtime/network-log";
@@ -69,6 +71,11 @@ export async function setFlag(name: PersistedFlag, value: boolean): Promise<void
 export const host: {native?: browser.runtime.Port; profile: Profile} = {
   profile: undefined as unknown as Profile,
 };
+export async function save(): Promise<void> {
+  await browser.storage.local.set({
+    tasks: {sessions: [...sessions.values()], nextRef: refs.next, protocol: PROTOCOL},
+  });
+}
 export function assertControl(session: Session): void {
   canAct(session, flags.paused);
 }

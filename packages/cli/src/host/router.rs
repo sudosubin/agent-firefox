@@ -75,6 +75,21 @@ struct Envelope<'a> {
 struct Status {
     success: bool,
 }
+/// The extension's first message: who it is and which sessions it restored.
+pub(super) fn handshake(hello: Value) -> Result<Hello> {
+    let invalid = || Error::new("protocol_mismatch", "Invalid extension handshake");
+    let mut hello: Hello = serde_json::from_value(hello).map_err(|_| invalid())?;
+    let info = &mut hello.profile;
+    if hello.protocol.0 != PROTOCOL
+        || !uuid_like(&info.id)
+        || info.version.len() > 80
+        || info.origin.len() > 2048
+    {
+        return Err(invalid());
+    }
+    info.name = info.name.chars().take(80).collect();
+    Ok(hello)
+}
 impl<B: Bindings> Router<B> {
     /// The extension is authoritative: bindings it lacks are dropped, its restored sessions bound unless owned elsewhere.
     pub fn new(
@@ -330,6 +345,9 @@ mod tests {
                 .map(|(s, _)| s.clone())
                 .collect()
         }
+    }
+    fn hello(id: &str, sessions: &[&str]) -> Hello {
+        handshake(json!({"type":"hello","protocol":PROTOCOL,"profile":{"id":id,"name":"Fixture","version":crate::protocol::VERSION,"origin":"test://fixture"},"sessions":sessions})).unwrap()
     }
     fn request(command: &str, session: &str) -> Request {
         Request {

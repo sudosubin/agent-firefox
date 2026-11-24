@@ -6,6 +6,15 @@ import type {
   Output,
   SessionContext,
 } from "@extension/commands/registry";
+import {
+  AgentError,
+  PROTOCOL,
+  type Args,
+  type Rpc,
+  allowedWhilePaused,
+  isReadOnly,
+  AGENT_ACTIVITY_MS,
+} from "@extension/protocol/index";
 import {agentNavigate, commandTab, sessionFor} from "@extension/runtime/lifecycle";
 import {normalizeUrl} from "@extension/runtime/navigation";
 import {assertAllowed, checkPolicy} from "@extension/runtime/policy";

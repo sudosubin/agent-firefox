@@ -1,3 +1,5 @@
+/** Startup: restores profile identity, flags and saved tasks. */
+import {PROTOCOL, VERSION} from "@extension/protocol/index";
 import {updatePolicyListener} from "@extension/runtime/requests";
 import {
   PERSISTED_FLAGS,
