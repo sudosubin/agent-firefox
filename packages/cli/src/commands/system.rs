@@ -18,6 +18,14 @@ use clap::Subcommand;
 pub enum Cmd {
     /// Connected Firefox profiles
     Profiles,
+    /// Connection diagnostics
+    Doctor {
+        /// Also remove stale runtime files
+        ///
+        /// Removes step logs and capture markers older than 7 days.
+        #[arg(long)]
+        fix: bool,
+    },
     /// Serve MCP over stdio
     ///
     /// One tool per command group, through the CLI parser; close --all, auth save/delete and skills
