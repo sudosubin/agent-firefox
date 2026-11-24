@@ -57,6 +57,8 @@ pub enum Cmd {
         #[command(subcommand)]
         op: Option<SkillsOp>,
     },
+    /// Check whether this source checkout is behind its upstream (runs nothing)
+    Upgrade,
 }
 
 #[derive(Subcommand, Debug)]

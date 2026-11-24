@@ -110,3 +110,19 @@ async function verifyPairing(context: Context): Promise<void> {
   log("pairing: required profiles reject unpaired clients; popup approval issues a token");
 }
 
+/** doctor --fix removes leftovers no live process owns; upgrade only reports. */
+async function verifyDoctor(context: Context): Promise<void> {
+  const {as, root, log} = context;
+  const page = as("surface");
+  const flows = path.join(root, "runtime/flows");
+  await fs.mkdir(flows, {recursive: true, mode: 0o700});
+  await fs.chmod(flows, 0o700);
+  const stale = path.join(flows, ".steps-gone.jsonl");
+  await fs.writeFile(stale, "", {mode: 0o600});
+  const weekAgo = new Date(Date.now() - 8 * 24 * 3600 * 1000);
+  await fs.utimes(stale, weekAgo, weekAgo);
+  assert((await page(["doctor", "--fix"])).removed.includes("flows/.steps-gone.jsonl"));
+  const upgrade = await page(["upgrade"]);
+  assert.match(upgrade.note, /Nothing was changed|Not running from a source checkout/);
+  log("doctor --fix cleans stale runtime files; upgrade reports without changing anything");
+}

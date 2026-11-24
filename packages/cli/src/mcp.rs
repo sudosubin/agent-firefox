@@ -25,6 +25,8 @@ If a result has effect_state \"unknown\", inspect the page before any retry. \
 human_intervention means the user took over: stop, re-observe, and ask before resuming. \
 Use af_session request-help for CAPTCHAs, passkeys or logins.";
 
+/// CLI-only: they configure the machine or other harnesses, expose the browser, or end other agents' sessions.
+const CLI_ONLY: &[&str] = &["mcp", "install", "pair", "unpair", "skills", "upgrade"];
 /// One MCP tool per command group (the same groups as the CLI and extension).
 struct Tool {
     name: &'static str,

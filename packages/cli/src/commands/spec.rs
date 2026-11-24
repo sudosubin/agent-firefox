@@ -200,6 +200,7 @@ commands! {
     SKILLS_GET = "skills.get", Cli, "r";
     SKILLS_PATH = "skills.path", Cli, "r";
     DOCTOR_FIX = "doctor.fix", Cli, "";
+    UPGRADE = "upgrade", Cli, "";
     PROFILES = "profiles", Host, "r";
     DOCTOR = "doctor", Host, "r";
     HOST_STATS = "host.stats", Host, "r";

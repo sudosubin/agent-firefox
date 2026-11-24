@@ -1,3 +1,5 @@
+//! doctor --fix and upgrade.
+use crate::commands::spec::name;
 use crate::{
     cli::Parsed,
     ipc,
@@ -55,4 +57,39 @@ fn remove(path: &std::path::Path) -> Result<bool> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
         Err(e) => Err(e.into()),
     }
+}
+/// upgrade: agent-firefox ships as a source checkout; report how far behind it is.
+pub(crate) fn upgrade(_: &Parsed) -> Result<Value> {
+    let exe = std::env::current_exe()?;
+    let Some(root) = exe
+        .ancestors()
+        .find(|dir| dir.join(".git").exists() && dir.join("packages/cli").is_dir())
+    else {
+        return Ok(
+            json!({"checkout": null, "note": "Not running from a source checkout; reinstall from your copy of the repository"}),
+        );
+    };
+    let git = |args: &[&str]| -> Option<String> {
+        let out = std::process::Command::new("git")
+            // Never block on a credential prompt during fetch.
+            .env("GIT_TERMINAL_PROMPT", "0")
+            .arg("-C")
+            .arg(root)
+            .args(args)
+            .output()
+            .ok()?;
+        out.status
+            .success()
+            .then(|| String::from_utf8_lossy(&out.stdout).trim().to_owned())
+    };
+    let fetched = git(&["fetch", "--quiet"]).is_some();
+    let behind = git(&["rev-list", "--count", "HEAD..@{u}"]).and_then(|n| n.parse::<u64>().ok());
+    Ok(json!({
+        "checkout": root,
+        "fetched": fetched,
+        "behind": behind,
+        "current": git(&["rev-parse", "--short", "HEAD"]),
+        "steps": ["git pull --ff-only", "pnpm build", "reload the extension (about:debugging)"],
+        "note": "Nothing was changed; run the steps yourself",
+    }))
 }

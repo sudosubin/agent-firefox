@@ -162,6 +162,7 @@ export const COMMANDS = {
   "skills.get": {"scope":"cli","readOnly":true,"batch":false,"pausable":false},
   "skills.path": {"scope":"cli","readOnly":true,"batch":false,"pausable":false},
   "doctor.fix": {"scope":"cli","readOnly":false,"batch":false,"pausable":false},
+  "upgrade": {"scope":"cli","readOnly":false,"batch":false,"pausable":false},
   "profiles": {"scope":"host","readOnly":true,"batch":false,"pausable":false},
   "doctor": {"scope":"host","readOnly":true,"batch":false,"pausable":false},
   "host.stats": {"scope":"host","readOnly":true,"batch":false,"pausable":false}

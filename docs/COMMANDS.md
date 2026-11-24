@@ -338,6 +338,8 @@ Profiles and diagnostics. MCP: `af_system`.
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `skills list`: Bundled skills (default)
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `skills get [--ref <NAME>] [--full] [--all] [NAMES]...`: Print a skill: core is the usage guide
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `skills path [NAME]`: Write a skill to ~/.agent-firefox/skills and print its directory
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `upgrade`: Check whether this source checkout is behind its upstream (runs nothing)
+
 <!-- commands:end -->
 
 ## MCP
