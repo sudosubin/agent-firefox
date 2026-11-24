@@ -20,6 +20,7 @@
     "webNavigation",
     "cookies",
     "contextualIdentities",
+    "alarms",
     "webRequest",
     "webRequestBlocking",
     "webRequestFilterResponse",

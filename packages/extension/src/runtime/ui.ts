@@ -9,6 +9,7 @@ import {
   repaint,
   syncHooks,
 } from "@extension/runtime/lifecycle";
+import {reconnect} from "@extension/runtime/native";
 import type {PairingView} from "@extension/runtime/pairing";
 import type {HoldReason, Session} from "@extension/runtime/session";
 import {recordOf} from "@extension/runtime/session-tabs";
@@ -193,6 +194,14 @@ const POPUP: PopupHandlers = {
   "ui:pairing-revoke": async ({id}) => {
     await pairing.revoke({id});
     return pairing.view();
+  },
+  "ui:rename": async (message) => {
+    const name = String(message.name ?? "").trim();
+    if (!name || name.length > 80) return {error: "Profile name must be 1..80 characters"};
+    host.profile = {...host.profile, name};
+    await browser.storage.local.set({profileName: name});
+    reconnect();
+    return {profile: host.profile};
   },
 };
 

@@ -17,6 +17,67 @@ export function startNative(pipeline: NonNullable<typeof dispatch>): void {
   dispatch = pipeline;
   connectNative();
 }
+/** Connects unless already connected; a no-op before startNative. */
+export function connectNative(): void {
+  if (host.native || !dispatch) return;
+  const run = dispatch;
+  const port = browser.runtime.connectNative(__NATIVE_HOST__);
+  host.native = port;
+  port.onMessage.addListener(async (incoming: object) => {
+    const message = incoming as Rpc | {type: string};
+    if (message.type === "ready") {
+      flags.connected = true;
+      return;
+    }
+    if (message.type !== "rpc") return;
+    const rpc = message as Rpc;
+    const gated = !UNBOUND.has(rpc.command);
+    let response: Result;
+    if (gated && busy.has(rpc.session))
+      response = new AgentError(
+        "session_busy",
+        "This session's previous browser operation is still running",
+        "none",
+      ).response();
+    else {
+      if (gated) busy.add(rpc.session);
+      try {
+        await ready;
+        response = {success: true, data: await run(rpc)};
+      } catch (cause) {
+        response = failure(cause);
+      } finally {
+        if (gated) busy.delete(rpc.session);
+      }
+    }
+    if (host.native === port) {
+      try {
+        port.postMessage({type: "result", id: rpc.id, response});
+      } catch {}
+    }
+  });
+  port.onDisconnect.addListener(() => {
+    if (host.native === port) {
+      host.native = undefined;
+      flags.connected = false;
+      setTimeout(connectNative, 1000);
+      browser.alarms.create("reconnect", {delayInMinutes: 1}).catch(logError);
+    }
+  });
+  port.postMessage({
+    type: "hello",
+    protocol: PROTOCOL,
+    profile: host.profile,
+    sessions: [...sessions.keys()],
+  });
+}
+export function reconnect(): void {
+  const port = host.native;
+  host.native = undefined;
+  flags.connected = false;
+  port?.disconnect();
+  connectNative();
+}
 function recordNetwork(event: NetworkEvent, state?: string): void {
   if (flags.paused) return;
   for (const session of trackers(event.tabId))

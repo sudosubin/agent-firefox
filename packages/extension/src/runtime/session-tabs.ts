@@ -257,6 +257,9 @@ export class ClosedTabs {
     return session;
   }
 }
+browser.alarms.onAlarm.addListener(() => {
+  ready.then(connectNative).catch(logError);
+});
 // A human reopening a closed task tab gets the task back on the new ID.
 browser.tabs.onCreated.addListener((tab) => {
   setTimeout(() => {
