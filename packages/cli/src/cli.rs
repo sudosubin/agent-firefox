@@ -338,6 +338,14 @@ fn local_only(command: &str, help: Option<String>, argv: &[String]) -> Result<Pa
 pub(crate) fn parse_with_globals(argv: &[String]) -> Result<(Global, Parsed)> {
     parse_in(argv, env_value)
 }
+thread_local! {
+    /// The clap tree, built once per thread since batches and MCP calls parse repeatedly.
+    static COMMAND: std::cell::RefCell<Option<clap::Command>> = const { std::cell::RefCell::new(None) };
+}
+/// Runs `f` on this thread's clap tree. Not reentrant: `f` must not parse.
+fn with_command<R>(f: impl FnOnce(&mut clap::Command) -> R) -> R {
+    COMMAND.with_borrow_mut(|command| f(command.get_or_insert_with(Cli::command)))
+}
 fn parse_in(argv: &[String], env: Env) -> Result<(Global, Parsed)> {
     let input = std::iter::once("agent-firefox").chain(argv.iter().map(String::as_str));
     let matches = match with_command(|command| command.try_get_matches_from_mut(input)) {
