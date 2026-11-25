@@ -169,6 +169,8 @@ export class DomTransfers {
         "unsupported_download",
         "Download fetch is limited to same-origin HTTP(S) links without URL credentials",
       );
+    const controller = new AbortController(),
+      timer = setTimeout(() => controller.abort(), timeout);
     let bytes: Uint8Array, type: string;
     try {
       const response = await fetch(url.href, {

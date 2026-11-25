@@ -28,6 +28,29 @@ export class TransferRouter {
     private canAct: (session: Session) => void,
   ) {}
 
+  discard(tab?: number, nonce?: string): void {
+    for (const [token, ticket] of this.tickets)
+      if (
+        (tab === undefined || ticket.tab === tab) &&
+        (nonce === undefined || ticket.nonce === nonce)
+      )
+        this.abort(token, ticket);
+  }
+  private abort(token: string, ticket: Ticket): void {
+    this.tickets.delete(token);
+    browser.tabs
+      .sendMessage(
+        ticket.tab,
+        {
+          type: "af:command",
+          command: ticket.kind + ".abort",
+          args: {token},
+          deadline: Date.now() + 1000,
+        },
+        {frameId: ticket.frame},
+      )
+      .catch(() => {});
+  }
   /** `tab` is the command tab: the selection or an explicit --tab. */
   async dispatch(
     session: Session,
@@ -35,6 +58,9 @@ export class TransferRouter {
     tab: browser.tabs.Tab,
   ): Promise<Record<string, unknown>> {
     const {command, args} = rpc,
+      kind = command.split(".")[0];
+    for (const [token, ticket] of this.tickets)
+      if (Date.now() > ticket.expires) this.abort(token, ticket);
     if (command.endsWith(".begin")) {
       this.canAct(session);
       if (this.tickets.size >= LIMITS.transferSlots)
@@ -60,6 +86,11 @@ export class TransferRouter {
       return {...data};
     }
     const ticket = this.tickets.get(args.token!);
+    if (command.endsWith(".abort")) {
+      if (ticket?.nonce !== session.nonce || ticket.kind !== kind) return {aborted: true};
+      this.tickets.delete(args.token!);
+      return this.bridge.send(ticket.tab, ticket.frame, command, {token: args.token}, rpc);
+    }
     if (
       !ticket ||
       ticket.nonce !== session.nonce ||
