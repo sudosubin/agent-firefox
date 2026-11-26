@@ -13,6 +13,7 @@
     "contracts:generate": "pnpm rust run --quiet --locked --bin af-contracts -- --write && AGENT_FIREFOX_UPDATE_DOCS=1 pnpm rust test --quiet --locked --lib command_reference && pnpm --filter @agent-firefox/extension contracts:generate",
     "contracts:check": "pnpm rust run --quiet --locked --bin af-contracts -- --check && pnpm rust test --quiet --locked --lib command_reference && pnpm --filter @agent-firefox/extension contracts:check",
     "test": "pnpm rust test --locked && vp test run",
+    "test:release": "pnpm rust test --release --locked --test release -- --ignored",
     "format": "vp fmt && pnpm rust fmt",
     "prepare": "vp config --no-agent"
   },
