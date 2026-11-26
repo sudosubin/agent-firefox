@@ -18,8 +18,10 @@
     "web-vitals": "6.2.3"
   },
   "devDependencies": {
+    "fflate": "^0.8.2",
     "json-schema-to-typescript": "16.0.0",
     "react": "19.2.9",
-    "react-dom": "19.2.9"
+    "react-dom": "19.2.9",
+    "subset-font": "2.9.0"
   }
 }

@@ -1,3 +1,8 @@
+// A `client` environment (popup, fonts, axe.js, public/), one IIFE environment per classic script
+// (content and page-world scripts cannot be modules), then dist/ packed into agent-firefox.xpi.
+import {defineConfig, type EnvironmentOptions, type Plugin} from "vite-plus";
+import subsetFont from "subset-font";
+import {zipSync} from "fflate";
 import fs from "node:fs/promises";
 import {createRequire} from "node:module";
 import path from "node:path";
@@ -37,6 +42,58 @@ const FONT_TEXT =
   String.fromCharCode(...Array.from({length: 0x100 - 0xa0}, (_, i) => 0xa0 + i)) +
   "…·–—‘’“”•→←×";
 
+/** Adds manifest.json, the font licence and axe.min.js; subsets every woff2. */
+function assets(): Plugin {
+  return {
+    name: "agent-firefox:assets",
+    applyToEnvironment: (environment) => environment.name === "client",
+    async generateBundle(_, bundle) {
+      const {manifest_version, name, browser_specific_settings, ...rest} = JSON.parse(
+        await fs.readFile(path.join(here, "manifest.json"), "utf8"),
+      );
+      const gecko = {id: ADDON_ID, ...browser_specific_settings.gecko};
+      this.emitFile({
+        type: "asset",
+        fileName: "manifest.json",
+        source:
+          JSON.stringify(
+            {manifest_version, name, version: VERSION, ...rest, browser_specific_settings: {gecko}},
+            null,
+            2,
+          ) + "\n",
+      });
+      this.emitFile({
+        type: "asset",
+        fileName: "fonts/LICENSE.txt",
+        source: await fs.readFile(path.join(here, "fonts/LICENSE.txt")),
+      });
+      this.emitFile({
+        type: "asset",
+        fileName: "axe.js",
+        source: await fs.readFile(createRequire(import.meta.url).resolve("axe-core/axe.min.js")),
+      });
+      for (const asset of Object.values(bundle))
+        if (asset.type === "asset" && asset.fileName.endsWith(".woff2"))
+          // subset-font reads the signature with Buffer#toString, so it needs a Buffer.
+          asset.source = await subsetFont(Buffer.from(asset.source), FONT_TEXT, {
+            targetFormat: "woff2",
+          });
+    },
+  };
+}
+
+async function pack(outDir: string): Promise<void> {
+  const files: Record<string, Uint8Array> = {};
+  for (const entry of await fs.readdir(outDir, {recursive: true, withFileTypes: true})) {
+    if (!entry.isFile() || entry.name.endsWith(".xpi")) continue;
+    const file = path.join(entry.parentPath, entry.name);
+    files[path.relative(outDir, file).split(path.sep).join("/")] = new Uint8Array(
+      await fs.readFile(file),
+    );
+  }
+  await fs.writeFile(path.join(outDir, "agent-firefox.xpi"), zipSync(files));
+}
+
 export default defineConfig({
   root: here,
   base: "./",
@@ -51,6 +108,24 @@ export default defineConfig({
     // Fonts stay separate files next to their licence notice.
     assetsInlineLimit: 0,
     modulePreload: false,
+  },
+  environments: {
+    client: {
+      build: {
+        emptyOutDir: true,
+        rolldownOptions: {
+          input: path.join(here, "popup.html"),
+          output: {
+            entryFileNames: "[name].js",
+            assetFileNames: ({names}) =>
+              names[0]?.endsWith(".woff2") ? "fonts/[name][extname]" : "[name][extname]",
+          },
+        },
+      },
+    },
+    ...Object.fromEntries(
+      Object.entries(SCRIPTS).map(([name, entry]) => [name, script(name, entry)]),
+    ),
   },
   builder: {
     async buildApp(builder) {
