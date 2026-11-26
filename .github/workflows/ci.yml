@@ -21,3 +21,30 @@ jobs:
     timeout-minutes: 45
     env:
       VP_GIT_HOOKS: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
+        with:
+          version: "1.8.0"
+          node-version-file: .node-version
+          cache: false
+          run-install: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          cache: true
+          cache_dependency_path: |
+            pnpm-lock.yaml
+            Cargo.lock
+            rust-toolchain.toml
+      # Cargo build output; the toolchain itself comes from pnpm (rust-toolchain.toml).
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: target
+          key: cargo-target-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
+          restore-keys: cargo-target-${{ runner.os }}-
+      # pnpm installs both dependency graphs and the pinned Rust toolchain.
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm test:release
