@@ -1,0 +1,15 @@
+[workspace]
+resolver = "3"
+members = ["packages/cli"]
+
+# Size over speed: the CLI is I/O-bound (sockets, files); "z" + fat LTO is ~41% smaller than 3 + thin.
+[profile.release]
+opt-level = "z"
+strip = "symbols"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+
+# Debug info only for our own crate: dependency debug info is most of target/debug on disk.
+[profile.dev.package."*"]
+debug = false
