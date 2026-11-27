@@ -5,6 +5,8 @@ import os from "node:os";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {build} from "vite-plus/pack";
+import {parityFixture} from "@extension-tests/e2e/parity-fixture";
+
 /** Bundles the real React fixture app once, on first request. */
 let reactBundle: Promise<Buffer> | undefined;
 function bundleReact(): Promise<Buffer> {
