@@ -24,6 +24,11 @@ This installs a [stub](skills/agent-firefox/SKILL.md) that loads `agent-firefox 
 
 `agent-firefox mcp` serves MCP over stdio, with one tool per command group.
 
+## Requirements
+
+- Firefox 153+
+- macOS or Linux; Windows is unsupported ([verified platforms](CONTRIBUTING.md#verified-platforms))
+
 ## Contributing
 
 Tooling, contracts, tests and releases: [CONTRIBUTING](CONTRIBUTING.md).

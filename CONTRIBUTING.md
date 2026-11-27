@@ -65,3 +65,6 @@ E2E never touches your own Firefox. It starts a headless Firefox with a fresh te
 
 The release CLI favours size (`opt-level = "z"`, fat LTO) and is stripped. On macOS it keeps the linker's ad-hoc signature and must link with Xcode's `/usr/bin/cc`, not the Nix C toolchain, to avoid `/nix/store` paths. `pnpm test:release` checks all three.
 
+## Verified platforms
+
+Verified on macOS arm64 with Firefox 159, and Linux arm64 CLI and native host framing in Debian. Not yet verified: Linux Firefox E2E, Linux x64, NixOS, musl, Firefox 153, Windows and production signing.
