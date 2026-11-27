@@ -24,3 +24,7 @@ This installs a [stub](skills/agent-firefox/SKILL.md) that loads `agent-firefox 
 
 `agent-firefox mcp` serves MCP over stdio, with one tool per command group.
 
+## Contributing
+
+Tooling, contracts, tests and releases: [CONTRIBUTING](CONTRIBUTING.md).
+
