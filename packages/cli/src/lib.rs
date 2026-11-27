@@ -1,3 +1,6 @@
+//! A CLI, MCP server and native messaging host that drive a real Firefox profile via its extension.
+#![forbid(unsafe_code)]
+mod cli;
 mod commands;
 /// Development only: the wire DTO registry and published contract.
 #[doc(hidden)]
