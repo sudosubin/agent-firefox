@@ -118,4 +118,4 @@ Tooling, contracts, tests and releases: [CONTRIBUTING](CONTRIBUTING.md).
 
 ## License
 
-MIT. The popup bundles Firefox Proton icons (`packages/extension/public/icons/`, MPL-2.0) and the Inter typeface (`packages/extension/fonts/`, SIL OFL 1.1).
+MIT. The popup bundles Firefox Proton icons (`packages/extension/public/icons/`, MPL-2.0; `logo.svg` there is this project's own, MIT) and the Inter typeface (`packages/extension/fonts/`, SIL OFL 1.1).
