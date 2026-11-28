@@ -34,14 +34,20 @@ export function perSession<T>(onClose?: () => void): Map<string, T> {
   return values;
 }
 
-/** Asks the human for a decision with a system notification. */
+/**
+ * Asks the human for a decision: a system notification, and the toolbar popup too.
+ * Firefox opens the popup only in a focused window; the notification stays as the fallback.
+ */
 export async function askHuman(id: string, title: string, message: string): Promise<void> {
   await browser.notifications.create(id, {type: "basic", title, message}).catch(logError);
+  await browser.action.openPopup().catch(() => {});
 }
 /** Clears an askHuman notification once the request is settled. */
 export async function dismiss(id: string): Promise<void> {
   await browser.notifications.clear(id).catch(() => {});
 }
+// Every notification is an askHuman request; clicking one opens the popup to decide.
+browser.notifications.onClicked.addListener(() => void browser.action.openPopup().catch(() => {}));
 
 export const networkLogs = perSession<NetworkLog>();
 export const refs = new References(),
