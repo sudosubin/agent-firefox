@@ -6,6 +6,7 @@
   "scripts": {
     "rust": "RUSTUP_TOOLCHAIN=$PWD/.pnpm/rust cargo",
     "build": "pnpm build:cli && pnpm --filter @agent-firefox/extension build",
+    "build-for-amo": "pnpm --filter @agent-firefox/extension build",
     "build:cli": "pnpm rust build --release --locked --bin agent-firefox && mkdir -p packages/cli/dist && rm -f packages/cli/dist/agent-firefox && cp \"${CARGO_TARGET_DIR:-target}/release/agent-firefox\" packages/cli/dist/agent-firefox",
     "check": "pnpm contracts:check && pnpm check:ts && pnpm check:rust",
     "check:ts": "vp check --deny-warnings",
