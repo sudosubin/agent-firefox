@@ -81,6 +81,22 @@ This installs a [stub](skills/agent-firefox/SKILL.md) that loads `agent-firefox 
 
 Details: [Architecture and safety boundaries](docs/ARCHITECTURE.md).
 
+## Configuration
+
+Common [global options](docs/COMMANDS.md#global-options):
+
+| Option                       | Default                | Meaning                                                                   |
+| ---------------------------- | ---------------------- | ------------------------------------------------------------------------- |
+| `--profile UUID\|NAME`       | only connected profile | Firefox profile                                                           |
+| `--session NAME`             | `default`              | Task session                                                              |
+| `--container ID\|NAME`       |                        | Container for a new session; sessions share site state within a container |
+| `--timeout MS`               | `10000`                | Command timeout                                                           |
+| `--allowed-domains LIST`     |                        | Domain allow-list, fixed when the session starts                          |
+| `--confirm-actions LIST`     |                        | Commands held until `confirm ID`, fixed when the session starts           |
+| `--action-policy JSON\|PATH` |                        | Allow or deny commands, fixed when the session starts                     |
+
+`--session` and `--confirm-actions` can also be set with `AGENT_FIREFOX_SESSION` and `AGENT_FIREFOX_CONFIRM_ACTIONS`; `--action-policy` with `AGENT_FIREFOX_ACTION_POLICY`.
+
 ## Limitations
 
 - Input is synthetic DOM events, except some trusted text editing; CSS `:hover` is not applied
