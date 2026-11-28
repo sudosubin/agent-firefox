@@ -362,6 +362,15 @@ After `command_timeout`, `connection_lost`, `document_unavailable` or `effect_st
 
 `agent-firefox mcp` is a stdio server with one tool per group (`af_navigate` … `af_system`). Calls go through the same CLI parser and executor. Details: `agent-firefox mcp --help`.
 
+## Differences from agent-browser
+
+Commands not listed here match [agent-browser](https://github.com/vercel-labs/agent-browser) in name and syntax.
+
+- **Absent:** `get cdp-url`, `connect`, `inspect`, `profiler`, `dashboard`, `stream`, `plugin`, `chat`, and `network route --status/--content-type/--allow-origin`. There is no debugging port, Firefox reserves `geckoProfiler` for allow-listed extensions and blocks MV3 edits of CORS headers, and arbitrary plugins and a built-in LLM are outside the threat model.
+- **Partial:** `set device` (User-Agent header only; `navigator.userAgent` unchanged), `cookies` (current URL and container only), `trace` (performance timeline, not a DevTools trace), `record` (WebM only), `vitals` (CLS is null), `upgrade` (only reports how far behind upstream), `tab close` (only tabs the task opened or borrowed), `flow run` (replays recorded commands with `--param`, not saved HTTP requests).
+- **Different meaning:** `install` registers the native host instead of downloading a browser; `profiles` lists connected Firefox profiles.
+- **Added for a shared profile:** `tab borrow/return`, `request-help`, `wait --handback`, `resume`, `pair/unpair` and `containers`. eval, init scripts, clipboard reads and tab borrowing need the human's approval in the popup.
+
 ## Limits
 
 Limits enforced by the extension are generated from `PAGE_LIMITS` (`protocol/constants.rs`).
