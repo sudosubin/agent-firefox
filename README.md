@@ -8,6 +8,10 @@
 
 Let an AI agent operate the tabs you choose in your own [Firefox](https://www.firefox.com) profile and containers.
 
+<a href="docs/assets/demo.webp">
+  <img src="docs/assets/demo.webp" alt="A demo video using agent-firefox" width="800" />
+</a>
+
 </div>
 
 Keep your sign-ins, stay in control. A Rust CLI and a Firefox extension talk over **WebExtensions + Native Messaging**: no Playwright, CDP or debugging port, and no built-in LLM. Commands follow [agent-browser](https://github.com/vercel-labs/agent-browser).
