@@ -18,9 +18,10 @@ The pre-commit hook runs `vp staged` (`staged` in `vite.config.ts`). CI runs `pn
 ## Layout
 
 - `packages/cli`: Rust CLI, MCP server and native host. No package.json; its scripts are in the root `package.json`.
+- `packages/cli/skill/`: the agent guide built into the CLI (`skills get core`).
 - `packages/extension`: Firefox extension (Vite+).
 - `contracts/`: generated wire schema and constants.
-- `skill-data/`, `skills/`: the agent skill and its discovery stub.
+- `skills/`: the discovery stub that `npx skills add` installs.
 
 [ARCHITECTURE](docs/ARCHITECTURE.md) explains how the parts fit together.
 

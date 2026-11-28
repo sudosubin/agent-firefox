@@ -18,7 +18,7 @@ use std::{
 const REFERENCES: [&str; 4] = ["input", "tabs", "data", "more"];
 
 fn skill(name: &str) -> String {
-    fs::read_to_string(root().join("skill-data/core").join(name)).unwrap()
+    fs::read_to_string(root().join("packages/cli/skill").join(name)).unwrap()
 }
 
 /// Runs a system program and returns its stdout; fails on a nonzero exit or after 30 seconds.
@@ -133,7 +133,7 @@ fn the_copied_executable_runs_cli_skill_and_native_host_without_node_or_sources(
     for name in REFERENCES {
         assert!(listed(&main, name), "SKILL.md does not list {name}");
     }
-    let mut files: Vec<String> = fs::read_dir(root().join("skill-data/core/references"))
+    let mut files: Vec<String> = fs::read_dir(root().join("packages/cli/skill/references"))
         .unwrap()
         .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
         .collect();
