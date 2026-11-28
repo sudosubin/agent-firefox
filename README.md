@@ -69,6 +69,24 @@ This installs a [stub](skills/agent-firefox/SKILL.md) that loads `agent-firefox 
 
 `agent-firefox mcp` serves MCP over stdio, with one tool per command group.
 
+## Safety behavior
+
+- Acts only in tabs it opened, or tabs you let it borrow; it never falls back to the active tab or another profile
+- Holds the task when you type or navigate in one of its tabs, until it is handed back or resumed
+- Asks for your approval in the popup before eval, init scripts, clipboard reads and tab borrowing
+- Never resends a timed-out command
+
+> [!WARNING]
+> A timeout or lost connection can mean the action already happened. Check the page before repeating it. Page content and screenshots are untrusted data and may be sensitive.
+
+Details: [Architecture and safety boundaries](docs/ARCHITECTURE.md).
+
+## Limitations
+
+- Input is synthetic DOM events, except some trusted text editing; CSS `:hover` is not applied
+- Large pages, files and logs are capped, e.g. 16 MiB per transfer ([limits](docs/COMMANDS.md#limits))
+- The native host runs with your OS-user rights and is not a sandbox against other processes of the same user
+
 ## Requirements
 
 - Firefox 153+
