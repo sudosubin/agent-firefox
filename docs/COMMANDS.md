@@ -342,6 +342,22 @@ Profiles and diagnostics. MCP: `af_system`.
 
 <!-- commands:end -->
 
+## Targets and refs
+
+`TARGET` is a supported CSS selector, an explicit `xpath=...` or an observed `@eN` ref. There is no implicit XPath. XPath selects only elements of the main document and does not cross frames or shadow roots. For iframe targets, use refs observed in that document. An action fails when it matches more than one element (`ambiguous_target`) or when the original node or document has changed (`stale_ref`).
+
+## Execution and leases
+
+Sessions run in parallel, and each session runs one command at a time. A command sent while the previous one is still running fails with `session_busy`. A timed-out command is never resent.
+
+Several sessions can read the same tab, but only one at a time can change it. The first session to act holds the lease until it closes. Mutating commands and `tab close` from other sessions fail with `tab_locked`.
+
+## Failures and human control
+
+Trusted human input and human navigation (address bar, bookmarks, reload/back/forward outside an agent command) hold every session tracking that tab. `holdReason` in `session` gives the reason. The human hands back in the popup, or the agent runs `resume`. A global pause and a `request-help` hold are released only in the popup. After a hand-back, observe the state and take a new snapshot.
+
+After `command_timeout`, `connection_lost`, `document_unavailable` or `effect_state: unknown`, the mutation may already have happened. Check the page before repeating the action.
+
 ## MCP
 
 `agent-firefox mcp` is a stdio server with one tool per group (`af_navigate` … `af_system`). Calls go through the same CLI parser and executor. Details: `agent-firefox mcp --help`.
