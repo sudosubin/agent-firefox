@@ -2,6 +2,11 @@
   "manifest_version": 3,
   "name": "agent-firefox",
   "description": "Let a trusted local agent use existing and new tabs in this Firefox profile and its containers. Agent-created tabs are grouped per task.",
+  "icons": {
+    "48": "icons/logo.svg",
+    "96": "icons/logo.svg",
+    "128": "icons/logo.svg"
+  },
   "browser_specific_settings": {
     "gecko": {
       "strict_min_version": "153.0",
@@ -36,7 +41,8 @@
     "scripts": ["background.js"]
   },
   "action": {
-    "default_title": "agent-firefox",
+    "default_title": "Agent Tabs",
+    "default_icon": "icons/logo.svg",
     "default_popup": "popup.html"
   },
   "content_scripts": [

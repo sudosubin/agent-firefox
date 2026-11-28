@@ -26,6 +26,7 @@ test("extension packaging keeps manifest script names and independent IIFEs", as
     "icons/globe.svg",
     "icons/help.svg",
     "icons/key.svg",
+    "icons/logo.svg",
     "icons/move-tab.svg",
     "icons/open-in-new.svg",
     "icons/pause.svg",
