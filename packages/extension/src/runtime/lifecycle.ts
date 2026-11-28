@@ -31,6 +31,7 @@ import {
   armed,
   badges,
   content,
+  dismiss,
   logError,
   networkFor,
   refs,
@@ -187,7 +188,7 @@ export async function handBack(session: Session): Promise<void> {
   refs.clearSession(session.nonce);
   for (const tab of session.tabs) await syncHooks(tab.nativeTabId);
   await repaint(session);
-  await browser.notifications.clear("af-help:" + session.name).catch(() => {});
+  await dismiss("af-help:" + session.name);
   await save();
 }
 /** Ends a session. Per-session state is dropped by the sessionClosed hooks. */
@@ -221,7 +222,7 @@ export async function closeTask(
     await syncHooks(id);
     await badges.paintTab(sessions.values(), id);
   }
-  await browser.notifications.clear("af-help:" + session.name).catch(() => {});
+  await dismiss("af-help:" + session.name);
   await save();
   return {closed, preserved};
 }

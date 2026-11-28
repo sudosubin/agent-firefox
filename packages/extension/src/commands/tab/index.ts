@@ -22,7 +22,16 @@ import {
   tabHandle,
   tabInfo,
 } from "@extension/runtime/session-tabs";
-import {assertControl, badges, flags, logError, save, sessions} from "@extension/runtime/state";
+import {
+  askHuman,
+  assertControl,
+  badges,
+  dismiss,
+  flags,
+  logError,
+  save,
+  sessions,
+} from "@extension/runtime/state";
 import {deadlineOf, sleep} from "@extension/runtime/time";
 /** The human approves a borrow in the popup first, unless borrowing without asking is on. */
 async function borrowTab(
@@ -55,13 +64,11 @@ async function waitForApproval(session: Session, tab: browser.tabs.Tab, rpc: Rpc
       requestedAt: Date.now(),
     };
     await save();
-    await browser.notifications
-      .create("af-borrow:" + session.name, {
-        type: "basic",
-        title: `agent-firefox: "${session.name}" asks to use a tab`,
-        message: `"${session.borrow.title}" — approve or deny in the extension popup`,
-      })
-      .catch(logError);
+    await askHuman(
+      "af-borrow:" + session.name,
+      `agent-firefox: "${session.name}" asks to use a tab`,
+      `"${session.borrow.title}" — approve or deny in the extension popup`,
+    );
   }
   const deadline = deadlineOf(rpc);
   // Allowing borrowing without asking also settles a pending request.
@@ -76,7 +83,7 @@ async function waitForApproval(session: Session, tab: browser.tabs.Tab, rpc: Rpc
   }
   const approved = flags.autoBorrow || session.borrow?.decision === true;
   session.borrow = undefined;
-  await browser.notifications.clear("af-borrow:" + session.name).catch(() => {});
+  await dismiss("af-borrow:" + session.name);
   if (!approved) {
     await save();
     throw new AgentError("borrow_denied", "The human declined the tab borrow", "none");

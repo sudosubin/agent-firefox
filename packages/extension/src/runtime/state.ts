@@ -34,6 +34,15 @@ export function perSession<T>(onClose?: () => void): Map<string, T> {
   return values;
 }
 
+/** Asks the human for a decision with a system notification. */
+export async function askHuman(id: string, title: string, message: string): Promise<void> {
+  await browser.notifications.create(id, {type: "basic", title, message}).catch(logError);
+}
+/** Clears an askHuman notification once the request is settled. */
+export async function dismiss(id: string): Promise<void> {
+  await browser.notifications.clear(id).catch(() => {});
+}
+
 export const networkLogs = perSession<NetworkLog>();
 export const refs = new References(),
   bridge = new ContentBridge(),

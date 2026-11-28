@@ -3,7 +3,7 @@ import type {Handlers} from "@extension/commands/registry";
 import {AgentError, type Rpc} from "@extension/protocol/index";
 import {closeTask, handBack, repaint, syncHooks} from "@extension/runtime/lifecycle";
 import {type Session, sessionInfo} from "@extension/runtime/session";
-import {confirmations, logError, save, sessions} from "@extension/runtime/state";
+import {askHuman, confirmations, save, sessions} from "@extension/runtime/state";
 import {deadlineOf, sleep} from "@extension/runtime/time";
 async function requestHelp(session: Session, message: string): Promise<Record<string, unknown>> {
   session.held = true;
@@ -12,13 +12,11 @@ async function requestHelp(session: Session, message: string): Promise<Record<st
   for (const tab of session.tabs) await syncHooks(tab.nativeTabId);
   await repaint(session);
   await save();
-  await browser.notifications
-    .create("af-help:" + session.name, {
-      type: "basic",
-      title: `agent-firefox: "${session.name}" needs help`,
-      message: session.help.message,
-    })
-    .catch(logError);
+  await askHuman(
+    "af-help:" + session.name,
+    `agent-firefox: "${session.name}" needs help`,
+    session.help.message,
+  );
   return {requested: true, status: "pending", next: "wait --handback"};
 }
 export async function waitHandback(session: Session, rpc: Rpc): Promise<Record<string, unknown>> {
