@@ -280,14 +280,6 @@ button.menu-item:active {
 .footnote {
   padding-top: 12px;
 }
-.ended {
-  padding: 0 16px 4px;
-  color: var(--text-muted);
-  font-size: 12px;
-}
-.ended:empty {
-  display: none;
-}
 
 /* Requests: a row, its detail, then footer-style buttons. */
 .request {

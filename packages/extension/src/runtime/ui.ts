@@ -14,7 +14,6 @@ import type {PairingView} from "@extension/runtime/pairing";
 import type {HoldReason, Session} from "@extension/runtime/session";
 import {recordOf} from "@extension/runtime/session-tabs";
 import {
-  type ClosedBy,
   type PersistedFlag,
   content,
   dismiss,
@@ -23,7 +22,6 @@ import {
   logError,
   pairing,
   save,
-  sessionClosed,
   sessions,
   setFlag,
   transfers,
@@ -49,7 +47,6 @@ export interface PopupStatus {
   allowClipboard: boolean;
   autoBorrow: boolean;
   pairing: PairingView;
-  ended: {name: string; by: ClosedBy; at: number}[];
   sessions: PopupSession[];
 }
 type PerTask<T extends string> = {[K in T]: {type: K; session: string}}[T];
@@ -66,14 +63,6 @@ export type UiMessage =
   | {type: "ui:pairing-revoke"; id: string}
   | {type: "ui:rename"; name: string};
 
-/** Recently ended tasks, so the popup can say why a task disappeared. In memory only. */
-const ENDED_FOR = 10 * 60_000;
-const ended: PopupStatus["ended"] = [];
-sessionClosed.push((session, by) => {
-  ended.unshift({name: session.name, by, at: Date.now()});
-  ended.length = Math.min(ended.length, 5);
-});
-
 async function hosts(session: Session): Promise<string[]> {
   const names = new Set<string>();
   for (const tab of session.tabs) {
@@ -85,7 +74,6 @@ async function hosts(session: Session): Promise<string[]> {
   return [...names];
 }
 async function status(): Promise<PopupStatus> {
-  while (ended.length && Date.now() - ended.at(-1)!.at > ENDED_FOR) ended.pop();
   return {
     profile: host.profile,
     connected: flags.connected,
@@ -94,7 +82,6 @@ async function status(): Promise<PopupStatus> {
     allowClipboard: flags.allowClipboard,
     autoBorrow: flags.autoBorrow,
     pairing: pairing.view(),
-    ended,
     sessions: await Promise.all(
       sessions.values().map(async (session) => ({
         name: session.name,
@@ -167,7 +154,7 @@ const POPUP: PopupHandlers = {
   "ui:end": async ({session}) => {
     const task = sessions.get(session);
     if (!task) return {ended: false};
-    await closeTask(task, "you").catch(logError);
+    await closeTask(task).catch(logError);
     return {ended: true};
   },
   "ui:handback": async ({session}) => {

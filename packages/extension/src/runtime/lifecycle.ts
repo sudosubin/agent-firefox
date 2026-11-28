@@ -25,7 +25,6 @@ import {
   trackTab,
 } from "@extension/runtime/session-tabs";
 import {
-  type ClosedBy,
   activity,
   agentNavigation,
   armed,
@@ -192,11 +191,8 @@ export async function handBack(session: Session): Promise<void> {
   await save();
 }
 /** Ends a session. Per-session state is dropped by the sessionClosed hooks. */
-export async function closeTask(
-  session: Session,
-  by: ClosedBy = "agent",
-): Promise<Record<string, unknown>> {
-  for (const cleanup of sessionClosed) cleanup(session, by);
+export async function closeTask(session: Session): Promise<Record<string, unknown>> {
+  for (const cleanup of sessionClosed) cleanup(session);
   const preserved: number[] = [],
     closed: number[] = [];
   for (const tab of session.tabs) {
