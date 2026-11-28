@@ -119,13 +119,13 @@ export class TabBadges {
   }
   async clear(tabId: number): Promise<void> {
     await browser.action.setBadgeText({tabId, text: ""}).catch(() => {});
-    await browser.action.setTitle({tabId, title: "agent-firefox"}).catch(() => {});
+    await browser.action.setTitle({tabId, title: "Agent Tabs"}).catch(() => {});
   }
   private async badge(tabId: number, look: (typeof STATE)[State]): Promise<void> {
     await browser.action.setBadgeText({tabId, text: look.badge}).catch(() => {});
     await browser.action.setBadgeBackgroundColor({tabId, color: look.background}).catch(() => {});
     await browser.action
-      .setTitle({tabId, title: "agent-firefox: an agent task uses this tab"})
+      .setTitle({tabId, title: "Agent Tabs: an agent task uses this tab"})
       .catch(() => {});
   }
 }
