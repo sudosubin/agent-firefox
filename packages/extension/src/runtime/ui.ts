@@ -17,6 +17,7 @@ import {
   type ClosedBy,
   type PersistedFlag,
   content,
+  dismiss,
   flags,
   host,
   logError,
@@ -189,6 +190,7 @@ const POPUP: PopupHandlers = {
   },
   "ui:pairing-decide": async ({id, approve}) => {
     await pairing.decide(id, approve);
+    if (!pairing.view().pending.length) await dismiss("af-pair");
     return pairing.view();
   },
   "ui:pairing-revoke": async ({id}) => {
