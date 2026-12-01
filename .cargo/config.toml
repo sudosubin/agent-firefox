@@ -3,3 +3,7 @@
 path = "../.pnpm/crates/config.toml"
 optional = true
 # <<< pnpm-managed cargo sources <<<
+
+# Apple's linker signs only arm64 binaries by default; release checks require a signature.
+[target.x86_64-apple-darwin]
+rustflags = ["-C", "link-arg=-Wl,-adhoc_codesign"]
