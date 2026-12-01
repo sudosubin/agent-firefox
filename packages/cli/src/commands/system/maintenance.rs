@@ -58,7 +58,7 @@ fn remove(path: &std::path::Path) -> Result<bool> {
         Err(e) => Err(e.into()),
     }
 }
-/// upgrade: agent-firefox ships as a source checkout; report how far behind it is.
+/// upgrade: report how far a source checkout is behind; other installs use their package manager.
 pub(crate) fn upgrade(_: &Parsed) -> Result<Value> {
     let exe = std::env::current_exe()?;
     let Some(root) = exe
@@ -66,7 +66,7 @@ pub(crate) fn upgrade(_: &Parsed) -> Result<Value> {
         .find(|dir| dir.join(".git").exists() && dir.join("packages/cli").is_dir())
     else {
         return Ok(
-            json!({"checkout": null, "note": "Not running from a source checkout; reinstall from your copy of the repository"}),
+            json!({"checkout": null, "note": "Not running from a source checkout; upgrade the way you installed it, e.g. brew upgrade agent-firefox"}),
         );
     };
     let git = |args: &[&str]| -> Option<String> {

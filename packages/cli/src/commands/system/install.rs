@@ -7,6 +7,8 @@ use crate::{
 };
 use serde_json::{Value, json};
 use std::{
+    env,
+    ffi::OsStr,
     fs::{self, DirBuilder},
     os::unix::fs::{DirBuilderExt, MetadataExt},
     path::{Path, PathBuf},
@@ -34,6 +36,28 @@ fn manifest_directory(p: &Parsed) -> Result<PathBuf> {
 }
 fn shell_quote(s: &str) -> String {
     format!("'{}'", s.replace('\'', "'\\''"))
+}
+/// The path this executable was started by, kept unresolved: a package manager's symlink
+/// (`brew`, Nix) still works after an upgrade removes the versioned directory behind it.
+fn launcher(arg0: Option<&OsStr>, search: Option<&OsStr>, exe: PathBuf) -> PathBuf {
+    let Some(arg0) = arg0.map(Path::new) else {
+        return exe;
+    };
+    let candidates: Vec<PathBuf> = if arg0.components().count() > 1 {
+        vec![arg0.to_path_buf()]
+    } else {
+        search
+            .map(|dirs| env::split_paths(dirs).map(|dir| dir.join(arg0)).collect())
+            .unwrap_or_default()
+    };
+    let Ok(target) = fs::canonicalize(&exe) else {
+        return exe;
+    };
+    candidates
+        .into_iter()
+        .filter(|path| fs::canonicalize(path).is_ok_and(|found| found == target))
+        .find_map(|path| std::path::absolute(path).ok())
+        .unwrap_or(exe)
 }
 /// Refuses to replace a registration that is not this exact host.
 fn assert_replaceable(destination: &Path, manifest: &Value) -> Result<()> {
@@ -100,10 +124,15 @@ pub fn install(p: &Parsed) -> Result<Value> {
             .map(str::to_owned)
             .ok_or_else(|| Error::new("invalid_output", "Non-UTF8 path"))
     };
+    let executable = launcher(
+        env::args_os().next().as_deref(),
+        env::var_os("PATH").as_deref(),
+        env::current_exe()?,
+    );
     let script = format!(
         "#!/bin/sh\nexport AGENT_FIREFOX_HOME={}\nexec {} --internal-native \"$@\"\n",
         shell_quote(&utf8(&runtime)?),
-        shell_quote(&utf8(&std::env::current_exe()?)?)
+        shell_quote(&utf8(&executable)?)
     );
     publish(&wrapper, &script, 0o700)?;
     publish(
@@ -112,4 +141,39 @@ pub fn install(p: &Parsed) -> Result<Value> {
         0o600,
     )?;
     Ok(json!({"manifest":destination,"wrapper":wrapper,"addonId":ADDON_ID}))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::os::unix::fs::symlink;
+
+    #[test]
+    fn launcher_keeps_the_symlink_that_started_the_executable() {
+        let root = tempfile::tempdir().unwrap();
+        let (versioned, bin, other) = (
+            root.path().join("Cellar"),
+            root.path().join("bin"),
+            root.path().join("other"),
+        );
+        for dir in [&versioned, &bin, &other] {
+            fs::create_dir(dir).unwrap();
+        }
+        let exe = versioned.join("agent-firefox");
+        fs::write(&exe, "").unwrap();
+        // An unrelated file of the same name earlier in PATH is not this executable.
+        fs::write(other.join("agent-firefox"), "").unwrap();
+        let link = bin.join("agent-firefox");
+        symlink(&exe, &link).unwrap();
+        let search = env::join_paths([&other, &bin]).unwrap();
+        let name = OsStr::new("agent-firefox");
+        let found = |arg0, search| launcher(arg0, search, exe.clone());
+
+        assert_eq!(found(Some(name), Some(search.as_os_str())), link);
+        assert_eq!(found(Some(link.as_os_str()), None), link);
+        assert_eq!(found(Some(name), None), exe);
+        assert_eq!(found(None, Some(search.as_os_str())), exe);
+        let unrelated = other.join("agent-firefox");
+        assert_eq!(found(Some(unrelated.as_os_str()), None), exe);
+    }
 }
