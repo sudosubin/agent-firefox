@@ -1,0 +1,31 @@
+{
+  "git": {
+    "requireBranch": "main",
+    "changelog": false,
+    "commitMessage": "chore: release v${version}",
+    "tagName": "v${version}",
+    "push": false
+  },
+  "npm": {
+    "publish": false
+  },
+  "github": {
+    "release": false
+  },
+  "hooks": {
+    "after:bump": "pnpm rust update --workspace --offline && pnpm contracts:generate"
+  },
+  "plugins": {
+    "@release-it/bumper": {
+      "out": [
+        {
+          "file": "packages/extension/package.json"
+        },
+        {
+          "file": "packages/cli/Cargo.toml",
+          "path": "package.version"
+        }
+      ]
+    }
+  }
+}

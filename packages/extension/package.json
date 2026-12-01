@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "vp build",
+    "lint:amo": "web-ext lint --source-dir dist --ignore-files agent-firefox.xpi --self-hosted=false",
     "test:e2e": "vpx tests/e2e/scenario.ts",
     "contracts:generate": "vpx scripts/contracts.ts",
     "contracts:check": "vpx scripts/contracts.ts --check"
@@ -22,6 +23,7 @@
     "json-schema-to-typescript": "16.0.0",
     "react": "19.2.9",
     "react-dom": "19.2.9",
-    "subset-font": "2.9.0"
+    "subset-font": "2.9.0",
+    "web-ext": "10.8.0"
   }
 }

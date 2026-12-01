@@ -1,0 +1,143 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  VP_GIT_HOOKS: "0"
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          # The oldest Ubuntu images, so the Linux binaries run on older glibc.
+          - {os: ubuntu-22.04, target: x86_64-unknown-linux-gnu}
+          - {os: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu}
+          - {os: macos-15-intel, target: x86_64-apple-darwin}
+          - {os: macos-latest, target: aarch64-apple-darwin}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
+        with:
+          version: "1.8.0"
+          node-version-file: .node-version
+          cache: false
+          run-install: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:cli
+      - run: pnpm test:release
+      - name: Archive
+        env:
+          NAME: agent-firefox-${{ matrix.target }}
+        run: |
+          mkdir "$NAME"
+          cp packages/cli/dist/agent-firefox LICENSE README.md "$NAME/"
+          tar -cJf "$NAME.tar.xz" "$NAME"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cli-${{ matrix.target }}
+          path: agent-firefox-${{ matrix.target }}.tar.xz
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment: firefox-addons
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
+        with:
+          version: "1.8.0"
+          node-version-file: .node-version
+          cache: false
+          run-install: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build-for-amo
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: cli-*
+          path: release
+          merge-multiple: true
+      - name: Collect the release files
+        run: |
+          version=$(jq -r .version packages/extension/dist/manifest.json)
+          if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $version"
+            exit 1
+          fi
+          cp packages/extension/dist/agent-firefox.xpi "release/agent-tabs-$version-unsigned.xpi"
+          # AMO reviewers rebuild the add-on from this archive (docs/AMO.md).
+          git archive --output="release/agent-tabs-$version-source.zip" HEAD
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: release/*
+      # Safe to rerun when a later step fails.
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes \
+              --title "Release ${GITHUB_REF_NAME#v}"
+          gh release upload "$GITHUB_REF_NAME" release/* --clobber
+      - name: Submit to Firefox Add-ons
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.WEB_EXT_API_KEY }}
+          WEB_EXT_API_SECRET: ${{ secrets.WEB_EXT_API_SECRET }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          addon=$(jq -r .ADDON_ID contracts/constants.json)
+          # AMO never accepts a version twice.
+          if curl -fs -o /dev/null "https://addons.mozilla.org/api/v5/addons/addon/$addon/versions/v$version/"; then
+            echo "::notice::$version is already on AMO"
+            exit 0
+          fi
+          pnpm --filter @agent-firefox/extension exec web-ext sign \
+            --no-input \
+            --channel listed \
+            --source-dir "$PWD/packages/extension/dist" \
+            --ignore-files agent-firefox.xpi \
+            --upload-source-code "$PWD/release/agent-tabs-$version-source.zip" \
+            --amo-metadata "$PWD/packages/extension/amo/metadata.json" \
+            --artifacts-dir "$RUNNER_TEMP/signed" \
+            --approval-timeout 0
+
+  homebrew:
+    needs: release
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: sudosubin/homebrew-tap
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          path: tap
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: cli-*
+          path: release
+          merge-multiple: true
+      - name: Publish the formula
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          scripts/homebrew-formula.sh "$version" release > tap/Formula/agent-firefox.rb
+          cd tap
+          git add Formula/agent-firefox.rb
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "agent-firefox $version"
+          git push

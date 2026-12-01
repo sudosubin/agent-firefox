@@ -66,6 +66,14 @@ E2E never touches your own Firefox. It starts a headless Firefox with a fresh te
 
 The release CLI favours size (`opt-level = "z"`, fat LTO) and is stripped. On macOS it keeps the linker's ad-hoc signature and must link with Xcode's `/usr/bin/cc`, not the Nix C toolchain, to avoid `/nix/store` paths. `pnpm test:release` checks all three.
 
+## Releasing
+
+On a clean `main`, run `pnpm release X.Y.Z`: it sets the version, regenerates the contracts, commits and tags `vX.Y.Z`. Then `git push --atomic origin main vX.Y.Z`. [release.yml](.github/workflows/release.yml) publishes the GitHub Release, submits the extension to AMO and updates the [Homebrew tap](https://github.com/sudosubin/homebrew-tap).
+
+- Secrets: `HOMEBREW_TAP_TOKEN` (repository, write access to the tap); `WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET` (`firefox-addons` environment).
+- A successful run does not mean AMO has published the version. AMO never accepts a version twice, so fix a rejection in the next patch version.
+- If `PROTOCOL` changes, Homebrew publishes before AMO may have; tag only when that mismatch is acceptable.
+
 ## Verified platforms
 
 Verified on macOS arm64 with Firefox 159, and Linux arm64 CLI and native host framing in Debian. Not yet verified: Linux Firefox E2E, Linux x64, NixOS, musl, Firefox 153, Windows and production signing.

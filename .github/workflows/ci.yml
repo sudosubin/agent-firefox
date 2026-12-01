@@ -47,4 +47,5 @@ jobs:
       - run: pnpm check
       - run: pnpm test
       - run: pnpm build
+      - run: pnpm --filter @agent-firefox/extension lint:amo
       - run: pnpm test:release
