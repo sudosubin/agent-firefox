@@ -2,7 +2,7 @@
 
 # agent-firefox
 
-[![Firefox 153+](https://badgen.net/badge/Firefox/153+/orange?icon=firefoxbrowser)](#requirements)
+[![Firefox Add-ons](https://badgen.net/amo/v/agent-firefox?icon=firefoxbrowser&label=add-on&color=orange)](https://addons.mozilla.org/firefox/addon/agent-firefox/)
 [![platform: macOS and Linux](https://badgen.net/badge/platform/macOS%20%7C%20Linux/blue?icon=terminal)](#requirements)
 [![license: MIT](https://badgen.net/badge/license/MIT/green)](LICENSE)
 
@@ -18,26 +18,27 @@ Keep your sign-ins, stay in control. A Rust CLI and a Firefox extension talk ove
 
 ## Installation
 
-### Build
+Install both the command line tool and the Firefox extension.
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm build
+brew install sudosubin/tap/agent-firefox
 ```
 
-This produces `packages/cli/dist/agent-firefox` and `packages/extension/dist/agent-firefox.xpi`. Put the CLI on your `PATH`; it needs neither Node nor Cargo.
+[**Agent Tabs for Firefox** on Firefox Add-ons](https://addons.mozilla.org/firefox/addon/agent-firefox/)
+
+Without Homebrew, each [GitHub release](https://github.com/sudosubin/agent-firefox/releases) has CLI archives.
 
 ### Connect Firefox
 
-1. Register the native host. Rerun it after moving the executable.
+1. Register the native host.
 
    ```sh
    agent-firefox install
    ```
 
-   It does not edit any Firefox profile. To use another directory instead of `~/.agent-firefox`, set `AGENT_FIREFOX_HOME` for `install` and later CLI or MCP runs.
+   It does not edit any Firefox profile. Rerun it if you move the executable. To use another directory instead of `~/.agent-firefox`, set `AGENT_FIREFOX_HOME` for `install` and later CLI or MCP runs.
 
-2. In the profile to use, open `about:debugging#/runtime/this-firefox` and load `packages/extension/dist` as a temporary add-on. It disappears on restart; a persistent install needs a Mozilla-signed XPI ([release build](CONTRIBUTING.md#release-build)).
+2. Add the extension to the profile to use.
 3. Optionally name the profile in the extension popup so `--profile NAME` works.
 4. Check the connection:
 
@@ -46,7 +47,18 @@ This produces `packages/cli/dist/agent-firefox` and `packages/extension/dist/age
    agent-firefox --profile PROFILE doctor --json
    ```
 
-After an upgrade, rebuild, rerun `install` and reload the extension: the CLI, native host and extension must speak the same wire protocol.
+The CLI, native host and extension must speak the same wire protocol, so keep the CLI and the extension up to date together.
+
+### Build
+
+To run from source:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm build
+```
+
+This produces `packages/cli/dist/agent-firefox` and `packages/extension/dist/agent-firefox.xpi`. Put the CLI on your `PATH`; it needs neither Node nor Cargo. Load `packages/extension/dist` as a temporary add-on at `about:debugging#/runtime/this-firefox`; it disappears on restart.
 
 ## Usage
 
