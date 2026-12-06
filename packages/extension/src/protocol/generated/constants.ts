@@ -3,6 +3,7 @@ export const VERSION = "0.1.2" as const;
 export const PROTOCOL = 7 as const;
 export const HOST_NAME = "agent_firefox" as const;
 export const ADDON_ID = "agent-firefox@sudosubin.com" as const;
+export const MAX_MESSAGE = 16777216 as const;
 export const MAX_TRANSFER = 16777216 as const;
 export const TRANSFER_CHUNK = 65536 as const;
 export const LIMITS = {

@@ -35,16 +35,19 @@ pub fn read_length(reader: &mut impl Read) -> Result<Option<usize>> {
     reader
         .read_exact(&mut header[1..])
         .map_err(|_| Error::new("invalid_protocol", "Truncated native message"))?;
-    let size = u32::from_le_bytes(header) as usize;
-    if size == 0 || size > MAX_MESSAGE {
+    match u32::from_le_bytes(header) as usize {
+        0 => Err(Error::new("invalid_protocol", "Empty native message")),
+        size => Ok(Some(size)),
+    }
+}
+/// A frame body of at most MAX_MESSAGE bytes; a larger one is left unread.
+pub fn read_body(reader: &mut impl Read, size: usize) -> Result<Vec<u8>> {
+    if size > MAX_MESSAGE {
         return Err(Error::new(
             "message_too_large",
-            "Invalid native message size",
+            "Native message exceeds 16 MiB",
         ));
     }
-    Ok(Some(size))
-}
-pub fn read_body(reader: &mut impl Read, size: usize) -> Result<Vec<u8>> {
     let mut body = vec![0u8; size];
     reader
         .read_exact(&mut body)
@@ -84,5 +87,12 @@ mod tests {
         ] {
             assert!(read_frame(&mut Cursor::new(b)).is_err());
         }
+        // An oversized frame is sized without being read, so the host can skip it.
+        let mut huge = Cursor::new((MAX_MESSAGE as u32 + 1).to_le_bytes());
+        let size = read_length(&mut huge).unwrap().unwrap();
+        assert_eq!(
+            read_body(&mut huge, size).unwrap_err().code,
+            "message_too_large"
+        );
     }
 }

@@ -3,6 +3,7 @@
   "PROTOCOL": 7,
   "HOST_NAME": "agent_firefox",
   "ADDON_ID": "agent-firefox@sudosubin.com",
+  "MAX_MESSAGE": 16777216,
   "MAX_TRANSFER": 16777216,
   "TRANSFER_CHUNK": 65536,
   "LIMITS": {

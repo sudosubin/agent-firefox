@@ -111,7 +111,7 @@ pub fn contract() -> Vec<(&'static str, String)> {
     );
     let constants = json!({
         "VERSION":VERSION,"PROTOCOL":PROTOCOL,"HOST_NAME":HOST_NAME,"ADDON_ID":ADDON_ID,
-        "MAX_TRANSFER":MAX_TRANSFER,"TRANSFER_CHUNK":CHUNK,
+        "MAX_MESSAGE":MAX_MESSAGE,"MAX_TRANSFER":MAX_TRANSFER,"TRANSFER_CHUNK":CHUNK,
         "LIMITS":PAGE_LIMITS.iter().map(|(k,v)| ((*k).to_owned(),json!(v))).collect::<serde_json::Map<_,_>>(),
         "READ_ONLY_ACTIONS":spec::READ_ONLY_ACTIONS.iter().map(|(n,a)| ((*n).to_owned(), json!(a))).collect::<serde_json::Map<_,_>>(),
         "COMMANDS":spec::COMMANDS.iter().map(|s| (s.name.to_owned(), json!({

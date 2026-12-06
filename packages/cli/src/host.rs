@@ -11,7 +11,7 @@ use router::{Dispatch, Files, Router};
 use serde_json::{Value, json};
 use std::{
     cell::RefCell,
-    io::{self, Write},
+    io::{self, Read, Write},
     rc::Rc,
     sync::Arc,
     time::Duration,
@@ -141,6 +141,14 @@ fn read_results(handle: Handle, slots: Arc<Semaphore>, results: mpsc::Sender<Fra
                 return;
             }
         };
+        if size > MAX_MESSAGE {
+            // Its RPC times out; the other sessions keep the connection.
+            eprintln!("agent-firefox native host: skipped a {size}-byte result");
+            if io::copy(&mut (&mut stdin).take(size as u64), &mut io::sink()).is_err() {
+                return;
+            }
+            continue;
+        }
         let Ok(slot) = handle.block_on(slots.clone().acquire_owned()) else {
             return;
         };

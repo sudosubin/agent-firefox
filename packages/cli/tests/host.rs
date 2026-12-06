@@ -286,6 +286,18 @@ fn response_slots_stay_charged_through_stalled_client_writes_and_an_excess_resul
 }
 
 #[test]
+fn an_oversized_result_is_skipped_without_dropping_the_profile() {
+    let fixture = Fixture::new();
+    let a = uuid();
+    let mut host = Host::started(fixture.path(), &a, &[]);
+    let waiting = fixture.send(&a, "get", "large");
+    let rpc = host.next();
+    host.answer(&rpc, &"x".repeat(17 * 1024 * 1024));
+    host.answer(&rpc, "ok");
+    assert_eq!(waiting.next()["data"]["value"], "ok");
+}
+
+#[test]
 fn an_incomplete_request_expires_rather_than_occupying_admission_forever() {
     let fixture = Fixture::new();
     let a = uuid();
