@@ -149,10 +149,11 @@ pub(crate) fn save(p: &Parsed) -> Result<Value> {
         .unwrap_or(1);
     let from = p.args.from.get().map_or(last_open, |n| n.0);
     let to = p.args.to.get().map_or(u64::MAX, |n| n.0);
+    let pairs = pairs(p);
     // VALUE becomes {{KEY}}, the reverse of what flow run substitutes.
-    let params: Vec<(String, String)> = pairs(p)
-        .into_iter()
-        .map(|(key, value)| (value, format!("{{{{{key}}}}}")))
+    let params: Vec<(String, String)> = pairs
+        .iter()
+        .map(|(key, value)| (value.clone(), placeholder(key)))
         .collect();
     let chosen: Vec<Value> = all
         .into_iter()
@@ -163,13 +164,18 @@ pub(crate) fn save(p: &Parsed) -> Result<Value> {
         })
         .collect();
     require(!chosen.is_empty(), "No recorded steps in that range")?;
-    let names: Vec<String> = pairs(p).into_iter().map(|(key, _)| key).collect();
+    let steps = chosen.len();
+    let names: Vec<String> = pairs.into_iter().map(|(key, _)| key).collect();
     let flow = json!({
         "name": name, "description": p.args.text.get(), "params": names,
         "steps": chosen, "savedAt": now(),
     });
     write_private(&path, &serde_json::to_vec_pretty(&flow)?)?;
-    Ok(json!({"saved": name, "steps": flow["steps"].as_array().map_or(0, Vec::len)}))
+    Ok(json!({"saved": name, "steps": steps}))
+}
+/// How a flow file marks a parameter: `{{KEY}}`.
+fn placeholder(key: &str) -> String {
+    format!("{{{{{key}}}}}")
 }
 /// The --param KEY=VALUE pairs.
 fn pairs(p: &Parsed) -> Vec<(String, String)> {
@@ -204,14 +210,13 @@ pub(crate) fn run(p: &Parsed) -> Result<Value> {
     let mut flow = read_json(&path, "flow")?;
     let params: Vec<(String, String)> = pairs(p)
         .into_iter()
-        .map(|(k, v)| (format!("{{{{{k}}}}}"), v))
+        .map(|(key, value)| (placeholder(&key), value))
         .collect();
     for key in flow["params"].as_array().into_iter().flatten() {
         let key = key.as_str().unwrap_or("");
+        let wanted = placeholder(key);
         require(
-            params
-                .iter()
-                .any(|(pattern, _)| *pattern == format!("{{{{{key}}}}}")),
+            params.iter().any(|(pattern, _)| *pattern == wanted),
             &format!("flow {name} needs --param {key}=VALUE"),
         )?;
     }
