@@ -244,9 +244,7 @@ pub fn wire(command: Cmd) -> Result<Wire> {
         ),
         Cmd::Find { locator } => find(locator)?,
         Cmd::Read { url } => Wire::new(name::READ, args(|a| a.url = url.into())),
-        Cmd::Highlight { selector } => {
-            Wire::new(name::HIGHLIGHT, args(|a| a.selector = some(selector)))
-        }
+        Cmd::Highlight { selector } => Wire::new(name::HIGHLIGHT, target(selector)),
         Cmd::Diff { op } => match op {
             DiffOp::Snapshot => Wire::new(
                 name::SNAPSHOT,

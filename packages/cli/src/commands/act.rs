@@ -5,9 +5,33 @@ use crate::{
     protocol::{
         Result,
         dto::{Args, some},
+        require,
     },
 };
-use clap::{Subcommand, ValueEnum};
+use clap::{Args as Options, Subcommand, ValueEnum};
+
+#[derive(Options, Debug)]
+pub struct Target {
+    /// CSS selector, xpath=EXPR or @eN ref
+    pub selector: String,
+}
+
+#[derive(Options, Debug)]
+pub struct Edit {
+    /// CSS selector, xpath=EXPR or @eN ref
+    pub selector: String,
+    /// Text (use -- before literal flag-like text)
+    pub text: String,
+}
+
+#[derive(Options, Debug)]
+pub struct Key {
+    /// Key or combination, e.g. Enter, ArrowDown, Control+a, Shift+Tab, a
+    pub key: String,
+    /// Target instead of the focused element
+    #[arg(short, long, value_name = "TARGET")]
+    pub selector: Option<String>,
+}
 
 #[derive(Subcommand, Debug)]
 pub enum Cmd {
@@ -163,16 +187,16 @@ pub enum MouseOp {
 
 pub fn wire(command: Cmd) -> Result<Wire> {
     Ok(match command {
-        Cmd::Click(t) => targeted(name::CLICK, t)?,
-        Cmd::Dblclick(t) => targeted(name::DBLCLICK, t)?,
-        Cmd::Hover(t) => targeted(name::HOVER, t)?,
-        Cmd::Focus(t) => targeted(name::FOCUS, t)?,
-        Cmd::Blur(t) => targeted(name::BLUR, t)?,
-        Cmd::Check(t) => targeted(name::CHECK, t)?,
-        Cmd::Uncheck(t) => targeted(name::UNCHECK, t)?,
-        Cmd::Scrollintoview(t) => targeted(name::SCROLLINTOVIEW, t)?,
-        Cmd::Fill(e) => edit(name::FILL, e)?,
-        Cmd::Type(e) => edit(name::TYPE, e)?,
+        Cmd::Click(t) => Wire::new(name::CLICK, target(t.selector)),
+        Cmd::Dblclick(t) => Wire::new(name::DBLCLICK, target(t.selector)),
+        Cmd::Hover(t) => Wire::new(name::HOVER, target(t.selector)),
+        Cmd::Focus(t) => Wire::new(name::FOCUS, target(t.selector)),
+        Cmd::Blur(t) => Wire::new(name::BLUR, target(t.selector)),
+        Cmd::Check(t) => Wire::new(name::CHECK, target(t.selector)),
+        Cmd::Uncheck(t) => Wire::new(name::UNCHECK, target(t.selector)),
+        Cmd::Scrollintoview(t) => Wire::new(name::SCROLLINTOVIEW, target(t.selector)),
+        Cmd::Fill(e) => edit(name::FILL, e),
+        Cmd::Type(e) => edit(name::TYPE, e),
         Cmd::Select { selector, values } => Wire::new(
             name::SELECT,
             Args {
@@ -237,7 +261,7 @@ pub fn wire(command: Cmd) -> Result<Wire> {
                 }),
             )
         }
-        Cmd::Tap { selector } => Wire::new(name::TAP, args(|a| a.selector = some(selector))),
+        Cmd::Tap { selector } => Wire::new(name::TAP, target(selector)),
         Cmd::Swipe { direction, pixels } => Wire::new(
             name::SWIPE,
             args(|a| {
@@ -272,8 +296,26 @@ fn finite(value: &str) -> std::result::Result<f64, String> {
         .ok_or_else(|| format!("expected a finite number, got {value:?}"))
 }
 
-fn targeted(command: &'static str, t: Target) -> Result<Wire> {
-    Ok(Wire::new(command, target(t.selector)))
+fn key(options: Key) -> Result<Args> {
+    require(
+        !options.key.is_empty() && options.key.len() <= 64,
+        "Expected a key name",
+    )?;
+    Ok(Args {
+        key: some(options.key),
+        selector: options.selector.into(),
+        ..Args::default()
+    })
+}
+
+fn edit(command: &'static str, e: Edit) -> Wire {
+    Wire::new(
+        command,
+        Args {
+            text: some(e.text),
+            ..target(e.selector)
+        },
+    )
 }
 
 #[cfg(test)]

@@ -134,8 +134,7 @@ pub enum StateOp {
 pub fn wire(command: Cmd) -> Result<Wire> {
     Ok(match command {
         Cmd::Upload { selector, files } => {
-            let mut w = Wire::new(name::UPLOAD, args(|a| a.selector = some(selector)))
-                .runs(transfer::upload);
+            let mut w = Wire::new(name::UPLOAD, target(selector)).runs(transfer::upload);
             w.files = files;
             w
         }
@@ -144,7 +143,7 @@ pub fn wire(command: Cmd) -> Result<Wire> {
             path,
             overwrite,
         } => {
-            let mut w = Wire::new(name::DOWNLOAD, args(|a| a.selector = some(selector)))
+            let mut w = Wire::new(name::DOWNLOAD, target(selector))
                 .output(Some(path))
                 .runs(transfer::download);
             w.local.overwrite = overwrite;

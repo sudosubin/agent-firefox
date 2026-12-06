@@ -104,7 +104,7 @@ pub fn wire(command: Cmd) -> Result<Wire> {
             if let Some(label) = &label {
                 require(
                     valid_label(label),
-                    "Tab labels: lowercase letter first, then a-z/0-9/_/-, max 32, not list/new/select/close",
+                    "Tab labels: lowercase letter first, then a-z/0-9/_/-, max 32, not a tab subcommand",
                 )?;
             }
             Wire::new(
@@ -118,4 +118,15 @@ pub fn wire(command: Cmd) -> Result<Wire> {
             )
         }
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn reserved_labels_are_the_tab_subcommands() {
+        let tab = TabOp::augment_subcommands(clap::Command::new("tab"));
+        let names: Vec<&str> = tab.get_subcommands().map(|c| c.get_name()).collect();
+        assert_eq!(names, RESERVED_LABELS);
+    }
 }

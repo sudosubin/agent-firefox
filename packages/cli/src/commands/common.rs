@@ -1,38 +1,15 @@
 //! Argument shapes and helpers shared by several command groups.
-use crate::{
-    cli::Wire,
-    protocol::{
-        Result,
-        dto::{Args, SafeInteger, some},
-        require,
-    },
+use crate::protocol::{
+    Result,
+    dto::{Args, SafeInteger, some},
+    require,
 };
-use clap::{Args as Options, ValueEnum};
+use clap::ValueEnum;
 
-#[derive(Options, Debug)]
-pub struct Target {
-    /// CSS selector, xpath=EXPR or @eN ref
-    pub selector: String,
-}
-
-#[derive(Options, Debug)]
-pub struct Edit {
-    /// CSS selector, xpath=EXPR or @eN ref
-    pub selector: String,
-    /// Text (use -- before literal flag-like text)
-    pub text: String,
-}
-
-#[derive(Options, Debug)]
-pub struct Key {
-    /// Key or combination, e.g. Enter, ArrowDown, Control+a, Shift+Tab, a
-    pub key: String,
-    /// Target instead of the focused element
-    #[arg(short, long, value_name = "TARGET")]
-    pub selector: Option<String>,
-}
-
-pub(crate) fn is_tab_id(value: &str) -> bool {
+/// Tab subcommand names, which a label would shadow (a test keeps them in step with `tab`).
+pub(crate) const RESERVED_LABELS: &[&str] =
+    &["list", "new", "select", "close", "borrow", "return", "keep"];
+fn is_tab_id(value: &str) -> bool {
     let digits = value.strip_prefix('t').unwrap_or(value);
     !digits.is_empty()
         && digits.len() <= 16
@@ -70,28 +47,6 @@ pub(crate) fn target(selector: String) -> Args {
     }
 }
 
-pub(crate) fn key(options: Key) -> Result<Args> {
-    require(
-        !options.key.is_empty() && options.key.len() <= 64,
-        "Expected a key name",
-    )?;
-    Ok(Args {
-        key: some(options.key),
-        selector: options.selector.into(),
-        ..Args::default()
-    })
-}
-
-pub(crate) fn edit(command: &'static str, e: Edit) -> Result<Wire> {
-    Ok(Wire::new(
-        command,
-        Args {
-            text: some(e.text),
-            ..target(e.selector)
-        },
-    ))
-}
-
 pub(crate) fn args(f: impl FnOnce(&mut Args)) -> Args {
     let mut a = Args::default();
     f(&mut a);
@@ -105,6 +60,3 @@ pub(crate) fn token(token: &str) -> Args {
         ..Args::default()
     }
 }
-
-pub(crate) const RESERVED_LABELS: &[&str] =
-    &["list", "new", "select", "close", "borrow", "return", "keep"];
