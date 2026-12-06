@@ -147,12 +147,26 @@ fn call(name: &str, input: &JsonObject, defaults: &Flags) -> Result<CallToolResu
             ),
         "MCP exposes auth login/list/show; auth save/delete run in the CLI",
     )?;
+    // Its stdin is this server's transport.
+    require(
+        command != spec::name::BATCH || argv[1..].iter().any(|a| !a.starts_with('-')),
+        "MCP batch takes its commands in args",
+    )?;
+    let text = |field: &str| -> Result<Option<&str>> {
+        input
+            .get(field)
+            .map(|v| {
+                v.as_str()
+                    .ok_or_else(|| invalid(format!("{field} must be a string")))
+            })
+            .transpose()
+    };
     let mut flags = defaults.clone();
-    if let Some(session) = input.get("session").and_then(Value::as_str) {
+    if let Some(session) = text("session")? {
         crate::runtime::check_session(session)?;
         flags.session = session.to_owned();
     }
-    if let Some(tab) = input.get("tab").and_then(Value::as_str) {
+    if let Some(tab) = text("tab")? {
         // Same check as the CLI's --tab.
         flags.tab = Some(tab_target(tab)?);
     }
@@ -168,7 +182,11 @@ fn call(name: &str, input: &JsonObject, defaults: &Flags) -> Result<CallToolResu
                 ))
             })?;
     }
-    let parsed = match cli::parse_operands(&argv, &flags)? {
+    let parsed = match cli::parse_operands(
+        &argv,
+        &flags,
+        "Pass session/tab/timeout as tool fields; global options are not accepted in args",
+    )? {
         cli::Invocation::Run(parsed) => *parsed,
         cli::Invocation::Help(help) => {
             return Ok(CallToolResult::success(vec![ContentBlock::text(help)]));
@@ -346,15 +364,39 @@ mod tests {
             true
         );
         assert_eq!(call_tool("nope", json!({}))["isError"], true);
+        // Refused before the policy file is opened.
+        let policy = call_tool(
+            "af_act",
+            json!({"command":"click","args":["#a","--action-policy","/nonexistent/policy"]}),
+        );
+        assert!(
+            policy["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("global options")
+        );
         for (field, value, code) in [
-            ("session", "../x", "invalid_session"),
-            ("session", "", "invalid_session"),
-            ("tab", "Bad Label", "invalid_arguments"),
+            ("session", json!("../x"), "invalid_session"),
+            ("session", json!(""), "invalid_session"),
+            ("session", json!(123), "invalid_arguments"),
+            ("tab", json!("Bad Label"), "invalid_arguments"),
+            ("tab", json!(["t1"]), "invalid_arguments"),
         ] {
             let refused = call_tool("af_observe", json!({"command":"read", field: value}));
             assert_eq!(refused["isError"], true, "{field}={value:?}");
             let text = refused["content"][0]["text"].as_str().unwrap();
             assert!(text.starts_with(code), "{field}={value:?}: {text}");
+        }
+    }
+    #[test]
+    fn batch_never_reads_the_transport() {
+        for args in [json!([]), json!(["-"]), json!(["--bail"])] {
+            let refused = call_tool("af_automation", json!({"command":"batch","args":args}));
+            let text = refused["content"][0]["text"].as_str().unwrap();
+            assert!(
+                text.contains("MCP batch takes its commands in args"),
+                "{args}: {text}"
+            );
         }
     }
 }

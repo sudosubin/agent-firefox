@@ -1,6 +1,6 @@
 //! batch: up to 20 commands in one extension request.
 use crate::{
-    cli::{Global, Invocation, Wire, parse_with_globals},
+    cli::{Flags, Invocation, Wire, parse_operands},
     commands::spec::{batch_allowed, name},
     files,
     protocol::{
@@ -10,6 +10,7 @@ use crate::{
     },
 };
 
+const REFUSED: &str = "Batch items cannot set global options or run in the CLI";
 /// Shell-like word splitting for one stdin batch line (quotes and backslashes).
 pub(super) fn words(line: &str) -> Result<Vec<String>> {
     let mut out = Vec::new();
@@ -71,14 +72,11 @@ pub(super) fn batch(text: &str) -> Result<Wire> {
             !row.is_empty() && row[0] != "batch",
             "Unsupported batch command",
         )?;
-        let (global, Invocation::Run(child)) = parse_with_globals(&row)? else {
+        let Invocation::Run(child) = parse_operands(&row, &Flags::default(), REFUSED)? else {
             return Err(invalid("Unsupported batch command"));
         };
         require(batch_allowed(child.command), "Unsupported batch command")?;
-        require(
-            global == Global::default() && child.run.is_none(),
-            "Batch items cannot set global options or run in the CLI",
-        )?;
+        require(child.run.is_none(), REFUSED)?;
         commands.push(BatchCommand {
             command: child.command.into(),
             args: child.args,

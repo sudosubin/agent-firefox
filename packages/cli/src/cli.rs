@@ -305,9 +305,6 @@ impl Wire {
     }
 }
 
-pub(crate) fn parse_with_globals(argv: &[String]) -> Result<(Global, Invocation)> {
-    parse_in(argv, env_value)
-}
 thread_local! {
     /// The clap tree, built once per thread since batches and MCP calls parse repeatedly.
     static COMMAND: std::cell::RefCell<Option<clap::Command>> = const { std::cell::RefCell::new(None) };
@@ -316,33 +313,40 @@ thread_local! {
 fn with_command<R>(f: impl FnOnce(&mut clap::Command) -> R) -> R {
     COMMAND.with_borrow_mut(|command| f(command.get_or_insert_with(Cli::command)))
 }
-/// `help`/`version` read no environment or policy file, so a broken AGENT_FIREFOX_ACTION_POLICY cannot hide help.
-fn parse_in(argv: &[String], env: Env) -> Result<(Global, Invocation)> {
+/// The clap parse alone: a command line, or help/version that needs no flags at all.
+fn matches(argv: &[String]) -> Result<std::result::Result<Cli, Invocation>> {
     let input = std::iter::once("agent-firefox").chain(argv.iter().map(String::as_str));
-    let matches = match with_command(|command| command.try_get_matches_from_mut(input)) {
-        Ok(m) => m,
-        Err(e) => {
-            let invocation = match e.kind() {
-                ErrorKind::DisplayHelp | ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand => {
-                    Invocation::Help(e.to_string())
-                }
-                ErrorKind::DisplayVersion => Invocation::Version,
-                _ => return Err(usage_error(e)),
-            };
-            return Ok((Global::default(), invocation));
-        }
-    };
-    let cli = Cli::from_arg_matches(&matches).map_err(usage_error)?;
-    let resolved = flags(&cli.global, env)?;
-    let Some(command) = cli.command else {
+    match with_command(|command| command.try_get_matches_from_mut(input)) {
+        Ok(m) => Ok(Ok(Cli::from_arg_matches(&m).map_err(usage_error)?)),
+        Err(e) => match e.kind() {
+            ErrorKind::DisplayHelp | ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand => {
+                Ok(Err(Invocation::Help(e.to_string())))
+            }
+            ErrorKind::DisplayVersion => Ok(Err(Invocation::Version)),
+            _ => Err(usage_error(e)),
+        },
+    }
+}
+/// Lowers the subcommand (which may read input files) once FLAGS are settled.
+fn lower(command: Option<Command>, flags: Flags) -> Result<Invocation> {
+    let Some(command) = command else {
         let help = with_command(|command| command.render_help().to_string());
-        return Ok((cli.global, Invocation::Help(help)));
+        return Ok(Invocation::Help(help));
     };
-    let w = wire(command)?;
-    Ok((
-        cli.global,
-        Invocation::Run(Box::new(Parsed::from_wire(w, resolved))),
-    ))
+    Ok(Invocation::Run(Box::new(Parsed::from_wire(
+        wire(command)?,
+        flags,
+    ))))
+}
+/// `help`/`version` read no environment or policy file, so a broken AGENT_FIREFOX_ACTION_POLICY cannot hide help.
+fn parse_in(argv: &[String], env: Env) -> Result<Invocation> {
+    match matches(argv)? {
+        Ok(cli) => {
+            let flags = flags(&cli.global, env)?;
+            lower(cli.command, flags)
+        }
+        Err(invocation) => Ok(invocation),
+    }
 }
 impl Parsed {
     /// One browser command with this command's routing flags.
@@ -362,25 +366,28 @@ impl Parsed {
 #[cfg(test)]
 pub(crate) fn parse_command(argv: &[&str]) -> Result<Parsed> {
     let argv: Vec<String> = argv.iter().map(|s| s.to_string()).collect();
-    match parse_in(&argv, |_| None)?.1 {
+    match parse_in(&argv, |_| None)? {
         Invocation::Run(parsed) => Ok(*parsed),
         _ => panic!("{argv:?} is help or version"),
     }
 }
 pub fn parse(argv: &[String]) -> Result<Invocation> {
-    parse_with_globals(argv).map(|(_, invocation)| invocation)
+    parse_in(argv, env_value)
 }
-/// Parses tool operands; routing and policy come from the caller, so an MCP model cannot widen them.
-pub fn parse_operands(argv: &[String], flags: &Flags) -> Result<Invocation> {
-    let (global, mut invocation) = parse_with_globals(argv)?;
-    require(
-        global == Global::default(),
-        "Pass session/tab/timeout as tool fields; global options are not accepted in args",
-    )?;
-    if let Invocation::Run(parsed) = &mut invocation {
-        parsed.flags = flags.clone();
+/// Parses operands under the caller's FLAGS, refusing global options before any is resolved,
+/// so an MCP model or batch item can neither widen routing nor make the CLI read a policy file.
+pub(crate) fn parse_operands(
+    argv: &[String],
+    flags: &Flags,
+    refusal: &'static str,
+) -> Result<Invocation> {
+    match matches(argv)? {
+        Ok(cli) => {
+            require(cli.global == Global::default(), refusal)?;
+            lower(cli.command, flags.clone())
+        }
+        Err(invocation) => Ok(invocation),
     }
-    Ok(invocation)
 }
 
 #[cfg(test)]
@@ -393,7 +400,6 @@ mod tests {
             &args.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
             |_| None,
         )
-        .map(|(_, invocation)| invocation)
     }
     use parse_command as p;
     /// Whole floats as integers, as JavaScript (and the extension) reads them.
@@ -417,9 +423,9 @@ mod tests {
             let argv: Vec<String> = serde_json::from_value(case["argv"].clone()).unwrap();
             let expected = &case["expected"];
             let mut actual = match parse_in(&argv, |_| None) {
-                Ok((_, Invocation::Help(_))) => success(json!("help")),
-                Ok((_, Invocation::Version)) => success(json!("version")),
-                Ok((_, Invocation::Run(parsed))) => success(json!(parsed)),
+                Ok(Invocation::Help(_)) => success(json!("help")),
+                Ok(Invocation::Version) => success(json!("version")),
+                Ok(Invocation::Run(parsed)) => success(json!(parsed)),
                 Err(error) => error.response(),
             };
             js_numbers(&mut actual);
@@ -497,11 +503,11 @@ mod tests {
         // help and version never read the environment (here a bad session and a missing policy file).
         let broken = |_: &str| Some("../x".into());
         assert!(matches!(
-            parse_in(&argv(&["--help"]), broken).unwrap().1,
+            parse_in(&argv(&["--help"]), broken).unwrap(),
             Invocation::Help(_)
         ));
         assert!(matches!(
-            parse_in(&argv(&["--version"]), broken).unwrap().1,
+            parse_in(&argv(&["--version"]), broken).unwrap(),
             Invocation::Version
         ));
     }
