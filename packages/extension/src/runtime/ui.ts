@@ -8,7 +8,6 @@ import type {HoldReason, Session} from "@extension/runtime/session";
 import {recordOf} from "@extension/runtime/session-tabs";
 import {
   type PersistedFlag,
-  dismiss,
   flags,
   host,
   logError,
@@ -16,6 +15,7 @@ import {
   sessions,
   setFlag,
 } from "@extension/runtime/state";
+import {dismiss} from "@extension/runtime/notifications";
 
 /** One task as the popup shows it. */
 export interface PopupSession {

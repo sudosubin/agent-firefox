@@ -1,7 +1,7 @@
 /** Task tabs and session lifecycle: binding tabs, hooks, navigation, hold and close. */
 import {AgentError, type Rpc} from "@extension/protocol/index";
 import {navigate} from "@extension/runtime/navigation";
-import {updatePolicyListener} from "@extension/runtime/requests";
+import {networkFor, updatePolicyListener} from "@extension/runtime/requests";
 import {
   type HoldReason,
   type Session,
@@ -27,14 +27,10 @@ import {
   untrack,
 } from "@extension/runtime/session-tabs";
 import {
-  activity,
-  agentNavigation,
   armed,
   badges,
   content,
-  dismiss,
   logError,
-  networkFor,
   refs,
   save,
   sessionClosed,
@@ -44,6 +40,12 @@ import {
   transfers,
 } from "@extension/runtime/state";
 import {ClosedTabs, stamp} from "@extension/runtime/tab-keys";
+import {
+  forgetAttribution,
+  navigationEnded,
+  navigationStarted,
+} from "@extension/runtime/attribution";
+import {dismiss} from "@extension/runtime/notifications";
 
 export async function syncHooks(tabId: number, frameId?: number): Promise<void> {
   const active = trackers(tabId).filter((session) => !session.held);
@@ -145,11 +147,11 @@ export async function agentNavigate(
   url: string | undefined,
   rpc: Rpc,
 ): Promise<Record<string, unknown>> {
-  agentNavigation.set(tabId, Date.now() + rpc.timeout + 1000);
+  navigationStarted(tabId, rpc.timeout);
   try {
     return await navigate(tabId, verb, url, rpc, refs);
   } finally {
-    agentNavigation.set(tabId, Date.now() + 1000);
+    navigationEnded(tabId);
   }
 }
 export async function listTabs(rpc: Rpc): Promise<Record<string, unknown>> {
@@ -168,8 +170,7 @@ export function invalidateTab(id: number, frame?: number): void {
 export const closedTabs = new ClosedTabs();
 export function forgetTab(id: number): void {
   invalidateTab(id);
-  activity.delete(id);
-  agentNavigation.delete(id);
+  forgetAttribution(id);
   for (const session of sessions.values()) {
     const record = recordOf(session, id);
     if (!record) continue;

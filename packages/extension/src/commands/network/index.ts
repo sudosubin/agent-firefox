@@ -4,7 +4,8 @@ import {AgentError, type Args} from "@extension/protocol/index";
 import {updatePolicyListener} from "@extension/runtime/requests";
 import {assertAllowed} from "@extension/runtime/policy";
 import type {Session} from "@extension/runtime/session";
-import {assertControl, content, networkFor, save} from "@extension/runtime/state";
+import {networkFor} from "@extension/runtime/requests";
+import {assertControl, content, save} from "@extension/runtime/state";
 import {addRoute, removeRoute, resourceTypes} from "@extension/runtime/traffic";
 function networkCommand(session: Session, command: string, args: Args): Record<string, unknown> {
   if (command === "network.route" || command === "network.unroute") {

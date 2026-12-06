@@ -8,15 +8,9 @@ import {agentNavigate, newTab} from "@extension/runtime/lifecycle";
 import {inPage} from "@extension/runtime/page-world";
 import {assertAllowed} from "@extension/runtime/policy";
 import type {Session} from "@extension/runtime/session";
-import {
-  agentNavigation,
-  assertControl,
-  bridge,
-  content,
-  refs,
-  save,
-} from "@extension/runtime/state";
+import {assertControl, bridge, content, refs, save} from "@extension/runtime/state";
 import {sleep} from "@extension/runtime/time";
+import {pushedState} from "@extension/runtime/attribution";
 async function waitFor(ms: number, rpc: Rpc): Promise<Record<string, unknown>> {
   if (ms > rpc.timeout)
     throw new AgentError("invalid_arguments", "Wait duration exceeds --timeout");
@@ -97,7 +91,7 @@ export const handlers: Handlers = {
   reload: {checkUrl: "none", tab: (ctx) => move(ctx, "reload")},
   pushstate: {
     tab: ({tabId, args}) => {
-      agentNavigation.set(tabId, Date.now() + 2000);
+      pushedState(tabId);
       return pushState(tabId, args.url!);
     },
   },

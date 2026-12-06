@@ -1,6 +1,7 @@
 /** Client pairing, answered before pairing is enforced. */
 import type {Handlers} from "@extension/commands/registry";
-import {askHuman, pairing} from "@extension/runtime/state";
+import {pairing} from "@extension/runtime/state";
+import {askHuman} from "@extension/runtime/notifications";
 export const handlers: Handlers = {
   "pair.request": {
     unpaired: async ({args}) => {

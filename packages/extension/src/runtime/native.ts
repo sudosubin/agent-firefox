@@ -7,11 +7,14 @@ import {
   UNBOUND,
   failure,
 } from "@extension/protocol/index";
-import {ready} from "@extension/runtime/boot";
-import {busy, flags, host, logError, sessions} from "@extension/runtime/state";
+import {flags, host, logError, sessions} from "@extension/runtime/state";
 declare const __NATIVE_HOST__: string;
 
-/** The command pipeline (commands/index.ts), passed in by background.ts. */
+/** Sessions with a command in flight; other sessions run concurrently. */
+const busy = new Set<string>();
+/** The connected native host, if any. */
+let native: browser.runtime.Port | undefined;
+/** The command pipeline (commands/index.ts), passed in by background.ts once boot is ready. */
 let dispatch: ((rpc: Rpc) => Promise<Record<string, unknown>>) | undefined;
 export function startNative(pipeline: NonNullable<typeof dispatch>): void {
   dispatch = pipeline;
@@ -19,10 +22,10 @@ export function startNative(pipeline: NonNullable<typeof dispatch>): void {
 }
 /** Connects unless already connected; a no-op before startNative. */
 export function connectNative(): void {
-  if (host.native || !dispatch) return;
+  if (native || !dispatch) return;
   const run = dispatch;
   const port = browser.runtime.connectNative(__NATIVE_HOST__);
-  host.native = port;
+  native = port;
   port.onMessage.addListener(async (incoming: object) => {
     const message = incoming as Rpc | {type: string};
     if (message.type === "ready") {
@@ -42,7 +45,6 @@ export function connectNative(): void {
     else {
       if (gated) busy.add(rpc.session);
       try {
-        await ready;
         response = {success: true, data: await run(rpc)};
       } catch (cause) {
         response = failure(cause);
@@ -50,15 +52,15 @@ export function connectNative(): void {
         if (gated) busy.delete(rpc.session);
       }
     }
-    if (host.native === port) {
+    if (native === port) {
       try {
         port.postMessage({type: "result", id: rpc.id, response});
       } catch {}
     }
   });
   port.onDisconnect.addListener(() => {
-    if (host.native === port) {
-      host.native = undefined;
+    if (native === port) {
+      native = undefined;
       flags.connected = false;
       setTimeout(connectNative, 1000);
       browser.alarms.create("reconnect", {delayInMinutes: 1}).catch(logError);
@@ -72,8 +74,8 @@ export function connectNative(): void {
   });
 }
 export function reconnect(): void {
-  const port = host.native;
-  host.native = undefined;
+  const port = native;
+  native = undefined;
   flags.connected = false;
   port?.disconnect();
   connectNative();

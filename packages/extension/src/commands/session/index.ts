@@ -3,8 +3,9 @@ import type {Handlers} from "@extension/commands/registry";
 import {AgentError, type Rpc} from "@extension/protocol/index";
 import {closeTask, handBack, refresh} from "@extension/runtime/lifecycle";
 import {type Session, holdSession, sessionInfo} from "@extension/runtime/session";
-import {askHuman, confirmations, sessions} from "@extension/runtime/state";
+import {confirmations, sessions} from "@extension/runtime/state";
 import {deadlineOf, sleep} from "@extension/runtime/time";
+import {askHuman} from "@extension/runtime/notifications";
 async function requestHelp(session: Session, message: string): Promise<Record<string, unknown>> {
   holdSession(session, "help_requested");
   session.help = {message: message.slice(0, 500), requestedAt: Date.now()};

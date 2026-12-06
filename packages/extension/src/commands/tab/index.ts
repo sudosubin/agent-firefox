@@ -23,17 +23,9 @@ import {
   untrack,
   tabInfo,
 } from "@extension/runtime/session-tabs";
-import {
-  askHuman,
-  assertControl,
-  badges,
-  dismiss,
-  flags,
-  logError,
-  save,
-  sessions,
-} from "@extension/runtime/state";
+import {assertControl, badges, flags, logError, save, sessions} from "@extension/runtime/state";
 import {deadlineOf, sleep} from "@extension/runtime/time";
+import {askHuman, dismiss} from "@extension/runtime/notifications";
 /** The human approves a borrow in the popup first, unless borrowing without asking is on. */
 async function borrowTab(
   session: Session,

@@ -1,6 +1,6 @@
 /** session: human holds and hand-back, --allowed-domains, and close --all (run last). */
 import assert from "node:assert/strict";
-import {AGENT_ACTIVITY_MS} from "@extension/protocol/limits";
+import {AGENT_ACTIVITY_MS} from "@extension/runtime/attribution";
 import {pause, until} from "@extension-tests/e2e/driver";
 import {assertBlocked, FIND, transfers, type Context} from "@extension-tests/e2e/context";
 

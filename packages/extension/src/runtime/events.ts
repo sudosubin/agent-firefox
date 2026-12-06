@@ -2,16 +2,7 @@
 import {ready} from "@extension/runtime/boot";
 import {connectNative} from "@extension/runtime/native";
 import {humanNavigation} from "@extension/runtime/navigation";
-import {
-  activity,
-  agentNavigation,
-  badges,
-  commitHooks,
-  logError,
-  save,
-  sessions,
-  trackers,
-} from "@extension/runtime/state";
+import {badges, commitHooks, logError, save, sessions, trackers} from "@extension/runtime/state";
 import {
   attachHooks,
   closedTabs,
@@ -19,9 +10,9 @@ import {
   hold,
   invalidateTab,
 } from "@extension/runtime/lifecycle";
-browser.alarms.onAlarm.addListener(() => {
-  ready.then(connectNative).catch(logError);
-});
+import {agentUntil} from "@extension/runtime/attribution";
+// connectNative waits for startNative, which runs only once boot is ready.
+browser.alarms.onAlarm.addListener(() => connectNative());
 // A human reopening a closed task tab gets the task back on the new ID.
 browser.tabs.onCreated.addListener((tab) => {
   setTimeout(() => {
@@ -70,14 +61,9 @@ browser.webNavigation.onCommitted.addListener((details) => {
   const owners = trackers(details.tabId);
   if (owners.length) for (const inject of commitHooks) inject(details, owners);
   // Classify at event time: a later agent command must not reclassify it.
+  const agent = agentUntil(details.tabId);
   const human =
-    details.frameId === 0 &&
-    humanNavigation(
-      details,
-      Date.now(),
-      agentNavigation.get(details.tabId),
-      activity.get(details.tabId),
-    );
+    details.frameId === 0 && humanNavigation(details, Date.now(), agent.navigation, agent.activity);
   ready
     .then(async () => {
       if (!trackers(details.tabId).length) return;

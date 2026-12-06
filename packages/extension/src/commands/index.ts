@@ -13,14 +13,12 @@ import {
   type Rpc,
   allowedWhilePaused,
   isReadOnly,
-  AGENT_ACTIVITY_MS,
 } from "@extension/protocol/index";
 import {agentNavigate, commandTab, sessionFor} from "@extension/runtime/lifecycle";
 import {normalizeUrl} from "@extension/runtime/navigation";
 import {assertAllowed, checkPolicy} from "@extension/runtime/policy";
 import {acquireLease, getTab, ownedTab, resolveTabTarget} from "@extension/runtime/session-tabs";
 import {
-  activity,
   assertControl,
   confirmations,
   content,
@@ -41,6 +39,7 @@ import {handlers as sessionCommands} from "@extension/commands/session/index";
 import {handlers as set} from "@extension/commands/set/index";
 import {handlers as system} from "@extension/commands/system/index";
 import {handlers as tabCommands} from "@extension/commands/tab/index";
+import {commandEnded, commandStarted} from "@extension/runtime/attribution";
 
 /** Built from the command groups (named as the CLI groups). */
 export const REGISTRY: Handlers = {
@@ -105,7 +104,7 @@ export async function dispatch(rpc: Rpc): Promise<Output> {
   if (mutating) {
     assertControl(session);
     acquireLease(sessions.values(), session, tabId);
-    activity.set(tabId, Date.now() + rpc.timeout + 3000);
+    commandStarted(tabId, rpc.timeout);
   }
   try {
     if (visit) {
@@ -119,6 +118,6 @@ export async function dispatch(rpc: Rpc): Promise<Output> {
     if (handler?.persist?.(args)) await save();
     return result;
   } finally {
-    if (mutating) activity.set(tabId, Date.now() + AGENT_ACTIVITY_MS);
+    if (mutating) commandEnded(tabId);
   }
 }

@@ -2,7 +2,6 @@
 import {PROTOCOL, type Profile} from "@extension/protocol/index";
 import {ContentBridge} from "@extension/runtime/content-bridge";
 import {ContentCommands} from "@extension/runtime/content-commands";
-import {NetworkLog} from "@extension/runtime/network-log";
 import {Pairing} from "@extension/runtime/pairing";
 import {Confirmations} from "@extension/runtime/policy";
 import {References} from "@extension/runtime/references";
@@ -32,22 +31,6 @@ export function perSession<T>(onClose?: () => void): Map<string, T> {
   return values;
 }
 
-/**
- * Asks the human for a decision: a system notification, and the toolbar popup too.
- * Firefox opens the popup only in a focused window; the notification stays as the fallback.
- */
-export async function askHuman(id: string, title: string, message: string): Promise<void> {
-  await browser.notifications.create(id, {type: "basic", title, message}).catch(logError);
-  await browser.action.openPopup().catch(() => {});
-}
-/** Clears an askHuman notification once the request is settled. */
-export async function dismiss(id: string): Promise<void> {
-  await browser.notifications.clear(id).catch(() => {});
-}
-// Every notification is an askHuman request; clicking one opens the popup to decide.
-browser.notifications.onClicked.addListener(() => void browser.action.openPopup().catch(() => {}));
-
-export const networkLogs = perSession<NetworkLog>();
 export const refs = new References(),
   bridge = new ContentBridge(),
   confirmations = new Confirmations();
@@ -61,11 +44,6 @@ sessionClosed.push((session) => {
   refs.clearSession(session.nonce);
 });
 export const pairing = new Pairing((state) => browser.storage.local.set({pairing: state}));
-/** Sessions with a command in flight; other sessions run concurrently. */
-export const busy = new Set<string>();
-/** Tab -> time until which agent commands may cause navigations there. */
-export const activity = new Map<number, number>(),
-  agentNavigation = new Map<number, number>();
 /** Mutable flags shared across modules (ES module bindings cannot be reassigned by importers). */
 export const flags = {
   paused: false,
@@ -81,7 +59,7 @@ export async function setFlag(name: PersistedFlag, value: boolean): Promise<void
   flags[name] = value;
   await browser.storage.local.set({[name]: value});
 }
-export const host: {native?: browser.runtime.Port; profile: Profile} = {
+export const host: {profile: Profile} = {
   profile: undefined as unknown as Profile,
 };
 export async function save(): Promise<void> {
@@ -102,12 +80,4 @@ export function trackers(tabId: number): Session[] {
 export function armed(tabId: number): boolean {
   const owners = trackers(tabId);
   return !flags.paused && owners.length > 0 && owners.every((session) => !session.held);
-}
-export function networkFor(session: Session): NetworkLog {
-  let log = networkLogs.get(session.nonce);
-  if (!log) {
-    log = new NetworkLog();
-    networkLogs.set(session.nonce, log);
-  }
-  return log;
 }
