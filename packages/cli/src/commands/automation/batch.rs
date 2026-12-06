@@ -45,23 +45,23 @@ pub(super) fn words(line: &str) -> Result<Vec<String>> {
     }
     Ok(out)
 }
-pub(super) fn stdin() -> Result<String> {
+pub(super) fn stdin() -> Result<Vec<Vec<String>>> {
     // Refused past 1 MiB: a silent cut could turn the last line into another command.
     let text = files::read_limited(std::io::stdin(), 1024 * 1024, "Batch input exceeds 1 MiB")?;
     if text.trim_start().starts_with('[') {
-        return Ok(text);
+        return json(&text);
     }
-    let rows = text
-        .lines()
+    text.lines()
         .map(str::trim)
         .filter(|l| !l.is_empty() && !l.starts_with('#'))
         .map(|l| words(l.strip_prefix("agent-firefox ").unwrap_or(l)))
-        .collect::<Result<Vec<_>>>()?;
-    Ok(serde_json::to_string(&rows)?)
+        .collect()
 }
-pub(super) fn batch(text: &str) -> Result<Wire> {
-    let rows: Vec<Vec<String>> =
-        serde_json::from_str(text).map_err(|_| invalid("Batch requires JSON argv arrays"))?;
+/// `[["open","URL"],["click","@e1"]]`.
+pub(super) fn json(text: &str) -> Result<Vec<Vec<String>>> {
+    serde_json::from_str(text).map_err(|_| invalid("Batch requires JSON argv arrays"))
+}
+pub(super) fn batch(rows: Vec<Vec<String>>) -> Result<Wire> {
     require(
         !rows.is_empty() && rows.len() <= 20,
         "Batch accepts 1..20 argv arrays",

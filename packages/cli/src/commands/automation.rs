@@ -117,18 +117,16 @@ pub enum AuthOp {
 pub fn wire(command: Cmd) -> Result<Wire> {
     Ok(match command {
         Cmd::Batch { commands, bail } => {
-            let text = match commands.as_slice() {
+            let rows = match commands.as_slice() {
                 [] => batch::stdin()?,
                 [only] if only == "-" => batch::stdin()?,
-                [only] if only.trim_start().starts_with('[') => only.clone(),
-                lines => serde_json::to_string(
-                    &lines
-                        .iter()
-                        .map(|l| batch::words(l))
-                        .collect::<Result<Vec<_>>>()?,
-                )?,
+                [only] if only.trim_start().starts_with('[') => batch::json(only)?,
+                lines => lines
+                    .iter()
+                    .map(|l| batch::words(l))
+                    .collect::<Result<_>>()?,
             };
-            let mut w = batch::batch(&text)?;
+            let mut w = batch::batch(rows)?;
             w.args.bail = bail.then_some(true).into();
             w
         }
