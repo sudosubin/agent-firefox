@@ -230,7 +230,7 @@ impl<B: Bindings> Router<B> {
         }
         let is_close = command == name::CLOSE;
         let rpc = Rpc::from_request(request, self.rpc_id()?);
-        let bytes = native::encode_value(&rpc)?;
+        let bytes = native::frame(&rpc)?;
         let Rpc { id, session, .. } = rpc;
         match self.writer.try_send(bytes) {
             Ok(()) => {}

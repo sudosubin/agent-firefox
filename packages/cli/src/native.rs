@@ -5,7 +5,7 @@ use serde_json::Value;
 use std::io::{ErrorKind, Read};
 
 /// Host → Firefox frames are capped at 1 MiB by Firefox.
-pub fn encode_value(value: &impl Serialize) -> Result<Vec<u8>> {
+pub fn frame(value: &impl Serialize) -> Result<Vec<u8>> {
     let mut out = Vec::with_capacity(256);
     out.extend_from_slice(&[0; 4]);
     serde_json::to_writer(&mut out, value)?;
@@ -19,9 +19,6 @@ pub fn encode_value(value: &impl Serialize) -> Result<Vec<u8>> {
     // MAX_NATIVE < u32::MAX, so the cast is exact.
     out[..4].copy_from_slice(&(size as u32).to_le_bytes());
     Ok(out)
-}
-pub fn frame(value: &Value) -> Result<Vec<u8>> {
-    encode_value(value)
 }
 /// The next frame's length, or None at a clean EOF; blocks until the peer starts a frame.
 pub fn read_length(reader: &mut impl Read) -> Result<Option<usize>> {
@@ -55,14 +52,13 @@ pub fn read_body(reader: &mut impl Read, size: usize) -> Result<Vec<u8>> {
     Ok(body)
 }
 pub fn read_frame(reader: &mut impl Read) -> Result<Option<Value>> {
-    read_length(reader)?
-        .map(|size| read_body(reader, size))
-        .transpose()?
-        .map(|body| {
-            serde_json::from_slice(&body)
-                .map_err(|_| Error::new("invalid_protocol", "Invalid native JSON"))
-        })
-        .transpose()
+    let Some(size) = read_length(reader)? else {
+        return Ok(None);
+    };
+    let body = read_body(reader, size)?;
+    serde_json::from_slice(&body)
+        .map(Some)
+        .map_err(|_| Error::new("invalid_protocol", "Invalid native JSON"))
 }
 #[cfg(test)]
 mod tests {
