@@ -1,21 +1,28 @@
 import {inPage} from "@extension/runtime/page-world";
 import {AgentError, type Args} from "@extension/protocol/index";
 
-// A minimal navigator.modelContext (or the page's own) so WebMCP pages register tools.
-// Tools are page code: results are page data.
+/** A tool a page registers; tools are page code, so their results are page data. */
+type Tool = {
+  name: string;
+  description?: string;
+  inputSchema?: unknown;
+  annotations?: unknown;
+  execute: Function;
+};
+/** The page-world registry; only types are shared, since both functions below run via executeScript. */
+type Registry = {
+  tools: Map<string, Tool>;
+  calls: Map<number, {state: string; result?: unknown; error?: string; abort: AbortController}>;
+  seq: number;
+};
+
+/** A minimal navigator.modelContext (or the page's own) so WebMCP pages register tools. */
 export function installWebMcp(): void {
   const KEY = Symbol.for("agent-firefox.webmcp") as unknown as string;
   const scope = window as unknown as Record<string, unknown>;
   if (scope[KEY]) return;
-  type Tool = {
-    name: string;
-    description?: string;
-    inputSchema?: unknown;
-    annotations?: unknown;
-    execute: Function;
-  };
   const tools = new Map<string, Tool>();
-  Object.defineProperty(scope, KEY, {value: {tools, calls: new Map(), seq: 0}});
+  Object.defineProperty(scope, KEY, {value: {tools, calls: new Map(), seq: 0} satisfies Registry});
   const record = (tool: Tool) => {
     if (tool && typeof tool.name === "string" && typeof tool.execute === "function")
       tools.set(tool.name, tool);
@@ -59,25 +66,7 @@ export function installWebMcp(): void {
 /** Page-world operations on the registry; self-contained for executeScript. */
 async function operate(action: string, name: string, input: unknown, id: number, waitMs: number) {
   const KEY = Symbol.for("agent-firefox.webmcp") as unknown as string;
-  const registry = (window as unknown as Record<string, unknown>)[KEY] as
-    | {
-        tools: Map<
-          string,
-          {
-            name: string;
-            description?: string;
-            inputSchema?: unknown;
-            annotations?: unknown;
-            execute: Function;
-          }
-        >;
-        calls: Map<
-          number,
-          {state: string; result?: unknown; error?: string; abort: AbortController}
-        >;
-        seq: number;
-      }
-    | undefined;
+  const registry = (window as unknown as Record<string, unknown>)[KEY] as Registry | undefined;
   if (!registry) return {error: "WebMCP is not enabled in this page: open it with --enable webmcp"};
   const safe = (value: unknown) => {
     try {
@@ -157,7 +146,12 @@ async function operate(action: string, name: string, input: unknown, id: number,
 
 export async function webmcp(tabId: number, args: Args, timeout: number) {
   const action = args.action || "list";
-  const input = args.data === undefined ? {} : JSON.parse(args.data);
+  let input: unknown = {};
+  try {
+    if (args.data !== undefined) input = JSON.parse(args.data);
+  } catch {
+    throw new AgentError("invalid_arguments", "Tool input must be JSON", "none");
+  }
   // A detached invocation returns at once; otherwise wait within the command timeout.
   const waitMs = args.detach === true ? 0 : Math.max(0, timeout - 500);
   const data = await inPage<({error?: string} & Record<string, unknown>) | undefined>(
