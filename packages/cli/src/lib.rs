@@ -20,16 +20,6 @@ use protocol::*;
 use serde_json::Value;
 use std::{ffi::OsString, io::Write};
 
-/// The core usage guide (`skills get core`): setup, the snapshot loop, tabs, hand-offs, safety.
-const SKILL: &str = include_str!("../skill/SKILL.md");
-/// Details loaded with `skills get core --ref NAME`.
-const SKILL_REFERENCES: &[(&str, &str)] = &[
-    ("input", include_str!("../skill/references/input.md")),
-    ("tabs", include_str!("../skill/references/tabs.md")),
-    ("data", include_str!("../skill/references/data.md")),
-    ("more", include_str!("../skill/references/more.md")),
-];
-
 /// Writes to stdout without `println!`'s panic: a closed reader (`| head`) is ignored, other failures exit 1.
 fn out(text: std::fmt::Arguments) {
     if let Err(e) = std::io::stdout().lock().write_fmt(text)
@@ -42,22 +32,21 @@ fn out(text: std::fmt::Arguments) {
 fn err(text: std::fmt::Arguments) {
     let _ = std::io::stderr().lock().write_fmt(text);
 }
-fn print(value: &Value, json_mode: bool) {
-    if json_mode {
-        out(format_args!("{value}\n"));
-    } else if value["success"] != true {
-        err(format_args!(
-            "{}: {}\n",
-            value["error"]["code"].as_str().unwrap_or("error"),
-            value["error"]["message"].as_str().unwrap_or("")
-        ));
-        if let Some(d) = value["error"].get("details") {
-            err(format_args!("{d:#}\n"));
+fn print(result: Result<Value>, json_mode: bool) {
+    match result {
+        Ok(data) if json_mode => out(format_args!("{}\n", success(data))),
+        Err(e) if json_mode => out(format_args!("{}\n", e.response())),
+        Ok(data) => {
+            out(format_args!("{}", output::render(&data, true)));
+            if let Some(warning) = output::warning(&data) {
+                err(format_args!("{warning}\n"));
+            }
         }
-    } else {
-        out(format_args!("{}", output::render(&value["data"], true)));
-        if let Some(warning) = output::warning(&value["data"]) {
-            err(format_args!("{warning}\n"));
+        Err(e) => {
+            err(format_args!("{e}\n"));
+            if let Some(d) = &e.details {
+                err(format_args!("{d:#}\n"));
+            }
         }
     }
 }
@@ -78,13 +67,10 @@ pub fn main() {
     {
         Ok(argv) => argv,
         Err(_) => {
-            let json_mode = std::env::args_os()
-                .skip(1)
-                .take_while(|a| a != "--")
-                .any(|a| a == "--json");
+            let argv: Vec<OsString> = std::env::args_os().skip(1).collect();
             print(
-                &invalid("Arguments must be valid UTF-8").response(),
-                json_mode,
+                Err(invalid("Arguments must be valid UTF-8")),
+                cli::json_requested(&argv),
             );
             std::process::exit(2);
         }
@@ -104,19 +90,20 @@ pub fn main() {
             "version" => out(format_args!("{VERSION}\n")),
             "help" => out(format_args!("{}", p.local.help.as_deref().unwrap_or(""))),
             spec::name::MCP => mcp::serve(&p.flags)?,
-            _ => return commands::execute(p).map(|data| Some(success(data))),
+            _ => return commands::execute(p).map(Some),
         }
         Ok(None)
     })();
     match result {
-        Ok(Some(value)) => {
-            print(&value, json_mode);
+        Ok(Some(data)) => {
+            print(Ok(data), json_mode);
             std::process::exit(0);
         }
         Ok(None) => {}
         Err(e) => {
-            print(&e.response(), json_mode);
-            std::process::exit(if e.code == "invalid_arguments" { 2 } else { 1 });
+            let status = if e.code == "invalid_arguments" { 2 } else { 1 };
+            print(Err(e), json_mode);
+            std::process::exit(status);
         }
     }
 }

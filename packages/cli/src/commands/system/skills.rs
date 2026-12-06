@@ -1,7 +1,16 @@
 //! skills list/get/path: the bundled guide, which always matches this CLI.
-use crate::{SKILL, SKILL_REFERENCES};
 use crate::{cli::Parsed, commands::store::*, protocol::*};
 use serde_json::{Value, json};
+
+/// The core usage guide: setup, the snapshot loop, tabs, hand-offs, safety.
+const SKILL: &str = include_str!("../../../skill/SKILL.md");
+/// Details loaded with `skills get core --ref NAME`.
+const SKILL_REFERENCES: &[(&str, &str)] = &[
+    ("input", include_str!("../../../skill/references/input.md")),
+    ("tabs", include_str!("../../../skill/references/tabs.md")),
+    ("data", include_str!("../../../skill/references/data.md")),
+    ("more", include_str!("../../../skill/references/more.md")),
+];
 
 const NAME: &str = "core";
 

@@ -171,10 +171,10 @@ fn env_value(name: &str) -> Option<String> {
     nonempty(env::var(name).ok())
 }
 /// --json before any "--": known before parsing, so even a usage error prints JSON.
-pub fn json_requested(argv: &[String]) -> bool {
+pub fn json_requested<T: PartialEq<str>>(argv: &[T]) -> bool {
     argv.iter()
-        .take_while(|s| s.as_str() != "--")
-        .any(|s| s == "--json")
+        .take_while(|s| **s != *"--")
+        .any(|s| *s == *"--json")
 }
 /// First paragraph of clap's message on one line, e.g. the missing argument names.
 fn usage_error(error: clap::Error) -> Error {
