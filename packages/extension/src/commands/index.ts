@@ -84,10 +84,11 @@ export async function dispatch(rpc: Rpc): Promise<Output> {
   // Checked before binding, so a refused tab never starts a session.
   if (handler?.ownedTarget && target) ownedTab(existing, target.id!);
   if (rpc.tab !== undefined) ownedTab(existing, resolveTabTarget(existing, rpc.tab));
-  const session = await sessionFor(rpc, target);
+  const session = await sessionFor(rpc, target, handler?.startsSession === true);
   const context: SessionContext = {rpc, args, session, target, dispatch};
   if (handler?.beforePolicy) return handler.beforePolicy(context);
-  checkPolicy(session, command, args);
+  const exempt = handler?.policyExempt;
+  if (!(exempt === true || exempt?.(args))) checkPolicy(session, command);
   if (confirmations.needs(session, rpc)) confirmations.hold(session, rpc);
   if (handler?.session) {
     // Undefined means "not handled here": continue to the tab stage.

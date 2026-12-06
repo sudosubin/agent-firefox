@@ -58,9 +58,14 @@ export const handlers: Handlers = {
   },
   confirm: {beforePolicy: ({session, rpc, dispatch}) => dispatch(confirmations.take(session, rpc))},
   deny: {beforePolicy: ({session, args}) => confirmations.drop(session, args.token || "")},
-  "session.info": {session: ({session}) => sessionInfo(session)},
-  "request-help": {session: ({session, args}) => requestHelp(session, args.text || "")},
+  "session.info": {policyExempt: true, session: ({session}) => sessionInfo(session)},
+  "request-help": {
+    startsSession: true,
+    policyExempt: true,
+    session: ({session, args}) => requestHelp(session, args.text || ""),
+  },
   resume: {
+    policyExempt: true,
     session: async ({session}) => {
       if (session.holdReason === "help_requested")
         throw new AgentError(
@@ -72,5 +77,5 @@ export const handlers: Handlers = {
       return {resumed: true, next: "Take a fresh snapshot before acting"};
     },
   },
-  close: {session: ({session}) => closeTask(session)},
+  close: {policyExempt: true, session: ({session}) => closeTask(session)},
 };

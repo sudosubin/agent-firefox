@@ -88,10 +88,14 @@ export function selectTab(session: Session, tab: TaskTab): void {
   }
   session.selected = tab.nativeTabId;
 }
-export async function sessionFor(rpc: Rpc, target?: browser.tabs.Tab): Promise<Session> {
+export async function sessionFor(
+  rpc: Rpc,
+  target: browser.tabs.Tab | undefined,
+  starts: boolean,
+): Promise<Session> {
   const existing = sessions.get(rpc.session);
   const requested = rpc.container ? await containerId(rpc.container) : undefined;
-  const session = resolveSession(existing, rpc, requested, target);
+  const session = resolveSession(existing, rpc, requested, target, starts);
   if (!existing) {
     sessions.set(session.name, session);
     updatePolicyListener();

@@ -75,6 +75,7 @@ async function move({session, tabId, rpc}: TabContext, verb: string, url?: strin
 }
 export const handlers: Handlers = {
   open: {
+    startsSession: true,
     checkUrl: "argument",
     // Without a selected tab, open creates the session's first task tab.
     session: ({session, args, rpc}) => {
@@ -97,6 +98,7 @@ export const handlers: Handlers = {
   },
   frame: {tab: ({session, tab, rpc}) => selectFrame(session, tab, rpc)},
   wait: {
+    policyExempt: (args) => Boolean(args.handback),
     session: ({session, args, rpc}) => (args.handback ? waitHandback(session, rpc) : undefined),
     // A duration or URL pattern; element and load conditions go to the page.
     tab: ({args, rpc, tabId}) => {

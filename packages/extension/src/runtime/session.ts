@@ -82,9 +82,10 @@ function samePolicy(a: Session["actionPolicy"], b: Session["actionPolicy"]): boo
 }
 export function resolveSession(
   existing: Session | undefined,
-  request: Pick<Rpc, "command" | "session" | "allowedDomains" | "confirmActions" | "actionPolicy">,
+  request: Pick<Rpc, "session" | "allowedDomains" | "confirmActions" | "actionPolicy">,
   requested?: string,
   target?: TabLike,
+  starts = false,
 ): Session {
   const allowedDomains = validateAllowedDomains(request.allowedDomains);
   const policy = validateActionPolicy(request.actionPolicy);
@@ -111,7 +112,7 @@ export function resolveSession(
       );
     return existing;
   }
-  if (!["open", "tab.new", "request-help"].includes(request.command) && !target)
+  if (!starts && !target)
     throw new AgentError("session_not_found", "Start with open, tab new, or tab N");
   const inferred = target ? tabContainer(target) : undefined;
   if (requested && inferred && requested !== inferred)

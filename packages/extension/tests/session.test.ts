@@ -29,7 +29,8 @@ import {ContentBridge} from "@extension/runtime/content-bridge";
 import {References} from "@extension/runtime/references";
 import {errorCode, throwsCode} from "@extension-tests/helpers";
 
-const session = (name: string) => resolveSession(undefined, {command: "open", session: name});
+const session = (name: string) =>
+  resolveSession(undefined, {session: name}, undefined, undefined, true);
 const tab = (id: number, container = "firefox-default") =>
   ({
     id,
@@ -42,7 +43,7 @@ const tab = (id: number, container = "firefox-default") =>
   }) as browser.tabs.Tab;
 
 test("session resolution infers once, rejects explicit mismatches and never adopts a tab implicitly", () => {
-  const request = {command: "tab.select", session: "existing"},
+  const request = {session: "existing"},
     actual = tab(42, "blue");
   const bound = resolveSession(undefined, request, undefined, actual);
   assert.equal(bound.container, "blue");
@@ -205,11 +206,11 @@ test("one session holds a tab mutation lease while reads stay shared", () => {
   acquireLease([second], second, 42);
 });
 test("allowed-domains is fixed per session and matches hosts exactly or by subdomain", () => {
-  const request = {command: "open", session: "policy", allowedDomains: ["a.test", "*.b.test"]};
-  const bound = resolveSession(undefined, request);
+  const request = {session: "policy", allowedDomains: ["a.test", "*.b.test"]};
+  const bound = resolveSession(undefined, request, undefined, undefined, true);
   assert.deepEqual(bound.allowedDomains, ["a.test", "*.b.test"]);
   assert.equal(resolveSession(bound, {...request, allowedDomains: ["*.b.test", "a.test"]}), bound);
-  assert.equal(resolveSession(bound, {command: "get", session: "policy"}), bound);
+  assert.equal(resolveSession(bound, {session: "policy"}), bound);
   throwsCode(
     () => resolveSession(bound, {...request, allowedDomains: ["evil.test"]}),
     "policy_mismatch",

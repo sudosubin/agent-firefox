@@ -1,5 +1,5 @@
 /** Session policies: --allowed-domains, --action-policy and held --confirm-actions. */
-import {AgentError, type Args, type Rpc} from "@extension/protocol/index";
+import {AgentError, type Rpc} from "@extension/protocol/index";
 import type {Session} from "@extension/runtime/session";
 /** A policy entry names a command, or a family like "network" or "tab". */
 function policyMatches(list: string[], command: string): boolean {
@@ -29,27 +29,16 @@ export function assertAllowed(session: Session, url: string | undefined): void {
       "none",
     );
 }
-/** Commands that stay available under any action policy. */
-const EXEMPT = new Set([
-  "session.info",
-  "close",
-  "confirm",
-  "deny",
-  "tab.list",
-  "request-help",
-  "resume",
-]);
-export function checkPolicy(session: Session, command: string, args: Args): void {
-  if (EXEMPT.has(command) || (command === "wait" && args.handback)) return;
-  const name = command;
+/** Commands marked policyExempt in the registry never get here. */
+export function checkPolicy(session: Session, command: string): void {
   const policy = session.actionPolicy;
   if (
-    (policy?.deny && policyMatches(policy.deny, name)) ||
-    (policy?.allow && !policyMatches(policy.allow, name))
+    (policy?.deny && policyMatches(policy.deny, command)) ||
+    (policy?.allow && !policyMatches(policy.allow, command))
   )
     throw new AgentError(
       "action_denied",
-      `"${name}" is not allowed by this session's --action-policy`,
+      `"${command}" is not allowed by this session's --action-policy`,
       "none",
     );
 }

@@ -27,6 +27,10 @@ export interface Handler {
   profile?: (rpc: Rpc, dispatch: Dispatch) => Promise<Output> | Output;
   /** Validates arguments before a session can be created. */
   prepare?: (rpc: Rpc) => void;
+  /** May create the session; other commands need an existing session or a tab target. */
+  startsSession?: true;
+  /** Runs under any action policy; a function decides by the arguments. */
+  policyExempt?: true | ((args: Args) => boolean);
   /** Resolve args.target to a tab before binding the session. */
   targetsTab?: true;
   /** args.target must already be a tab of this session (opened or borrowed). */

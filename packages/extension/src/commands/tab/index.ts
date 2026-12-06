@@ -120,6 +120,7 @@ async function keepTab(tab: browser.tabs.Tab, mode: string): Promise<Record<stri
 export const handlers: Handlers = {
   "tab.list": {profile: (rpc) => listTabs(rpc)},
   "tab.new": {
+    startsSession: true,
     prepare: ({args}) => {
       if (args.url) normalizeUrl(args.url);
     },

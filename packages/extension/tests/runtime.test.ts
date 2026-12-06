@@ -17,7 +17,7 @@ import {rewriteQuery} from "@extension/content/media-query";
 import {throwsCode} from "@extension-tests/helpers";
 
 const session = (name: string, allowedDomains?: string[]) =>
-  resolveSession(undefined, {command: "open", session: name, allowedDomains});
+  resolveSession(undefined, {session: name, allowedDomains}, undefined, undefined, true);
 const tab = (id: number) => ({id, cookieStoreId: "firefox-default"}) as browser.tabs.Tab;
 
 test("request shaping applies policy, offline and routes only to unheld task tabs", () => {
