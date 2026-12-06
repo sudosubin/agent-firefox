@@ -62,8 +62,14 @@ const mutates = (command: string, args: Args) =>
 
 export async function dispatch(rpc: Rpc): Promise<Output> {
   const {command, args} = rpc;
-  if (Date.now() > rpc.deadline || rpc.protocol !== PROTOCOL)
-    throw new AgentError("deadline_expired", "Expired or incompatible request", "none");
+  if (rpc.protocol !== PROTOCOL)
+    throw new AgentError(
+      "protocol_mismatch",
+      "Request protocol differs from the extension's",
+      "none",
+    );
+  if (Date.now() > rpc.deadline)
+    throw new AgentError("deadline_expired", "Expired request", "none");
   const handler: Handler | undefined = REGISTRY[command as CommandName];
   if (handler?.unpaired) return handler.unpaired(rpc);
   await pairing.assert(rpc.clientToken);
