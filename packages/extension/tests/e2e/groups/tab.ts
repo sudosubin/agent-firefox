@@ -97,6 +97,11 @@ async function verifyTaskGroups(context: Context): Promise<void> {
   assert.equal((await loose(["--tab", "a", "get", "title"])).value, "Fixture");
   assert.equal((await loose(["--tab", second.id, "fill", "#keys", "still"])).applied, true);
   assert.equal((await loose(["--tab", second.id, "get", "value", "#keys"])).value, "still");
+  // --tab names the tab a tab command acts on; the selection stays.
+  const extra = await loose(["tab", "new", origin + "/agent?loose-c"]);
+  await loose(["tab", "select", first.id]);
+  assert.equal((await loose(["--tab", extra.id, "tab", "close"])).closed, extra.id);
+  assert.equal((await loose(["get", "url"])).value, origin + "/agent?loose-a");
   const released = await loose(["close"]);
   assert.deepEqual(
     [...released.closed, ...released.preserved].sort((x, y) => x - y),

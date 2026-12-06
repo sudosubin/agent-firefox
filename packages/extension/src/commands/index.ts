@@ -82,10 +82,9 @@ export async function dispatch(rpc: Rpc): Promise<Output> {
   handler?.prepare?.(rpc);
   if (handler?.profile) return handler.profile(rpc, dispatch);
   const existing = sessions.get(rpc.session);
-  const target =
-    handler?.targetsTab && args.target !== undefined
-      ? await getTab(resolveTabTarget(existing, args.target))
-      : undefined;
+  // A tab command acts on its operand, else on --tab, else (in the handler) the selected tab.
+  const named = handler?.targetsTab ? (args.target ?? rpc.tab) : undefined;
+  const target = named !== undefined ? await getTab(resolveTabTarget(existing, named)) : undefined;
   // Checked before binding, so a refused tab never starts a session.
   if (handler?.ownedTarget && target) ownedTab(existing, target.id!);
   if (rpc.tab !== undefined) ownedTab(existing, resolveTabTarget(existing, rpc.tab));
