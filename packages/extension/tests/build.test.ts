@@ -4,7 +4,7 @@ import path from "node:path";
 import fs from "node:fs";
 import {unzipSync} from "fflate";
 import {tempDir} from "@extension-tests/cli";
-import {buildExtension} from "@extension-tests/helpers";
+import {buildExtension} from "@extension-tests/build";
 import {ADDON_ID, VERSION} from "@extension/protocol/index";
 
 test("extension packaging keeps manifest script names and independent IIFEs", async (t) => {

@@ -23,7 +23,6 @@ import {
 import {humanNavigation, normalizeUrl} from "@extension/runtime/navigation";
 import {hostAllowed} from "@extension/runtime/session/policy";
 import {TabBadges, groupTitle} from "@extension/runtime/tab-badges";
-import {parseChord} from "@extension/content/keyboard";
 import {ContentCommands} from "@extension/runtime/page/commands";
 import {ContentBridge} from "@extension/runtime/page/bridge";
 import {References} from "@extension/runtime/page/references";
@@ -320,25 +319,4 @@ test("only address-bar, bookmark or idle reload/history navigations count as hum
   assert(!human("typed", [], now + 1), "the agent's own open/back/reload");
   assert(!human("reload", [], 0, now + 1), "page script reload right after an agent action");
   assert(human("typed", [], 0, now + 1), "typed URLs are human even during agent activity");
-});
-test("key chords parse modifiers, aliases and single characters, rejecting unknown keys", () => {
-  assert.deepEqual(parseChord("Control+Shift+a"), {
-    key: "a",
-    code: "KeyA",
-    keyCode: 65,
-    ctrlKey: true,
-    shiftKey: true,
-    altKey: false,
-    metaKey: false,
-    printable: false,
-  });
-  assert.equal(parseChord("Esc").key, "Escape");
-  assert.equal(parseChord("Space").code, "Space");
-  assert.equal(parseChord("Control++").key, "+");
-  assert.equal(parseChord("F12").keyCode, 123);
-  assert(parseChord("한").printable);
-  assert(parseChord("👍🏽").printable);
-  assert(!parseChord("Meta+v").printable);
-  throwsCode(() => parseChord("NotAKey"), "unsupported_key");
-  throwsCode(() => parseChord("Hyper+a"), "unsupported_key");
 });

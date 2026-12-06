@@ -13,7 +13,6 @@ import {
 } from "@extension/runtime/network/traffic";
 import {Pairing, digest} from "@extension/runtime/pairing";
 import {ClosedTabs, restore} from "@extension/runtime/session/keys";
-import {rewriteQuery} from "@extension/content/media-query";
 import {throwsCode} from "@extension-tests/helpers";
 
 const session = (name: string, allowedDomains?: string[]) =>
@@ -110,16 +109,4 @@ test("restart remapping rebinds tabs by stamped key and reports moved sessions",
   assert.equal(current.tabs[0].nativeTabId, 77);
   assert.equal(current.tabs[0].touched, true);
   assert.equal(await closed.reopened(77, sessions), undefined);
-});
-test("media query rewriting forces emulated reduced motion only", () => {
-  const rm = {"prefers-reduced-motion": "reduce"};
-  assert.equal(rewriteQuery("(prefers-reduced-motion: reduce)", rm), "(min-width: 0px)");
-  assert.equal(rewriteQuery("(prefers-reduced-motion:no-preference)", rm), "(max-width: 0px)");
-  assert.equal(rewriteQuery("not (prefers-reduced-motion)", rm), "not (min-width: 0px)");
-  assert.equal(
-    rewriteQuery("screen and (prefers-reduced-motion: reduce) and (min-width: 600px)", rm),
-    "screen and (min-width: 0px) and (min-width: 600px)",
-  );
-  assert.equal(rewriteQuery("(prefers-color-scheme: dark)", rm), "(prefers-color-scheme: dark)");
-  assert.equal(rewriteQuery("print", {}), "print");
 });

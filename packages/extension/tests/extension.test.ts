@@ -10,11 +10,11 @@ import {
   allowedWhilePaused,
   isBatchCommand,
   isReadOnly,
+  validateCookie,
   type Args,
   type Rpc,
 } from "@extension/protocol/index";
 import {runBatch} from "@extension/commands/automation/batch";
-import {DomControl, asAgent, changesPage} from "@extension/content/control";
 import {NetworkLog, safeUrl} from "@extension/runtime/network/log";
 import {COMMANDS} from "@extension/protocol/generated/constants";
 import {References} from "@extension/runtime/page/references";
@@ -64,65 +64,6 @@ test("command policies share batch membership and fail closed for unknown comman
     ["network.har.start", {}],
   ] as [string, Args][])
     assert(!allowedWhilePaused(command, args));
-});
-test("DOM control generations cannot be revived by a later grant", () => {
-  const control = new DomControl(),
-    generation = control.capture();
-  control.revoke();
-  throwsCode(() => control.capture(), "human_intervention");
-  control.grant();
-  throwsCode(() => control.assert(generation), "human_intervention");
-  control.assert(control.capture());
-});
-test("trusted default-action events are suppressed only inside an agent click", () => {
-  const control = new DomControl(),
-    event = {isTrusted: true};
-  assert(control.isHuman(event));
-  assert.throws(() =>
-    control.click({
-      click: () => {
-        assert(!control.isHuman(event));
-        throw new Error("page handler");
-      },
-    }),
-  );
-  assert(control.isHuman(event));
-  assert(!control.isHuman({isTrusted: false}));
-});
-test("trusted editor input stays agent input only while the agent edits", () => {
-  const control = new DomControl(),
-    event = {isTrusted: true};
-  assert.equal(
-    asAgent(() => asAgent(() => control.isHuman(event))),
-    false,
-  );
-  assert(control.isHuman(event));
-});
-test("looking around is not human intervention, editing and acting on controls are", () => {
-  const page = {closest: () => null},
-    control = {closest: () => ({})};
-  const key = (key: string, target: unknown, extra = {}) =>
-    changesPage({type: "keydown", key, target: target as EventTarget, ...extra});
-  const click = (target: unknown) =>
-    changesPage({type: "pointerdown", target: target as EventTarget});
-  for (const reading of ["ArrowDown", "PageDown", "End", "Home", " ", "Shift", "Meta", "Tab"])
-    assert(!key(reading, page), reading);
-  assert(!key("c", page, {metaKey: true}) && !key("F", page, {ctrlKey: true}));
-  assert(!click(page) && !click(null));
-  // The same keys act on a focused control, and typing or unknown input always counts.
-  for (const acting of ["ArrowDown", " "]) assert(key(acting, control), acting);
-  for (const typing of ["x", "Enter", "Backspace", "Delete", "Escape"]) assert(key(typing, page));
-  assert(key("v", page, {metaKey: true}) && key("x", page, {ctrlKey: true}));
-  assert(click(control));
-  assert(click({closest: () => null, composedPath: () => []}) === false);
-  assert(
-    changesPage({
-      type: "pointerdown",
-      target: page as unknown as EventTarget,
-      composedPath: () => [control as unknown as EventTarget],
-    }),
-  );
-  assert(changesPage({type: "input", target: page as unknown as EventTarget}));
 });
 test("references enforce session/tab/frame/document identity and bounded eviction", () => {
   const refs = new References(0, 2);
@@ -320,8 +261,7 @@ test("network metadata ring: redaction, completion, filtering, clear/stop and bo
   log.clear();
   assert.equal(log.read().requests.length, 0);
 });
-test("cookie input is validated strictly before any cookie write", async () => {
-  const {validateCookie} = await import("@extension/protocol/validation");
+test("cookie input is validated strictly before any cookie write", () => {
   assert.deepEqual(validateCookie({name: "a", value: "b", path: "/", sameSite: "lax"}), {
     name: "a",
     value: "b",

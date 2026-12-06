@@ -5,7 +5,7 @@ import fsSync from "node:fs";
 import path from "node:path";
 import assert from "node:assert/strict";
 import {SOCKET_ROOT, binary as cli, buildCli, exec, runCli} from "@extension-tests/cli";
-import {buildExtension} from "@extension-tests/helpers";
+import {buildExtension} from "@extension-tests/build";
 import {VERSION, PROTOCOL, type Result} from "@extension/protocol/index";
 
 import {Driver, until} from "@extension-tests/e2e/driver";
