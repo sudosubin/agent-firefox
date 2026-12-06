@@ -2,7 +2,6 @@
 use crate::commands::{common::token, spec::name, store::write_private};
 use crate::{
     cli::Parsed,
-    ipc,
     protocol::{
         dto::{Args, some},
         *,
@@ -36,12 +35,12 @@ pub fn pair(p: &Parsed) -> Result<Value> {
         text: some(code.clone()),
         ..token(&secret)
     };
-    ipc::request(name::PAIR_REQUEST, request, &p.flags)?;
+    p.request(name::PAIR_REQUEST, request)?;
     eprintln!("Approve pairing code {code} for \"{name}\" in the agent-firefox popup (2 minutes).");
     let deadline = Instant::now() + WINDOW;
     loop {
         thread::sleep(Duration::from_secs(1));
-        let status = ipc::request(name::PAIR_STATUS, token(&secret), &p.flags)?;
+        let status = p.request(name::PAIR_STATUS, token(&secret))?;
         match status["state"].as_str() {
             Some("approved") => break,
             Some("pending") if Instant::now() < deadline => continue,
@@ -62,7 +61,7 @@ pub fn unpair(p: &Parsed) -> Result<Value> {
     let path = runtime::home()?.join("client.token");
     let revoked = match runtime::client_token()? {
         Some(secret) => {
-            ipc::request(name::PAIR_REVOKE, token(&secret), &p.flags)?;
+            p.request(name::PAIR_REVOKE, token(&secret))?;
             true
         }
         None => false,

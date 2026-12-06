@@ -2,7 +2,6 @@
 use super::{common::*, spec::name};
 use crate::{
     cli::{Parsed, Wire},
-    ipc,
     protocol::{
         Result,
         dto::{Args, SafeInteger, some},
@@ -236,13 +235,13 @@ pub fn prelude(p: &Parsed) -> Result<Vec<Value>> {
         .iter()
         .map(|path| read_limited(path, MAX_SCRIPT, LIMIT))
         .collect::<Result<Vec<_>>>()?;
-    let fresh = ipc::request(name::SESSION_INFO, Args::default(), &p.flags).is_err();
+    let fresh = p.request(name::SESSION_INFO, Args::default()).is_err();
     if fresh {
         let blank = Args {
             window: p.args.window.clone(),
             ..Args::default()
         };
-        ipc::request(name::TAB_NEW, blank, &p.flags)?;
+        p.request(name::TAB_NEW, blank)?;
     }
     // Children are never open or tab new, so their own prelude returns at once.
     let child = |command: &'static str, args: Args| {

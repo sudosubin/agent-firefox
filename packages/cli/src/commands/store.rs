@@ -1,21 +1,9 @@
-//! Private files under ~/.agent-firefox (0700 dirs, 0600 files) and the browser round trip.
-use crate::{
-    cli::Parsed,
-    files::AtomicFile,
-    ipc,
-    protocol::{dto::Args, *},
-    runtime,
-};
+//! Private files under ~/.agent-firefox (0700 dirs, 0600 files): saved states, flows, credentials.
+pub(crate) use crate::runtime::private_dir as dir;
+use crate::{files::AtomicFile, protocol::*};
 use serde_json::{Value, json};
-use std::{
-    fs,
-    path::{Path, PathBuf},
-};
+use std::{fs, path::Path};
 
-/// A private directory under the runtime home; symlinks and dirs others can enter are refused.
-pub(crate) fn dir(name: &str) -> Result<PathBuf> {
-    runtime::private_dir(name)
-}
 pub(crate) fn valid_name(name: &str) -> Result<()> {
     require(
         !name.is_empty()
@@ -37,22 +25,18 @@ pub(crate) fn read_json(path: &Path, what: &str) -> Result<Value> {
         .map_err(|_| Error::new("not_found", format!("No {what} at {}", path.display())))?;
     serde_json::from_str(&text).map_err(|_| Error::new("invalid_file", format!("Corrupt {what}")))
 }
-/// One browser command with this command's routing flags.
-pub(crate) fn send(p: &Parsed, command: &str, args: Args) -> Result<Value> {
-    ipc::request(command, args, &p.flags)
-}
 pub(crate) fn origin(url: &str) -> String {
     let (scheme, rest) = url.split_once("://").unwrap_or((url, ""));
     let host = rest.split(['/', '?', '#']).next().unwrap_or("");
     format!("{scheme}://{host}")
 }
-pub(crate) fn listing(kind: &str, extension: &str) -> Result<Value> {
-    let suffix = format!(".{extension}");
+/// The saved names of a kind (`<name>.json` files).
+pub(crate) fn listing(kind: &str) -> Result<Value> {
     let mut names: Vec<String> = fs::read_dir(dir(kind)?)?
         .filter_map(|e| e.ok())
         .filter_map(|e| e.file_name().into_string().ok())
         .filter(|n| !n.starts_with('.'))
-        .filter_map(|n| n.strip_suffix(&suffix).map(str::to_owned))
+        .filter_map(|n| n.strip_suffix(".json").map(str::to_owned))
         .collect();
     names.sort();
     Ok(json!({ kind: names }))

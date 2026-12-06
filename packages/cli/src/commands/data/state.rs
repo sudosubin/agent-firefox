@@ -2,7 +2,7 @@
 use crate::commands::spec::name;
 use crate::{
     cli::Parsed,
-    commands::store::*,
+    commands::store::{dir, origin, read_json, valid_name, write_private},
     protocol::{
         dto::{Args, CookieInput, some},
         *,
@@ -21,8 +21,7 @@ pub(crate) fn state_path(name: &str) -> Result<PathBuf> {
 }
 pub(crate) fn save(p: &Parsed) -> Result<Value> {
     let path = state_path(p.name.as_deref().unwrap_or(""))?;
-    let url = send(
-        p,
+    let url = p.request(
         name::GET,
         Args {
             field: some("url"),
@@ -33,8 +32,7 @@ pub(crate) fn save(p: &Parsed) -> Result<Value> {
         .unwrap_or("")
         .to_owned();
     let cookies = take(
-        send(
-            p,
+        p.request(
             name::COOKIES,
             Args {
                 action: some("get"),
@@ -44,8 +42,7 @@ pub(crate) fn save(p: &Parsed) -> Result<Value> {
         "cookies",
     );
     let storage = |area: &str| {
-        send(
-            p,
+        p.request(
             name::STORAGE,
             Args {
                 storage: some(area),
@@ -75,8 +72,7 @@ fn take(mut reply: Value, key: &str) -> Value {
 pub(crate) fn load(p: &Parsed) -> Result<Value> {
     let path = state_path(p.name.as_deref().unwrap_or(""))?;
     let mut state = read_json(&path, "saved state")?;
-    let url = send(
-        p,
+    let url = p.request(
         name::GET,
         Args {
             field: some("url"),
@@ -107,8 +103,7 @@ pub(crate) fn load(p: &Parsed) -> Result<Value> {
             same_site: Deserialize::deserialize(&cookie["sameSite"]).ok().into(),
             expiration_date: cookie["expirationDate"].as_f64().into(),
         };
-        send(
-            p,
+        p.request(
             name::COOKIES,
             Args {
                 action: some("set"),
@@ -125,8 +120,7 @@ pub(crate) fn load(p: &Parsed) -> Result<Value> {
             _ => Map::new(),
         };
         for (key, value) in entries {
-            send(
-                p,
+            p.request(
                 name::STORAGE,
                 Args {
                     storage: some(area),

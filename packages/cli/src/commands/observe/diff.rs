@@ -2,7 +2,7 @@
 use crate::commands::spec::name;
 use crate::{
     cli::Parsed,
-    commands::store::*,
+    commands::store::write_private,
     protocol::constants::PAGE_LIMITS,
     protocol::{
         dto::{Args, ImageFormat, SafeInteger, some},
@@ -60,16 +60,14 @@ pub(crate) fn line_diff<'a>(a: &'a [String], b: &'a [String]) -> Vec<String> {
     out
 }
 pub(crate) fn snapshot_lines(p: &Parsed, url: &str) -> Result<Vec<String>> {
-    send(
-        p,
+    p.request(
         name::OPEN,
         Args {
             url: some(url),
             ..Args::default()
         },
     )?;
-    let data = send(
-        p,
+    let data = p.request(
         name::SNAPSHOT,
         Args {
             interactive: some(false),
@@ -219,8 +217,7 @@ pub(crate) fn diff_screenshot(p: &Parsed) -> Result<Value> {
     let baseline = fs::File::open(p.args.baseline.get().map_or("", |s| s.as_str()))?;
     let baseline = png_reader(BufReader::new(baseline))?;
     let (bw, bh) = baseline.info().size();
-    let shot = send(
-        p,
+    let shot = p.request(
         name::SCREENSHOT,
         Args {
             full: some(false),

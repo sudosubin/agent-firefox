@@ -3,9 +3,7 @@ use crate::commands::{common::token, spec::name};
 use crate::protocol::dto::FileSpec;
 use crate::{
     cli::Parsed,
-    commands::store::*,
     files::AtomicFile,
-    ipc,
     protocol::{
         dto::{Args, SafeInteger, some},
         *,
@@ -29,13 +27,13 @@ pub(crate) fn transfer(
     args: Args,
     run: impl FnOnce(&str, &Value) -> Result<Value>,
 ) -> Result<Value> {
-    let begin = send(p, begin_command, args)?;
+    let begin = p.request(begin_command, args)?;
     let id = begin["token"]
         .as_str()
         .ok_or_else(|| Error::new("invalid_transfer", format!("Missing {begin_command} token")))?;
     let result = run(id, &begin);
     // One cleanup attempt after staging, never retry an uncertain operation.
-    let _ = ipc::request(abort_command, token(id), &p.flags);
+    let _ = p.request(abort_command, token(id));
     result
 }
 pub(crate) fn mime(p: &str) -> String {
@@ -109,8 +107,7 @@ pub fn upload(p: &Parsed) -> Result<Value> {
                 file.file
                     .read_exact(b)
                     .map_err(|_| Error::new("file_changed", "Local file shrank during upload"))?;
-                send(
-                    p,
+                p.request(
                     name::UPLOAD_CHUNK,
                     Args {
                         index_file: some(SafeInteger(index as u64)),
@@ -130,7 +127,7 @@ pub fn upload(p: &Parsed) -> Result<Value> {
                 ));
             }
         }
-        send(p, name::UPLOAD_COMMIT, token(id))
+        p.request(name::UPLOAD_COMMIT, token(id))
     })
 }
 pub fn download(p: &Parsed) -> Result<Value> {
@@ -156,8 +153,7 @@ pub fn download(p: &Parsed) -> Result<Value> {
             let mut offset = 0;
             let mut bytes = Vec::with_capacity(CHUNK.min(size as usize));
             while offset < size {
-                let reply = send(
-                    p,
+                let reply = p.request(
                     name::DOWNLOAD_CHUNK,
                     Args {
                         offset: some(SafeInteger(offset)),

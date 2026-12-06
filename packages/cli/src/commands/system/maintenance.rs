@@ -2,7 +2,6 @@
 use crate::commands::spec::name;
 use crate::{
     cli::Parsed,
-    ipc,
     protocol::{dto::Args, *},
     runtime,
 };
@@ -11,7 +10,8 @@ use std::fs::{self};
 
 /// doctor --fix: removes leftovers no live process owns (the next host reclaims crashed sockets).
 pub(crate) fn doctor_fix(p: &Parsed) -> Result<Value> {
-    let report = ipc::request(name::DOCTOR, Args::default(), &p.flags)
+    let report = p
+        .request(name::DOCTOR, Args::default())
         .unwrap_or_else(|e| json!({"connected": false, "error": e.code}));
     let home = runtime::home()?;
     let mut removed = Vec::new();

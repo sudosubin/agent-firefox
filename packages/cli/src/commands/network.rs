@@ -3,7 +3,7 @@ mod har;
 use super::spec::name;
 use crate::{
     cli::{Parsed, Wire},
-    files, ipc,
+    files,
     protocol::{
         Result,
         dto::{Args, SafeInteger, some},
@@ -166,8 +166,8 @@ fn har_stop(p: &Parsed) -> Result<Value> {
         full: some(true),
         ..Args::default()
     };
-    let data = ipc::request(name::NETWORK_REQUESTS, all, &p.flags)?;
+    let data = p.request(name::NETWORK_REQUESTS, all)?;
     let written = har::write_har(&data, path, p.local.overwrite)?;
-    ipc::request(name::NETWORK_HAR_STOP, Args::default(), &p.flags)?;
+    p.request(name::NETWORK_HAR_STOP, Args::default())?;
     Ok(written)
 }

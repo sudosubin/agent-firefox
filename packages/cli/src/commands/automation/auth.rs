@@ -2,7 +2,7 @@
 use crate::commands::spec::name;
 use crate::{
     cli::Parsed,
-    commands::store::*,
+    commands::store::{dir, origin, read_json, valid_name, write_private},
     protocol::{
         dto::{Args, some},
         *,
@@ -125,8 +125,7 @@ pub(crate) fn login(p: &Parsed) -> Result<Value> {
         .map_err(|_| Error::new("vault_error", "Cannot decrypt with this vault key"))?;
     let url = record["url"].as_str().unwrap_or("").to_owned();
     if p.args.no_navigate.get() != Some(&true) {
-        send(
-            p,
+        p.request(
             name::OPEN,
             Args {
                 url: some(url.clone()),
@@ -134,8 +133,7 @@ pub(crate) fn login(p: &Parsed) -> Result<Value> {
             },
         )?;
     }
-    let mut result = send(
-        p,
+    let mut result = p.request(
         name::AUTH_FILL,
         Args {
             url: some(url),

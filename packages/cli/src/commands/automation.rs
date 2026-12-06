@@ -193,9 +193,7 @@ pub fn wire(command: Cmd) -> Result<Wire> {
             )
             .named(name)
             .runs(auth::login),
-            AuthOp::List => {
-                Wire::new(name::AUTH_LIST, Args::default()).runs(|_| listing("auth", "json"))
-            }
+            AuthOp::List => Wire::new(name::AUTH_LIST, Args::default()).runs(|_| listing("auth")),
             AuthOp::Show { name } => Wire::new(name::AUTH_SHOW, Args::default())
                 .named(name)
                 .runs(auth::show),

@@ -9,7 +9,6 @@ use super::{
 };
 use crate::{
     cli::{Parsed, Wire},
-    ipc,
     protocol::{
         Error, Result,
         dto::{Args, CookieInput, some},
@@ -235,7 +234,7 @@ pub fn wire(command: Cmd) -> Result<Wire> {
                 .named(name)
                 .runs(state::load),
             StateOp::List => {
-                Wire::new(name::STATE_LIST, Args::default()).runs(|_| listing("states", "json"))
+                Wire::new(name::STATE_LIST, Args::default()).runs(|_| listing("states"))
             }
             StateOp::Clear { name } => {
                 let mut w = Wire::new(name::STATE_CLEAR, Args::default())
@@ -272,7 +271,7 @@ pub fn validate_cookie(cookie: &CookieInput) -> Result<()> {
 
 /// extract --format csv: the extracted rows, also as CSV.
 fn extract_csv(p: &Parsed) -> Result<Value> {
-    let mut data = ipc::request(name::EXTRACT, p.args.clone(), &p.flags)?;
+    let mut data = p.request(name::EXTRACT, p.args.clone())?;
     let csv = csv::csv(&data);
     if data.is_null() {
         data = json!({});

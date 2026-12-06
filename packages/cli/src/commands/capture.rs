@@ -4,7 +4,7 @@ mod record;
 use super::{common::*, spec::name};
 use crate::{
     cli::{Parsed, Wire},
-    files, ipc,
+    files,
     protocol::{
         Result,
         dto::{Args, ImageFormat, SafeInteger, some},
@@ -200,7 +200,7 @@ fn pdf(p: &Parsed) -> Result<Value> {
         quality: some(SafeInteger(90)),
         ..Args::default()
     };
-    let data = ipc::request(name::SCREENSHOT, capture, &p.flags)?;
+    let data = p.request(name::SCREENSHOT, capture)?;
     image::write_pdf(&data, path, p.local.overwrite)
 }
 /// The capture, written to PATH or under the runtime home.
@@ -208,6 +208,6 @@ fn save_screenshot(p: &Parsed) -> Result<Value> {
     if let Some(output) = &p.output {
         files::assert_output(output, p.local.overwrite)?;
     }
-    let data = ipc::request(name::SCREENSHOT, p.args.clone(), &p.flags)?;
+    let data = p.request(name::SCREENSHOT, p.args.clone())?;
     image::screenshot(data, p.output.as_deref(), p.local.overwrite)
 }

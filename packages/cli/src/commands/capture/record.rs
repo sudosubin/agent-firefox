@@ -2,7 +2,7 @@
 use crate::commands::spec::name;
 use crate::{
     cli::Parsed,
-    commands::store::*,
+    commands::store::{dir, write_private},
     protocol::{
         dto::{Args, some},
         *,
@@ -19,8 +19,7 @@ pub(crate) fn record_start(p: &Parsed) -> Result<Value> {
         .ok_or_else(|| Error::new("invalid_output", "Non-UTF8 output"))?;
     crate::files::assert_output(text, false)?;
     if let Some(url) = p.args.url.get() {
-        send(
-            p,
+        p.request(
             name::OPEN,
             Args {
                 url: some(url.clone()),
@@ -28,7 +27,7 @@ pub(crate) fn record_start(p: &Parsed) -> Result<Value> {
             },
         )?;
     }
-    let started = send(p, name::RECORD_START, Args::default())?;
+    let started = p.request(name::RECORD_START, Args::default())?;
     write_private(
         &dir("recordings")?.join(format!("{}.path", p.flags.session)),
         text.as_bytes(),
@@ -37,7 +36,7 @@ pub(crate) fn record_start(p: &Parsed) -> Result<Value> {
 }
 /// trace/record stop: fetch the artifact and write it privately.
 pub(crate) fn artifact(p: &Parsed) -> Result<Value> {
-    let mut data = send(p, &p.command, Args::default())?;
+    let mut data = p.request(&p.command, Args::default())?;
     let default = match p.command.as_str() {
         name::RECORD_STOP => {
             fs::read_to_string(dir("recordings")?.join(format!("{}.path", p.flags.session))).ok()

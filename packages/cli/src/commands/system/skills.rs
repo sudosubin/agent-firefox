@@ -1,5 +1,9 @@
 //! skills list/get/path: the bundled guide, which always matches this CLI.
-use crate::{cli::Parsed, commands::store::*, protocol::*};
+use crate::{
+    cli::Parsed,
+    commands::store::{dir, write_private},
+    protocol::*,
+};
 use serde_json::{Value, json};
 
 /// The core usage guide: setup, the snapshot loop, tabs, hand-offs, safety.

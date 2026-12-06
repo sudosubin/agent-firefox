@@ -2,7 +2,7 @@
 use crate::commands::spec::{self, name};
 use crate::{
     cli::Parsed,
-    commands::store::*,
+    commands::store::{dir, read_json, valid_name, write_private},
     output,
     protocol::{dto::Args, *},
     runtime,
@@ -231,7 +231,7 @@ pub(crate) fn run(p: &Parsed) -> Result<Value> {
         substitute(&mut args, &params);
         let args: Args = serde_json::from_value(args)
             .map_err(|_| Error::new("invalid_file", "Corrupt flow step"))?;
-        match send(p, &command, args) {
+        match p.request(&command, args) {
             Ok(mut data) => {
                 // Page text of every step gets --max-output and --content-boundaries.
                 output::shape(&mut data, &p.flags);
@@ -247,7 +247,7 @@ pub(crate) fn run(p: &Parsed) -> Result<Value> {
     Ok(json!({"flow": name, "completed": results.len(), "results": results}))
 }
 /// The host of a flow's first open, for `flow list --origin`.
-fn origin(flow: &Value) -> Option<String> {
+fn opened_host(flow: &Value) -> Option<String> {
     let steps = flow["steps"].as_array()?;
     let open = steps.iter().find(|s| s["command"] == name::OPEN)?;
     let url = open["args"]["url"].as_str()?;
@@ -265,7 +265,7 @@ pub(crate) fn list(p: &Parsed) -> Result<Value> {
         let Ok(flow) = read_json(&path, "flow") else {
             continue;
         };
-        let host = origin(&flow);
+        let host = opened_host(&flow);
         if wanted.is_some_and(|w| host.as_deref() != Some(w.as_str())) {
             continue;
         }

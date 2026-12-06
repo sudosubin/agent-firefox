@@ -389,6 +389,10 @@ fn parse_in(argv: &[String], env: Env) -> Result<(Global, Parsed)> {
     Ok((cli.global, Parsed::from_wire(w, resolved)))
 }
 impl Parsed {
+    /// One browser command with this command's routing flags.
+    pub(crate) fn request(&self, command: &str, args: Args) -> Result<Value> {
+        crate::ipc::request(command, args, &self.flags)
+    }
     pub(crate) fn from_wire(w: Wire, flags: Flags) -> Self {
         Parsed {
             command: w.command.into(),
