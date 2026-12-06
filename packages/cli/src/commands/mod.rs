@@ -87,16 +87,16 @@ groups! {
 /// Runs a parsed command, recording its step when the session captures flows.
 pub fn execute(p: Parsed) -> Result<Value> {
     use automation::flow;
-    let (command, session) = (p.command.clone(), p.flags.session.clone());
+    let (command, session) = (p.command, p.flags.session.clone());
     if p.flags.capture_flow {
         flow::start_capture(&session)?;
     }
     // Only flow-recordable commands need their arguments after dispatch consumes them.
-    let args = spec::batch_allowed(&command).then(|| p.args.clone());
+    let args = spec::batch_allowed(command).then(|| p.args.clone());
     let result = dispatch(p);
     if result.is_ok() {
         if let Some(args) = &args {
-            flow::record_step(&session, &command, args);
+            flow::record_step(&session, command, args);
         }
         if command == spec::name::CLOSE {
             flow::end_capture(Some(&session));
@@ -109,9 +109,9 @@ pub fn execute(p: Parsed) -> Result<Value> {
 /// Prelude hooks, then the CLI handler or one extension request, then output shaping.
 pub(crate) fn dispatch(mut p: Parsed) -> Result<Value> {
     let registered = page::prelude(&p)?;
-    let mut data = match p.run {
-        Some(run) => run(&p)?,
-        None => ipc::request(&p.command, std::mem::take(&mut p.args), &p.flags)?,
+    let mut data = match &p.run {
+        Some(run) => run.call(&p)?,
+        None => ipc::request(p.command, std::mem::take(&mut p.args), &p.flags)?,
     };
     if data.is_null() {
         data = json!({});

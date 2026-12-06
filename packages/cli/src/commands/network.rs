@@ -148,26 +148,20 @@ pub fn wire(command: Cmd) -> Result<Wire> {
         ),
         NetworkOp::Har {
             op: HarOp::Stop { path, overwrite },
-        } => {
-            let mut w = Wire::new(name::NETWORK_HAR, Args::default())
-                .output(Some(path))
-                .runs(har_stop);
-            w.local.overwrite = overwrite;
-            w
-        }
+        } => Wire::new(name::NETWORK_HAR, Args::default())
+            .runs(move |p| har_stop(p, &path, overwrite)),
     })
 }
 
 /// `har stop PATH`: export the capture, then stop it.
-fn har_stop(p: &Parsed) -> Result<Value> {
-    let path = p.output.as_deref().unwrap_or_default();
-    files::assert_output(path, p.local.overwrite)?;
+fn har_stop(p: &Parsed, path: &str, overwrite: bool) -> Result<Value> {
+    files::assert_output(path, overwrite)?;
     let all = Args {
         full: some(true),
         ..Args::default()
     };
     let data = p.request(name::NETWORK_REQUESTS, all)?;
-    let written = har::write_har(&data, path, p.local.overwrite)?;
+    let written = har::write_har(&data, path, overwrite)?;
     p.request(name::NETWORK_HAR_STOP, Args::default())?;
     Ok(written)
 }

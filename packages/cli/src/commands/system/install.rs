@@ -1,6 +1,5 @@
 //! Native messaging host registration for the matching Firefox add-on.
 use crate::{
-    cli::Parsed,
     files::{AtomicFile, absolute},
     protocol::*,
     runtime,
@@ -23,8 +22,8 @@ fn valid_host(name: &str) -> bool {
                     .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
         })
 }
-fn manifest_directory(p: &Parsed) -> Result<PathBuf> {
-    if let Some(v) = &p.local.manifest_dir {
+fn manifest_directory(manifest_dir: Option<&str>) -> Result<PathBuf> {
+    if let Some(v) = manifest_dir {
         return absolute(v);
     }
     let home = runtime::user_home()?;
@@ -96,13 +95,13 @@ fn publish(path: &Path, text: &str, mode: u32) -> Result<()> {
     file.commit()?;
     Ok(())
 }
-pub fn install(p: &Parsed) -> Result<Value> {
-    let name = p.local.host_name.as_deref().unwrap_or(HOST_NAME);
+pub fn install(manifest_dir: Option<&str>, host_name: Option<&str>) -> Result<Value> {
+    let name = host_name.unwrap_or(HOST_NAME);
     if !valid_host(name) {
         return Err(Error::new("invalid_host", "Invalid native host name"));
     }
     let runtime = runtime::home()?;
-    let directory = manifest_directory(p)?;
+    let directory = manifest_directory(manifest_dir)?;
     DirBuilder::new()
         .recursive(true)
         .mode(0o700)

@@ -217,9 +217,7 @@ fn coordinate(value: &str, range: std::ops::RangeInclusive<f64>, name: &str) -> 
 
 #[cfg(test)]
 mod tests {
-    fn parse(argv: &[&str]) -> crate::protocol::Result<crate::cli::Parsed> {
-        crate::cli::parse(&argv.iter().map(|s| s.to_string()).collect::<Vec<_>>())
-    }
+    use crate::cli::parse_command as parse;
     #[test]
     fn geo_and_headers_are_validated() {
         let p = parse(&["set", "geo", "-90", "180", "0"]).unwrap();

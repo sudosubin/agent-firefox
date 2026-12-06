@@ -19,8 +19,8 @@ pub(crate) fn state_path(name: &str) -> Result<PathBuf> {
     valid_name(name)?;
     Ok(dir("states")?.join(format!("{name}.json")))
 }
-pub(crate) fn save(p: &Parsed) -> Result<Value> {
-    let path = state_path(p.name.as_deref().unwrap_or(""))?;
+pub(crate) fn save(p: &Parsed, name: &str) -> Result<Value> {
+    let path = state_path(name)?;
     let url = current_url(p)?;
     let cookies = take(
         p.request(
@@ -74,8 +74,8 @@ fn current_url(p: &Parsed) -> Result<String> {
 fn take(mut reply: Value, key: &str) -> Value {
     reply.get_mut(key).map(Value::take).unwrap_or_default()
 }
-pub(crate) fn load(p: &Parsed) -> Result<Value> {
-    let path = state_path(p.name.as_deref().unwrap_or(""))?;
+pub(crate) fn load(p: &Parsed, name: &str) -> Result<Value> {
+    let path = state_path(name)?;
     let mut state = read_json(&path, "saved state")?;
     let url = current_url(p)?;
     // State only goes back to the origin it came from.

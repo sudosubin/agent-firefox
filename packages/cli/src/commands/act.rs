@@ -327,9 +327,7 @@ fn edit(command: &'static str, e: Edit) -> Wire {
 
 #[cfg(test)]
 mod tests {
-    fn parse(argv: &[&str]) -> crate::protocol::Result<crate::cli::Parsed> {
-        crate::cli::parse(&argv.iter().map(|s| s.to_string()).collect::<Vec<_>>())
-    }
+    use crate::cli::parse_command as parse;
     #[test]
     fn mouse_coordinates_must_be_finite() {
         let p = parse(&["mouse", "move", "10.5", "3"]).unwrap();

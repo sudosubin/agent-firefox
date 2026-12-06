@@ -70,8 +70,7 @@ fn auth_path(name: &str) -> Result<PathBuf> {
     valid_name(name)?;
     Ok(dir("auth")?.join(format!("{name}.json")))
 }
-pub(crate) fn save(p: &Parsed) -> Result<Value> {
-    let name = p.name.clone().unwrap_or_default();
+pub(crate) fn save(p: &Parsed, name: &str) -> Result<Value> {
     let password = match p.args.password.get() {
         Some(password) => password.clone(),
         None => {
@@ -97,19 +96,19 @@ pub(crate) fn save(p: &Parsed) -> Result<Value> {
         "usernameSelector": p.args.username_selector.get(), "passwordSelector": p.args.password_selector.get(),
         "nonce": STANDARD.encode(nonce), "password": STANDARD.encode(sealed), "savedAt": now(),
     });
-    write_private(&auth_path(&name)?, &serde_json::to_vec_pretty(&record)?)?;
+    write_private(&auth_path(name)?, &serde_json::to_vec_pretty(&record)?)?;
     Ok(json!({"saved": name, "origin": record["origin"], "encryption": "AES-256-GCM"}))
 }
-pub(crate) fn show(p: &Parsed) -> Result<Value> {
-    let mut record = read_json(&auth_path(p.name.as_deref().unwrap_or(""))?, "auth profile")?;
+pub(crate) fn show(name: &str) -> Result<Value> {
+    let mut record = read_json(&auth_path(name)?, "auth profile")?;
     if let Some(map) = record.as_object_mut() {
         map.remove("password");
         map.remove("nonce");
     }
     Ok(record)
 }
-pub(crate) fn login(p: &Parsed) -> Result<Value> {
-    let record = read_json(&auth_path(p.name.as_deref().unwrap_or(""))?, "auth profile")?;
+pub(crate) fn login(p: &Parsed, name: &str) -> Result<Value> {
+    let record = read_json(&auth_path(name)?, "auth profile")?;
     let cipher = vault_key()?;
     let nonce = STANDARD
         .decode(record["nonce"].as_str().unwrap_or(""))
@@ -123,6 +122,9 @@ pub(crate) fn login(p: &Parsed) -> Result<Value> {
     let password = cipher
         .decrypt(Nonce::from_slice(&nonce), sealed.as_slice())
         .map_err(|_| Error::new("vault_error", "Cannot decrypt with this vault key"))?;
+    // Saved from a String, so an authenticated plaintext that is not UTF-8 is a corrupt profile.
+    let password =
+        String::from_utf8(password).map_err(|_| Error::new("vault_error", "Corrupt profile"))?;
     let url = record["url"].as_str().unwrap_or("").to_owned();
     if p.args.no_navigate.get() != Some(&true) {
         p.request(
@@ -139,10 +141,7 @@ pub(crate) fn login(p: &Parsed) -> Result<Value> {
             url: some(url),
             name: record["username"].as_str().map(str::to_owned).into(),
             // Moved, not copied, so only one plaintext copy exists.
-            text: some(
-                String::from_utf8(password)
-                    .unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned()),
-            ),
+            text: some(password),
             selector: record["usernameSelector"]
                 .as_str()
                 .map(str::to_owned)

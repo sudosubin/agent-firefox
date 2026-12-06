@@ -168,7 +168,15 @@ fn call(name: &str, input: &JsonObject, defaults: &Flags) -> Result<CallToolResu
                 ))
             })?;
     }
-    let parsed = cli::parse_operands(&argv, &flags)?;
+    let parsed = match cli::parse_operands(&argv, &flags)? {
+        cli::Invocation::Run(parsed) => *parsed,
+        cli::Invocation::Help(help) => {
+            return Ok(CallToolResult::success(vec![ContentBlock::text(help)]));
+        }
+        cli::Invocation::Version => {
+            return Ok(CallToolResult::success(vec![ContentBlock::text(VERSION)]));
+        }
+    };
     let screenshot = parsed.command == spec::name::SCREENSHOT;
     let data = execute(parsed)?;
     let mut content = vec![ContentBlock::text(output::render(&data, false))];

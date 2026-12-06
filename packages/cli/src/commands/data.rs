@@ -133,21 +133,14 @@ pub enum StateOp {
 pub fn wire(command: Cmd) -> Result<Wire> {
     Ok(match command {
         Cmd::Upload { selector, files } => {
-            let mut w = Wire::new(name::UPLOAD, target(selector)).runs(transfer::upload);
-            w.files = files;
-            w
+            Wire::new(name::UPLOAD, target(selector)).runs(move |p| transfer::upload(p, &files))
         }
         Cmd::Download {
             selector,
             path,
             overwrite,
-        } => {
-            let mut w = Wire::new(name::DOWNLOAD, target(selector))
-                .output(Some(path))
-                .runs(transfer::download);
-            w.local.overwrite = overwrite;
-            w
-        }
+        } => Wire::new(name::DOWNLOAD, target(selector))
+            .runs(move |p| transfer::download(p, &path, overwrite)),
         Cmd::Cookies { op } => {
             let named = |action: &str, name: Option<String>| Args {
                 action: some(action),
@@ -223,23 +216,19 @@ pub fn wire(command: Cmd) -> Result<Wire> {
                 _ => w,
             }
         }
-        Cmd::State { op } => match op {
-            StateOp::Save { name } => Wire::new(name::STATE_SAVE, Args::default())
-                .named(name)
-                .runs(state::save),
-            StateOp::Load { name } => Wire::new(name::STATE_LOAD, Args::default())
-                .named(name)
-                .runs(state::load),
-            StateOp::List => {
-                Wire::new(name::STATE_LIST, Args::default()).runs(|_| listing("states"))
+        Cmd::State { op } => {
+            match op {
+                StateOp::Save { name } => Wire::new(name::STATE_SAVE, Args::default())
+                    .runs(move |p| state::save(p, &name)),
+                StateOp::Load { name } => Wire::new(name::STATE_LOAD, Args::default())
+                    .runs(move |p| state::load(p, &name)),
+                StateOp::List => {
+                    Wire::new(name::STATE_LIST, Args::default()).runs(|_| listing("states"))
+                }
+                StateOp::Clear { name } => Wire::new(name::STATE_CLEAR, Args::default())
+                    .runs(move |_| clear("states", name.as_deref())),
             }
-            StateOp::Clear { name } => {
-                let mut w = Wire::new(name::STATE_CLEAR, Args::default())
-                    .runs(|p| clear("states", p.name.as_deref()));
-                w.name = name;
-                w
-            }
-        },
+        }
     })
 }
 

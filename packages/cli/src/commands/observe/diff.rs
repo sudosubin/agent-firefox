@@ -91,10 +91,7 @@ pub(crate) fn snapshot_lines(p: &Parsed, url: &str) -> Result<Vec<String>> {
         })
         .collect())
 }
-pub(crate) fn diff_url(p: &Parsed) -> Result<Value> {
-    let Some([first, second]) = p.args.values.get().map(Vec::as_slice) else {
-        return Err(invalid("diff url takes two URLs"));
-    };
+pub(crate) fn diff_url(p: &Parsed, first: &str, second: &str) -> Result<Value> {
     let first = snapshot_lines(p, first)?;
     let second = snapshot_lines(p, second)?;
     let diff = line_diff(&first, &second);
@@ -204,8 +201,13 @@ fn mismatched_pixels(a: &[u8], b: &[u8], threshold: u8) -> u64 {
         .filter(|(x, y)| differs(x, y, threshold))
         .count() as u64
 }
-pub(crate) fn diff_screenshot(p: &Parsed) -> Result<Value> {
-    let baseline = fs::File::open(p.args.baseline.get().map_or("", |s| s.as_str()))?;
+pub(crate) fn diff_screenshot(
+    p: &Parsed,
+    baseline: &str,
+    output: Option<&str>,
+    threshold: u8,
+) -> Result<Value> {
+    let baseline = fs::File::open(baseline)?;
     let baseline = png_reader(BufReader::new(baseline))?;
     let (bw, bh) = baseline.info().size();
     let shot = p.request(
@@ -227,9 +229,8 @@ pub(crate) fn diff_screenshot(p: &Parsed) -> Result<Value> {
     }
     let before = rgba(baseline)?;
     let after = rgba(current)?;
-    let threshold = u8::try_from(p.args.threshold.get().map_or(16, |q| q.0)).unwrap_or(u8::MAX);
     let total = u64::from(w) * u64::from(h);
-    let (mismatched, image) = match &p.output {
+    let (mismatched, image) = match output {
         Some(_) => {
             let (mismatched, image) = pixel_diff(&before, &after, threshold);
             (mismatched, Some(image))
@@ -241,7 +242,7 @@ pub(crate) fn diff_screenshot(p: &Parsed) -> Result<Value> {
         "match": mismatched == 0, "mismatched": mismatched, "total": total,
         "ratio": mismatched as f64 / total.max(1) as f64, "width": w, "height": h,
     });
-    if let (Some(output), Some(image)) = (&p.output, image) {
+    if let (Some(output), Some(image)) = (output, image) {
         let path = crate::files::absolute(output)?;
         write_private(&path, &encode_png(w, h, &image)?)?;
         result["output"] = json!(path);

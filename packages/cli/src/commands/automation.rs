@@ -5,7 +5,7 @@ use super::common::*;
 use super::spec::{batch_allowed, name};
 use super::store::{clear, listing};
 use crate::{
-    cli::{Global, Wire, parse_with_globals},
+    cli::{Global, Invocation, Wire, parse_with_globals},
     files,
     protocol::{
         Result,
@@ -148,14 +148,12 @@ pub fn wire(command: Cmd) -> Result<Wire> {
                         a.text = description.into();
                     }),
                 )
-                .named(name)
-                .runs(flow::save)
+                .runs(move |p| flow::save(p, &name))
             }
             FlowOp::Run { name, params } => {
                 let params = params_of(params)?;
                 Wire::new(name::FLOW_RUN, args(|a| a.values = some(params)))
-                    .named(name)
-                    .runs(flow::run)
+                    .runs(move |p| flow::run(p, &name))
             }
             FlowOp::List { origin } => {
                 Wire::new(name::FLOW_LIST, args(|a| a.filter = origin.into())).runs(flow::list)
@@ -185,22 +183,19 @@ pub fn wire(command: Cmd) -> Result<Wire> {
                         a.password_selector = password_selector.into();
                     }),
                 )
-                .named(name)
-                .runs(auth::save)
+                .runs(move |p| auth::save(p, &name))
             }
             AuthOp::Login { name, no_navigate } => Wire::new(
                 name::AUTH_LOGIN,
                 args(|a| a.no_navigate = no_navigate.then_some(true).into()),
             )
-            .named(name)
-            .runs(auth::login),
+            .runs(move |p| auth::login(p, &name)),
             AuthOp::List => Wire::new(name::AUTH_LIST, Args::default()).runs(|_| listing("auth")),
-            AuthOp::Show { name } => Wire::new(name::AUTH_SHOW, Args::default())
-                .named(name)
-                .runs(auth::show),
+            AuthOp::Show { name } => {
+                Wire::new(name::AUTH_SHOW, Args::default()).runs(move |_| auth::show(&name))
+            }
             AuthOp::Delete { name } => Wire::new(name::AUTH_DELETE, Args::default())
-                .named(name)
-                .runs(|p| clear("auth", p.name.as_deref())),
+                .runs(move |_| clear("auth", Some(&name))),
         },
     })
 }
@@ -280,14 +275,16 @@ pub(crate) fn batch(text: &str) -> Result<Wire> {
             !row.is_empty() && row[0] != "batch",
             "Unsupported batch command",
         )?;
-        let (global, child) = parse_with_globals(&row)?;
-        require(batch_allowed(&child.command), "Unsupported batch command")?;
+        let (global, Invocation::Run(child)) = parse_with_globals(&row)? else {
+            return Err(invalid("Unsupported batch command"));
+        };
+        require(batch_allowed(child.command), "Unsupported batch command")?;
         require(
             global == Global::default() && child.run.is_none(),
             "Batch items cannot set global options or run in the CLI",
         )?;
         commands.push(BatchCommand {
-            command: child.command,
+            command: child.command.into(),
             args: child.args,
         });
     }

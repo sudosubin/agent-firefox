@@ -4,15 +4,7 @@
       "argv": ["--json"],
       "expected": {
         "success": true,
-        "data": {
-          "command": "help",
-          "args": {},
-          "flags": {
-            "json": true,
-            "session": "default",
-            "timeout": 10000
-          }
-        }
+        "data": "help"
       }
     },
     {
@@ -29,32 +21,14 @@
       ],
       "expected": {
         "success": true,
-        "data": {
-          "command": "help",
-          "args": {},
-          "flags": {
-            "json": true,
-            "session": "태스크",
-            "timeout": 1234,
-            "profile": "00000000-0000-4000-8000-000000000001",
-            "container": "Work"
-          }
-        }
+        "data": "help"
       }
     },
     {
       "argv": ["--json", "--help"],
       "expected": {
         "success": true,
-        "data": {
-          "command": "help",
-          "args": {},
-          "flags": {
-            "json": true,
-            "session": "default",
-            "timeout": 10000
-          }
-        }
+        "data": "help"
       }
     },
     {
@@ -72,30 +46,14 @@
       ],
       "expected": {
         "success": true,
-        "data": {
-          "command": "help",
-          "args": {},
-          "flags": {
-            "json": true,
-            "session": "default",
-            "timeout": 10000
-          }
-        }
+        "data": "help"
       }
     },
     {
       "argv": ["--json", "--version"],
       "expected": {
         "success": true,
-        "data": {
-          "command": "version",
-          "args": {},
-          "flags": {
-            "json": true,
-            "session": "default",
-            "timeout": 10000
-          }
-        }
+        "data": "version"
       }
     },
     {
@@ -113,30 +71,14 @@
       ],
       "expected": {
         "success": true,
-        "data": {
-          "command": "version",
-          "args": {},
-          "flags": {
-            "json": true,
-            "session": "default",
-            "timeout": 10000
-          }
-        }
+        "data": "version"
       }
     },
     {
       "argv": ["--json", "help"],
       "expected": {
         "success": true,
-        "data": {
-          "command": "help",
-          "args": {},
-          "flags": {
-            "json": true,
-            "session": "default",
-            "timeout": 10000
-          }
-        }
+        "data": "help"
       }
     },
     {
@@ -154,15 +96,7 @@
       ],
       "expected": {
         "success": true,
-        "data": {
-          "command": "help",
-          "args": {},
-          "flags": {
-            "json": true,
-            "session": "default",
-            "timeout": 10000
-          }
-        }
+        "data": "help"
       }
     },
     {
@@ -5065,8 +4999,7 @@
             "json": true,
             "session": "default",
             "timeout": 10000
-          },
-          "output": "out.jpg"
+          }
         }
       }
     },
@@ -5107,8 +5040,7 @@
             "timeout": 1234,
             "profile": "00000000-0000-4000-8000-000000000001",
             "container": "Work"
-          },
-          "output": "out.jpg"
+          }
         }
       }
     },
@@ -5528,8 +5460,7 @@
             "json": true,
             "session": "default",
             "timeout": 10000
-          },
-          "files": ["literal.txt"]
+          }
         }
       }
     },
@@ -5561,8 +5492,7 @@
             "timeout": 1234,
             "profile": "00000000-0000-4000-8000-000000000001",
             "container": "Work"
-          },
-          "files": ["literal.txt"]
+          }
         }
       }
     },
@@ -5579,8 +5509,7 @@
             "json": true,
             "session": "default",
             "timeout": 10000
-          },
-          "output": "out.txt"
+          }
         }
       }
     },
@@ -5612,8 +5541,7 @@
             "timeout": 1234,
             "profile": "00000000-0000-4000-8000-000000000001",
             "container": "Work"
-          },
-          "output": "out.txt"
+          }
         }
       }
     },

@@ -42,7 +42,7 @@ pub(crate) fn mime(p: &str) -> String {
         .unwrap_or("application/octet-stream")
         .to_owned()
 }
-pub fn upload(p: &Parsed) -> Result<Value> {
+pub fn upload(p: &Parsed, files: &[String]) -> Result<Value> {
     struct Input {
         file: File,
         spec: FileSpec,
@@ -59,7 +59,7 @@ pub fn upload(p: &Parsed) -> Result<Value> {
     }
     let mut inputs = Vec::new();
     let mut total = 0;
-    for path in &p.files {
+    for path in files {
         let file = OpenOptions::new()
             .read(true)
             .custom_flags(OFlags::NONBLOCK.bits() as i32)
@@ -130,12 +130,8 @@ pub fn upload(p: &Parsed) -> Result<Value> {
         p.request(name::UPLOAD_COMMIT, token(id))
     })
 }
-pub fn download(p: &Parsed) -> Result<Value> {
-    let output = p
-        .output
-        .as_deref()
-        .ok_or_else(|| Error::new("invalid_output", "Missing download path"))?;
-    let mut file = AtomicFile::new(output, p.local.overwrite)?;
+pub fn download(p: &Parsed, output: &str, overwrite: bool) -> Result<Value> {
+    let mut file = AtomicFile::new(output, overwrite)?;
     let begin = Args {
         selector: p.args.selector.clone(),
         ..Args::default()

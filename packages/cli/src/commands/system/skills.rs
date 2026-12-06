@@ -29,13 +29,8 @@ pub(crate) fn list(_: &Parsed) -> Result<Value> {
     }]}))
 }
 /// `get core`: the guide; `--ref NAME`: only those references; `--full`: the guide and every reference.
-pub(crate) fn get(p: &Parsed) -> Result<Value> {
-    let names = p.args.values.get().cloned().unwrap_or_default();
-    let (refs, full) = (&p.local.refs, p.local.full);
-    require(
-        p.local.all || !names.is_empty(),
-        "skills get needs a name or --all",
-    )?;
+pub(crate) fn get(names: &[String], refs: &[String], full: bool, all: bool) -> Result<Value> {
+    require(all || !names.is_empty(), "skills get needs a name or --all")?;
     require(names.iter().all(|n| n == NAME), "Available skills: core")?;
     if let Some(unknown) = refs.iter().find(|r| !references().contains(&r.as_str())) {
         return Err(invalid(format!(
@@ -57,11 +52,8 @@ pub(crate) fn get(p: &Parsed) -> Result<Value> {
     Ok(json!({"name": NAME, "references": loaded, "skill": parts.join("\n")}))
 }
 /// Writes the bundled skill to `~/.agent-firefox/skills/core` and prints that directory.
-pub(crate) fn path(p: &Parsed) -> Result<Value> {
-    require(
-        p.name.as_deref().is_none_or(|n| n == NAME),
-        "Available skills: core",
-    )?;
+pub(crate) fn path(name: Option<&str>) -> Result<Value> {
+    require(name.is_none_or(|n| n == NAME), "Available skills: core")?;
     let root = dir("skills/core")?;
     write_private(&root.join("SKILL.md"), SKILL.as_bytes())?;
     let refs = dir("skills/core/references")?;

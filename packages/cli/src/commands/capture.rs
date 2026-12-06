@@ -107,11 +107,7 @@ pub fn wire(command: Cmd) -> Result<Wire> {
     Ok(match command {
         Cmd::Screenshot(o) => screenshot(o)?,
         Cmd::Pdf { path, overwrite } => {
-            let mut w = Wire::new(name::PDF, Args::default())
-                .output(Some(path))
-                .runs(pdf);
-            w.local.overwrite = overwrite;
-            w
+            Wire::new(name::PDF, Args::default()).runs(move |p| pdf(p, &path, overwrite))
         }
         Cmd::Vitals { url } => Wire::new(name::VITALS, args(|a| a.url = url.into())),
         Cmd::A11y {
@@ -132,18 +128,15 @@ pub fn wire(command: Cmd) -> Result<Wire> {
         Cmd::Trace {
             op: TraceOp::Stop { path },
         } => Wire::new(name::TRACE_STOP, Args::default())
-            .output(path)
-            .runs(record::trace_stop),
+            .runs(move |p| record::trace_stop(p, path.as_deref())),
         Cmd::Record {
             op: RecordOp::Start { path, url },
-        } => Wire::new(name::RECORD_START, args(|a| a.url = url.into()))
-            .output(Some(path))
-            .runs(record::record_start),
+        } => Wire::new(name::RECORD_START, Args::default())
+            .runs(move |p| record::record_start(p, &path, url.as_deref())),
         Cmd::Record {
             op: RecordOp::Stop { path },
         } => Wire::new(name::RECORD_STOP, Args::default())
-            .output(path)
-            .runs(record::record_stop),
+            .runs(move |p| record::record_stop(p, path.as_deref())),
     })
 }
 
@@ -168,7 +161,7 @@ pub(crate) fn screenshot(mut o: ScreenshotOptions) -> Result<Wire> {
         o.quality.is_none() || matches!(o.format, Some(Format::Jpeg)),
         "--quality requires --format jpeg",
     )?;
-    let mut w = Wire::new(
+    let w = Wire::new(
         name::SCREENSHOT,
         Args {
             selector: selector.into(),
@@ -185,15 +178,13 @@ pub(crate) fn screenshot(mut o: ScreenshotOptions) -> Result<Wire> {
             ..Args::default()
         },
     );
-    w.output = o.positional.pop();
-    w.local.overwrite = o.overwrite;
-    Ok(w.runs(save_screenshot))
+    let (output, overwrite) = (o.positional.pop(), o.overwrite);
+    Ok(w.runs(move |p| save_screenshot(p, output.as_deref(), overwrite)))
 }
 
 /// A raster PDF of a full-page capture: extensions cannot print to a path.
-fn pdf(p: &Parsed) -> Result<Value> {
-    let path = p.output.as_deref().unwrap_or_default();
-    files::assert_output(path, p.local.overwrite)?;
+fn pdf(p: &Parsed, path: &str, overwrite: bool) -> Result<Value> {
+    files::assert_output(path, overwrite)?;
     let capture = Args {
         full: some(true),
         format: some(ImageFormat::Jpeg),
@@ -201,13 +192,13 @@ fn pdf(p: &Parsed) -> Result<Value> {
         ..Args::default()
     };
     let data = p.request(name::SCREENSHOT, capture)?;
-    image::write_pdf(&data, path, p.local.overwrite)
+    image::write_pdf(&data, path, overwrite)
 }
 /// The capture, written to PATH or under the runtime home.
-fn save_screenshot(p: &Parsed) -> Result<Value> {
-    if let Some(output) = &p.output {
-        files::assert_output(output, p.local.overwrite)?;
+fn save_screenshot(p: &Parsed, output: Option<&str>, overwrite: bool) -> Result<Value> {
+    if let Some(output) = output {
+        files::assert_output(output, overwrite)?;
     }
     let data = p.request(name::SCREENSHOT, p.args.clone())?;
-    image::screenshot(data, p.output.as_deref(), p.local.overwrite)
+    image::screenshot(data, output, overwrite)
 }

@@ -224,7 +224,7 @@ pub fn wire(command: Cmd) -> Result<Wire> {
 /// Applies --enable/--init-script before open/tab new; a new session first gets an empty tab so hooks precede page scripts.
 pub fn prelude(p: &Parsed) -> Result<Vec<Value>> {
     if (p.flags.init_scripts.is_empty() && p.flags.enable.is_empty())
-        || ![name::OPEN, name::TAB_NEW].contains(&p.command.as_str())
+        || ![name::OPEN, name::TAB_NEW].contains(&p.command)
     {
         return Ok(Vec::new());
     }

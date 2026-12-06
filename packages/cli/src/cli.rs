@@ -150,37 +150,31 @@ impl Default for Flags {
         }
     }
 }
-/// CLI-local behavior that never goes over the wire.
-#[derive(Debug, Default, Clone, PartialEq)]
-pub struct Local {
-    pub overwrite: bool,
-    pub manifest_dir: Option<String>,
-    pub host_name: Option<String>,
-    pub help: Option<String>,
-    /// skills get core --ref NAME (repeatable)
-    pub refs: Vec<String>,
-    /// skills get core --full
-    pub full: bool,
-    /// skills get --all
-    pub all: bool,
+/// What the command line asks for.
+#[derive(Debug)]
+pub enum Invocation {
+    Help(String),
+    Version,
+    Run(Box<Parsed>),
 }
+type Run = dyn Fn(&Parsed) -> Result<Value>;
 /// Runs a command in the CLI (local files, composed browser commands) instead of one extension request.
-pub type Handler = fn(&Parsed) -> Result<Value>;
-#[derive(Serialize, Debug, Clone)]
+pub struct Handler(Box<Run>);
+impl Handler {
+    pub fn call(&self, p: &Parsed) -> Result<Value> {
+        (self.0)(p)
+    }
+}
+impl std::fmt::Debug for Handler {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Handler")
+    }
+}
+#[derive(Serialize, Debug)]
 pub struct Parsed {
-    pub command: String,
+    pub command: &'static str,
     pub args: Args,
     pub flags: Flags,
-    /// A path the command writes or reads.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub output: Option<String>,
-    /// A saved item the command names: a flow, state, credential or skill.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub name: Option<String>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub files: Vec<String>,
-    #[serde(skip)]
-    pub local: Local,
     #[serde(skip)]
     pub run: Option<Handler>,
 }
@@ -288,14 +282,10 @@ fn flags(global: &Global, env_value: Env) -> Result<Flags> {
     })
 }
 
-/// A typed command: one table command with its wire arguments, plus what the CLI needs to run it.
+/// A typed command: one table command with its wire arguments, and the CLI handler if it has one.
 pub(crate) struct Wire {
     pub command: &'static str,
     pub args: Args,
-    pub output: Option<String>,
-    pub name: Option<String>,
-    pub files: Vec<String>,
-    pub local: Local,
     pub run: Option<Handler>,
 }
 impl Wire {
@@ -304,50 +294,18 @@ impl Wire {
         Self {
             command,
             args,
-            output: None,
-            name: None,
-            files: Vec::new(),
-            local: Local::default(),
             run: None,
         }
     }
-    pub(crate) fn runs(self, run: Handler) -> Self {
+    pub(crate) fn runs(self, run: impl Fn(&Parsed) -> Result<Value> + 'static) -> Self {
         Self {
-            run: Some(run),
+            run: Some(Handler(Box::new(run))),
             ..self
         }
-    }
-    pub(crate) fn named(self, name: impl Into<String>) -> Self {
-        Self {
-            name: Some(name.into()),
-            ..self
-        }
-    }
-    pub(crate) fn output(self, output: Option<String>) -> Self {
-        Self { output, ..self }
     }
 }
 
-/// `help`/`version` read no environment or policy file, so a broken AGENT_FIREFOX_ACTION_POLICY cannot hide help.
-fn local_only(command: &str, help: Option<String>, argv: &[String]) -> Parsed {
-    Parsed {
-        command: command.into(),
-        args: Args::default(),
-        flags: Flags {
-            json: json_requested(argv),
-            ..Flags::default()
-        },
-        output: None,
-        name: None,
-        files: Vec::new(),
-        local: Local {
-            help,
-            ..Local::default()
-        },
-        run: None,
-    }
-}
-pub(crate) fn parse_with_globals(argv: &[String]) -> Result<(Global, Parsed)> {
+pub(crate) fn parse_with_globals(argv: &[String]) -> Result<(Global, Invocation)> {
     parse_in(argv, env_value)
 }
 thread_local! {
@@ -358,35 +316,33 @@ thread_local! {
 fn with_command<R>(f: impl FnOnce(&mut clap::Command) -> R) -> R {
     COMMAND.with_borrow_mut(|command| f(command.get_or_insert_with(Cli::command)))
 }
-fn parse_in(argv: &[String], env: Env) -> Result<(Global, Parsed)> {
+/// `help`/`version` read no environment or policy file, so a broken AGENT_FIREFOX_ACTION_POLICY cannot hide help.
+fn parse_in(argv: &[String], env: Env) -> Result<(Global, Invocation)> {
     let input = std::iter::once("agent-firefox").chain(argv.iter().map(String::as_str));
     let matches = match with_command(|command| command.try_get_matches_from_mut(input)) {
         Ok(m) => m,
         Err(e) => {
-            return match e.kind() {
+            let invocation = match e.kind() {
                 ErrorKind::DisplayHelp | ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand => {
-                    Ok((
-                        Global::default(),
-                        local_only("help", Some(e.to_string()), argv),
-                    ))
+                    Invocation::Help(e.to_string())
                 }
-                ErrorKind::DisplayVersion => {
-                    Ok((Global::default(), local_only("version", None, argv)))
-                }
-                _ => Err(usage_error(e)),
+                ErrorKind::DisplayVersion => Invocation::Version,
+                _ => return Err(usage_error(e)),
             };
+            return Ok((Global::default(), invocation));
         }
     };
     let cli = Cli::from_arg_matches(&matches).map_err(usage_error)?;
     let resolved = flags(&cli.global, env)?;
     let Some(command) = cli.command else {
         let help = with_command(|command| command.render_help().to_string());
-        let mut parsed = local_only("help", Some(help), argv);
-        parsed.flags = resolved;
-        return Ok((cli.global, parsed));
+        return Ok((cli.global, Invocation::Help(help)));
     };
     let w = wire(command)?;
-    Ok((cli.global, Parsed::from_wire(w, resolved)))
+    Ok((
+        cli.global,
+        Invocation::Run(Box::new(Parsed::from_wire(w, resolved))),
+    ))
 }
 impl Parsed {
     /// One browser command with this command's routing flags.
@@ -395,29 +351,36 @@ impl Parsed {
     }
     pub(crate) fn from_wire(w: Wire, flags: Flags) -> Self {
         Parsed {
-            command: w.command.into(),
+            command: w.command,
             args: w.args,
             flags,
-            output: w.output,
-            name: w.name,
-            files: w.files,
-            local: w.local,
             run: w.run,
         }
     }
 }
-pub fn parse(argv: &[String]) -> Result<Parsed> {
-    parse_with_globals(argv).map(|(_, parsed)| parsed)
+/// Parses ARGV without reading the environment into a command; panics on help or version.
+#[cfg(test)]
+pub(crate) fn parse_command(argv: &[&str]) -> Result<Parsed> {
+    let argv: Vec<String> = argv.iter().map(|s| s.to_string()).collect();
+    match parse_in(&argv, |_| None)?.1 {
+        Invocation::Run(parsed) => Ok(*parsed),
+        _ => panic!("{argv:?} is help or version"),
+    }
+}
+pub fn parse(argv: &[String]) -> Result<Invocation> {
+    parse_with_globals(argv).map(|(_, invocation)| invocation)
 }
 /// Parses tool operands; routing and policy come from the caller, so an MCP model cannot widen them.
-pub fn parse_operands(argv: &[String], flags: &Flags) -> Result<Parsed> {
-    let (global, mut parsed) = parse_with_globals(argv)?;
+pub fn parse_operands(argv: &[String], flags: &Flags) -> Result<Invocation> {
+    let (global, mut invocation) = parse_with_globals(argv)?;
     require(
         global == Global::default(),
         "Pass session/tab/timeout as tool fields; global options are not accepted in args",
     )?;
-    parsed.flags = flags.clone();
-    Ok(parsed)
+    if let Invocation::Run(parsed) = &mut invocation {
+        parsed.flags = flags.clone();
+    }
+    Ok(invocation)
 }
 
 #[cfg(test)]
@@ -428,13 +391,14 @@ mod tests {
         protocol::{dto::SafeInteger, success},
     };
     use serde_json::json;
-    fn p(args: &[&str]) -> Result<Parsed> {
+    fn invoke(args: &[&str]) -> Result<Invocation> {
         parse_in(
             &args.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
             |_| None,
         )
-        .map(|(_, parsed)| parsed)
+        .map(|(_, invocation)| invocation)
     }
+    use parse_command as p;
     /// Whole floats as integers, as JavaScript (and the extension) reads them.
     fn js_numbers(value: &mut Value) {
         match value {
@@ -455,17 +419,21 @@ mod tests {
         for case in cases {
             let argv: Vec<String> = serde_json::from_value(case["argv"].clone()).unwrap();
             let expected = &case["expected"];
-            let mut actual = parse_in(&argv, |_| None)
-                .map(|(_, parsed)| success(json!(parsed)))
-                .unwrap_or_else(|error| error.response());
+            let mut actual = match parse_in(&argv, |_| None) {
+                Ok((_, Invocation::Help(_))) => success(json!("help")),
+                Ok((_, Invocation::Version)) => success(json!("version")),
+                Ok((_, Invocation::Run(parsed))) => success(json!(parsed)),
+                Err(error) => error.response(),
+            };
             js_numbers(&mut actual);
             if expected["success"] == true {
                 assert_eq!(&actual, expected, "{argv:?}");
-                let command = actual["data"]["command"].as_str().unwrap();
-                assert!(
-                    ["help", "version"].contains(&command) || spec::find(command).is_some(),
-                    "missing from commands/spec.rs: {command}"
-                );
+                if let Some(command) = actual["data"]["command"].as_str() {
+                    assert!(
+                        spec::find(command).is_some(),
+                        "missing from commands/spec.rs: {command}"
+                    );
+                }
             } else {
                 assert_eq!(actual["success"], false, "{argv:?}");
                 assert_eq!(
@@ -485,8 +453,9 @@ mod tests {
                 Ok(_) => Cli::command().render_help().to_string(),
             }
         };
-        let reused = |argv: &[&str]| match p(argv) {
-            Ok(parsed) => parsed.local.help.unwrap(),
+        let reused = |argv: &[&str]| match invoke(argv) {
+            Ok(Invocation::Help(help)) => help,
+            Ok(_) => panic!("{argv:?} is not help"),
             Err(e) => e.message,
         };
         for _ in 0..3 {
@@ -530,14 +499,14 @@ mod tests {
         );
         // help and version never read the environment (here a bad session and a missing policy file).
         let broken = |_: &str| Some("../x".into());
-        assert_eq!(
-            parse_in(&argv(&["--help"]), broken).unwrap().1.command,
-            "help"
-        );
-        assert_eq!(
-            parse_in(&argv(&["--version"]), broken).unwrap().1.command,
-            "version"
-        );
+        assert!(matches!(
+            parse_in(&argv(&["--help"]), broken).unwrap().1,
+            Invocation::Help(_)
+        ));
+        assert!(matches!(
+            parse_in(&argv(&["--version"]), broken).unwrap().1,
+            Invocation::Version
+        ));
     }
     #[test]
     fn clap_definition_is_consistent() {
@@ -563,9 +532,9 @@ mod tests {
             "docs"
         );
         assert_eq!(p(&["goto", "x.test"]).unwrap().command, "open");
-        assert_eq!(p(&["--help"]).unwrap().command, "help");
-        assert_eq!(p(&["click", "--help"]).unwrap().command, "help");
-        assert_eq!(p(&[]).unwrap().command, "help");
+        for argv in [&["--help"][..], &["click", "--help"], &[]] {
+            assert!(matches!(invoke(argv), Ok(Invocation::Help(_))), "{argv:?}");
+        }
     }
     #[test]
     fn stdin_batch_lines_split_like_a_shell() {
@@ -686,7 +655,7 @@ mod tests {
             "80",
         ])
         .unwrap();
-        assert_eq!(v.output.as_deref(), Some("x.jpg"));
         assert_eq!(v.args.selector.get().unwrap(), "@e1");
+        assert!(v.run.is_some());
     }
 }

@@ -84,13 +84,17 @@ pub fn main() {
     }
     let mut json_mode = cli::json_requested(&argv);
     let result = (|| -> Result<Option<Value>> {
-        let p = cli::parse(&argv)?;
-        json_mode = p.flags.json;
-        match p.command.as_str() {
-            "version" => out(format_args!("{VERSION}\n")),
-            "help" => out(format_args!("{}", p.local.help.as_deref().unwrap_or(""))),
-            spec::name::MCP => mcp::serve(&p.flags)?,
-            _ => return commands::execute(p).map(Some),
+        match cli::parse(&argv)? {
+            cli::Invocation::Version => out(format_args!("{VERSION}\n")),
+            cli::Invocation::Help(help) => out(format_args!("{help}")),
+            cli::Invocation::Run(p) => {
+                json_mode = p.flags.json;
+                if p.command == spec::name::MCP {
+                    mcp::serve(&p.flags)?;
+                } else {
+                    return commands::execute(*p).map(Some);
+                }
+            }
         }
         Ok(None)
     })();

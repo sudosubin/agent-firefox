@@ -198,8 +198,8 @@ pub enum DiffOp {
         #[arg(long)]
         output: Option<String>,
         /// Per-channel tolerance 0..255
-        #[arg(long, default_value_t = 16, value_parser = clap::value_parser!(u64).range(0..=255))]
-        threshold: u64,
+        #[arg(long, default_value_t = 16)]
+        threshold: u8,
     },
 }
 
@@ -262,24 +262,14 @@ pub fn wire(command: Cmd) -> Result<Wire> {
                     a.delta = some(true);
                 }),
             ),
-            DiffOp::Url { first, second } => Wire::new(
-                name::DIFF_URL,
-                args(|a| a.values = some(vec![first, second])),
-            )
-            .runs(diff::diff_url),
+            DiffOp::Url { first, second } => Wire::new(name::DIFF_URL, Args::default())
+                .runs(move |p| diff::diff_url(p, &first, &second)),
             DiffOp::Screenshot {
                 baseline,
                 output,
                 threshold,
-            } => Wire::new(
-                name::DIFF_SCREENSHOT,
-                args(|a| {
-                    a.baseline = some(baseline);
-                    a.threshold = some(SafeInteger(threshold));
-                }),
-            )
-            .output(output)
-            .runs(diff::diff_screenshot),
+            } => Wire::new(name::DIFF_SCREENSHOT, Args::default())
+                .runs(move |p| diff::diff_screenshot(p, &baseline, output.as_deref(), threshold)),
         },
     })
 }

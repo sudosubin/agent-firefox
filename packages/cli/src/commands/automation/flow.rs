@@ -130,11 +130,9 @@ pub(crate) fn record_step(session: &str, command: &str, args: &Args) {
         Ok(())
     })();
 }
-fn flow_path(p: &Parsed) -> Result<(String, PathBuf)> {
-    let name = p.name.clone().unwrap_or_default();
-    valid_name(&name)?;
-    let path = dir("flows")?.join(format!("{name}.json"));
-    Ok((name, path))
+fn flow_path(name: &str) -> Result<PathBuf> {
+    valid_name(name)?;
+    Ok(dir("flows")?.join(format!("{name}.json")))
 }
 pub(crate) fn steps(p: &Parsed) -> Result<Value> {
     let steps = recorded(&p.flags.session)?;
@@ -142,8 +140,8 @@ pub(crate) fn steps(p: &Parsed) -> Result<Value> {
         json!({"steps": steps.iter().map(|s| json!({"seq": s["seq"], "command": s["command"]})).collect::<Vec<_>>()}),
     )
 }
-pub(crate) fn save(p: &Parsed) -> Result<Value> {
-    let (name, path) = flow_path(p)?;
+pub(crate) fn save(p: &Parsed, name: &str) -> Result<Value> {
+    let path = flow_path(name)?;
     let all = recorded(&p.flags.session)?;
     let last_open = all
         .iter()
@@ -209,8 +207,8 @@ pub(crate) fn substitute(value: &mut Value, params: &[(String, String)]) {
         _ => {}
     }
 }
-pub(crate) fn run(p: &Parsed) -> Result<Value> {
-    let (name, path) = flow_path(p)?;
+pub(crate) fn run(p: &Parsed, name: &str) -> Result<Value> {
+    let path = flow_path(name)?;
     let mut flow = read_json(&path, "flow")?;
     let params: Vec<(String, String)> = pairs(p)
         .into_iter()

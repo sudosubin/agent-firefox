@@ -6,11 +6,7 @@ mod skills;
 use super::{common::*, spec::name};
 use crate::{
     cli::Wire,
-    protocol::{
-        Result,
-        dto::{Args, some},
-        require,
-    },
+    protocol::{Result, dto::Args, require},
 };
 use clap::Subcommand;
 
@@ -102,12 +98,8 @@ pub fn wire(command: Cmd) -> Result<Wire> {
         Cmd::Install {
             manifest_dir,
             host_name,
-        } => {
-            let mut w = plain(name::INSTALL).runs(install::install);
-            w.local.manifest_dir = manifest_dir;
-            w.local.host_name = host_name;
-            w
-        }
+        } => plain(name::INSTALL)
+            .runs(move |_| install::install(manifest_dir.as_deref(), host_name.as_deref())),
         Cmd::Upgrade => plain(name::UPGRADE).runs(maintenance::upgrade),
         Cmd::Skills { op } => match op {
             None | Some(SkillsOp::List) => plain(name::SKILLS_LIST).runs(skills::list),
@@ -116,18 +108,10 @@ pub fn wire(command: Cmd) -> Result<Wire> {
                 refs,
                 full,
                 all,
-            }) => {
-                let mut w =
-                    Wire::new(name::SKILLS_GET, args(|a| a.values = some(names))).runs(skills::get);
-                w.local.refs = refs;
-                w.local.full = full;
-                w.local.all = all;
-                w
+            }) => plain(name::SKILLS_GET).runs(move |_| skills::get(&names, &refs, full, all)),
+            Some(SkillsOp::Path { name }) => {
+                plain(name::SKILLS_PATH).runs(move |_| skills::path(name.as_deref()))
             }
-            Some(SkillsOp::Path { name }) => match name {
-                Some(name) => plain(name::SKILLS_PATH).runs(skills::path).named(name),
-                None => plain(name::SKILLS_PATH).runs(skills::path),
-            },
         },
     })
 }

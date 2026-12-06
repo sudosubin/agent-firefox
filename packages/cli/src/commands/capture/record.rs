@@ -12,17 +12,17 @@ use base64::{Engine, engine::general_purpose::STANDARD};
 use serde_json::{Map, Value, json};
 use std::{fs, path::PathBuf};
 
-pub(crate) fn record_start(p: &Parsed) -> Result<Value> {
-    let path = crate::files::absolute(p.output.as_deref().unwrap_or(""))?;
+pub(crate) fn record_start(p: &Parsed, path: &str, url: Option<&str>) -> Result<Value> {
+    let path = crate::files::absolute(path)?;
     let text = path
         .to_str()
         .ok_or_else(|| Error::new("invalid_output", "Non-UTF8 output"))?;
     crate::files::assert_output(text, false)?;
-    if let Some(url) = p.args.url.get() {
+    if let Some(url) = url {
         p.request(
             name::OPEN,
             Args {
-                url: some(url.clone()),
+                url: some(url),
                 ..Args::default()
             },
         )?;
@@ -39,16 +39,16 @@ fn recording_marker(session: &str) -> Result<PathBuf> {
 pub(crate) fn is_recording_marker(name: &str) -> bool {
     name.ends_with(".path")
 }
-pub(crate) fn record_stop(p: &Parsed) -> Result<Value> {
+pub(crate) fn record_stop(p: &Parsed, path: Option<&str>) -> Result<Value> {
     let started = fs::read_to_string(recording_marker(&p.flags.session)?).ok();
-    save_artifact(p, "record", p.output.clone().or(started))
+    save_artifact(p, "record", path.map(str::to_owned).or(started))
 }
-pub(crate) fn trace_stop(p: &Parsed) -> Result<Value> {
-    save_artifact(p, "trace", p.output.clone())
+pub(crate) fn trace_stop(p: &Parsed, path: Option<&str>) -> Result<Value> {
+    save_artifact(p, "trace", path.map(str::to_owned))
 }
 /// Fetches the stopped artifact and writes it privately, to PATH or under `artifacts/`.
 fn save_artifact(p: &Parsed, prefix: &str, path: Option<String>) -> Result<Value> {
-    let mut data = p.request(&p.command, Args::default())?;
+    let mut data = p.request(p.command, Args::default())?;
     let path = match path {
         Some(path) => crate::files::absolute(&path)?,
         None => {
