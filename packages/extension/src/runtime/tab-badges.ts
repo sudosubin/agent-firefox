@@ -1,5 +1,5 @@
 import type {Session} from "@extension/runtime/session";
-import {recordOf} from "@extension/runtime/session-tabs";
+import {recordOf, trackersOf} from "@extension/runtime/session-tabs";
 
 // Per-session tab group and toolbar badge. Group membership never finds or authorizes a tab;
 // a tab the human moves out stays addressable and survives close.
@@ -110,9 +110,7 @@ export class TabBadges {
   }
   /** A tab shared by several sessions shows the most urgent state. */
   async paintTab(sessions: Iterable<Session>, tabId: number): Promise<void> {
-    const owners = Iterator.from(sessions)
-      .filter((session) => recordOf(session, tabId))
-      .toArray();
+    const owners = trackersOf(sessions, tabId);
     if (!owners.length) return this.clear(tabId);
     const worst = owners.map(state).sort((a, b) => rank(b) - rank(a))[0];
     await this.badge(tabId, STATE[worst]);

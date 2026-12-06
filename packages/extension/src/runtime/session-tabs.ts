@@ -46,6 +46,12 @@ export function trackTab(session: Session, tab: TabLike, created = false): TaskT
   }
   return record;
 }
+/** The sessions tracking the tab. */
+export function trackersOf(sessions: Iterable<Session>, tabId: number): Session[] {
+  return Iterator.from(sessions)
+    .filter((session) => recordOf(session, tabId))
+    .toArray();
+}
 /** SESSION stops tracking RECORD; its selection and frame target there go with it. */
 export function untrack(session: Session, record: TaskTab): void {
   session.tabs = session.tabs.filter((tab) => tab !== record);

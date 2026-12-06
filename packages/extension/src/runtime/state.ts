@@ -6,7 +6,7 @@ import {Pairing} from "@extension/runtime/pairing";
 import {Confirmations} from "@extension/runtime/policy";
 import {References} from "@extension/runtime/references";
 import {type Session, canAct} from "@extension/runtime/session";
-import {recordOf} from "@extension/runtime/session-tabs";
+import {trackersOf} from "@extension/runtime/session-tabs";
 import {TabBadges} from "@extension/runtime/tab-badges";
 import {TransferRouter} from "@extension/runtime/transfers";
 
@@ -71,10 +71,7 @@ export function assertControl(session: Session): void {
   canAct(session, flags.paused);
 }
 export function trackers(tabId: number): Session[] {
-  return sessions
-    .values()
-    .filter((session) => recordOf(session, tabId))
-    .toArray();
+  return trackersOf(sessions.values(), tabId);
 }
 /** Non-blocking dialogs only while an unheld session controls the tab. */
 export function armed(tabId: number): boolean {
