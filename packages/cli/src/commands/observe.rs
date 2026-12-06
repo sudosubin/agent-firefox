@@ -119,11 +119,18 @@ pub enum FindAction {
     Count,
 }
 
+/// What find does with the match, and that action's operands.
+#[derive(Options, Debug)]
+pub struct FindAct {
+    action: Option<FindAction>,
+    values: Vec<String>,
+}
+
 #[derive(Options, Debug)]
 pub struct Semantic {
     value: String,
-    action: Option<FindAction>,
-    values: Vec<String>,
+    #[command(flatten)]
+    act: FindAct,
     #[arg(long)]
     exact: bool,
 }
@@ -131,8 +138,8 @@ pub struct Semantic {
 #[derive(Options, Debug)]
 pub struct Indexed {
     selector: String,
-    action: Option<FindAction>,
-    values: Vec<String>,
+    #[command(flatten)]
+    act: FindAct,
 }
 
 #[derive(Subcommand, Debug)]
@@ -140,8 +147,8 @@ pub enum Locator {
     /// By ARIA role and optional accessible name
     Role {
         role: String,
-        action: Option<FindAction>,
-        values: Vec<String>,
+        #[command(flatten)]
+        act: FindAct,
         /// Accessible name filter (role only)
         #[arg(long)]
         name: Option<String>,
@@ -277,60 +284,48 @@ pub fn wire(command: Cmd) -> Result<Wire> {
     })
 }
 
-pub(crate) fn find(locator: Locator) -> Result<Wire> {
-    let (kind, text, index, action, values, name, exact) = match locator {
+fn find(locator: Locator) -> Result<Wire> {
+    let exact = |exact: bool| Args {
+        exact: some(exact),
+        ..Args::default()
+    };
+    let (kind, text, act, extra) = match locator {
         Locator::Role {
             role,
-            action,
-            values,
+            act,
             name,
             exact,
-        } => ("role", role, None, action, values, name, exact),
-        Locator::Text(s) => ("text", s.value, None, s.action, s.values, None, s.exact),
-        Locator::Label(s) => ("label", s.value, None, s.action, s.values, None, s.exact),
-        Locator::Placeholder(s) => (
-            "placeholder",
-            s.value,
-            None,
-            s.action,
-            s.values,
-            None,
-            s.exact,
+        } => (
+            "role",
+            role,
+            act,
+            Args {
+                name: name.into(),
+                exact: some(exact),
+                ..Args::default()
+            },
         ),
-        Locator::Alt(s) => ("alt", s.value, None, s.action, s.values, None, s.exact),
-        Locator::Title(s) => ("title", s.value, None, s.action, s.values, None, s.exact),
-        Locator::Testid(s) => ("testid", s.value, None, s.action, s.values, None, s.exact),
-        Locator::First(i) => ("first", i.selector, None, i.action, i.values, None, false),
-        Locator::Last(i) => ("last", i.selector, None, i.action, i.values, None, false),
+        Locator::Text(s) => ("text", s.value, s.act, exact(s.exact)),
+        Locator::Label(s) => ("label", s.value, s.act, exact(s.exact)),
+        Locator::Placeholder(s) => ("placeholder", s.value, s.act, exact(s.exact)),
+        Locator::Alt(s) => ("alt", s.value, s.act, exact(s.exact)),
+        Locator::Title(s) => ("title", s.value, s.act, exact(s.exact)),
+        Locator::Testid(s) => ("testid", s.value, s.act, exact(s.exact)),
+        Locator::First(i) => ("first", i.selector, i.act, exact(false)),
+        Locator::Last(i) => ("last", i.selector, i.act, exact(false)),
         Locator::Nth { index, rest } => (
             "nth",
             rest.selector,
-            Some(index),
-            rest.action,
-            rest.values,
-            None,
-            false,
+            rest.act,
+            Args {
+                index: some(SafeInteger(index)),
+                ..exact(false)
+            },
         ),
     };
     require(!text.trim().is_empty(), "Find value cannot be empty")?;
+    let FindAct { action, values } = act;
     let action = action.unwrap_or(FindAction::Click);
-    find_values(action, &values)?;
-    Ok(Wire::new(
-        name::FIND,
-        Args {
-            locator: some(kind),
-            text: some(text),
-            index: index.map(SafeInteger).into(),
-            action: some(name_of(action)),
-            values: some(values),
-            name: name.into(),
-            exact: some(exact),
-            ..Args::default()
-        },
-    ))
-}
-
-fn find_values(action: FindAction, values: &[String]) -> Result<()> {
     require(
         match action {
             FindAction::Fill | FindAction::Type => values.len() == 1,
@@ -338,5 +333,15 @@ fn find_values(action: FindAction, values: &[String]) -> Result<()> {
             _ => values.is_empty(),
         },
         "Invalid find action operands",
-    )
+    )?;
+    Ok(Wire::new(
+        name::FIND,
+        Args {
+            locator: some(kind),
+            text: some(text),
+            action: some(name_of(action)),
+            values: some(values),
+            ..extra
+        },
+    ))
 }
