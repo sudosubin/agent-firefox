@@ -15,9 +15,19 @@ export class Recorder {
     truncated: boolean;
     done: Promise<void>;
   };
+  /** Set while a start awaits its first frame, so a second start cannot slip in. */
+  private starting = false;
   async start(session: Session, tabId: number): Promise<Record<string, unknown>> {
-    if (this.active)
+    if (this.active || this.starting)
       throw new AgentError("recording_active", "Another recording is running", "none");
+    this.starting = true;
+    try {
+      return await this.begin(session, tabId);
+    } finally {
+      this.starting = false;
+    }
+  }
+  private async begin(session: Session, tabId: number): Promise<Record<string, unknown>> {
     const frame = async () =>
       createImageBitmap(
         await (
@@ -30,6 +40,7 @@ export class Recorder {
     canvas.height = first.height - (first.height % 2);
     const context = canvas.getContext("2d")!;
     context.drawImage(first, 0, 0);
+    first.close();
     const recorder = new MediaRecorder(canvas.captureStream(FPS), {
       mimeType: "video/webm",
       videoBitsPerSecond: 1_000_000,
@@ -50,7 +61,9 @@ export class Recorder {
         if (drawing) return;
         drawing = true;
         try {
-          context.drawImage(await frame(), 0, 0, canvas.width, canvas.height);
+          const bitmap = await frame();
+          context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+          bitmap.close();
         } catch {
           // Tab closed or not capturable right now; keep the last frame.
         } finally {
