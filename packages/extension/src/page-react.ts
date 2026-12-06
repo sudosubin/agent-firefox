@@ -72,7 +72,7 @@ function roots(): Fiber[] {
   return found;
 }
 /** Depth-first over every root, depth counting components only; false stops. */
-function walk(visit: (fiber: Fiber, depth: number) => boolean | void): void {
+function walk(visit: (fiber: Fiber, depth: number) => boolean | void, from = roots()): void {
   let count = 0;
   const step = (fiber: Fiber | null, depth: number): boolean => {
     for (let node = fiber; node && count < 20000; node = node.sibling) {
@@ -82,7 +82,7 @@ function walk(visit: (fiber: Fiber, depth: number) => boolean | void): void {
     }
     return false;
   };
-  for (const root of roots()) if (step(root.child, 0)) break;
+  for (const root of from) if (step(root.child, 0)) break;
 }
 /** A bounded, JSON-safe copy of props, state or hook values. */
 function value(input: unknown, depth = 0, seen = new WeakSet<object>()): unknown {
@@ -109,14 +109,15 @@ function value(input: unknown, depth = 0, seen = new WeakSet<object>()): unknown
 function inspect(action: string, id: number | null, onlyDynamic: boolean): Record<string, unknown> {
   const state = scope[KEY]!;
   if (action === "tree") {
-    const lines: string[] = [];
+    const lines: string[] = [],
+      found = roots();
     walk((fiber, depth) => {
       if (!component(fiber)) return;
       const key = fiber.key === null ? "" : ` key=${JSON.stringify(fiber.key)}`;
       lines.push(`${"  ".repeat(depth)}<${name(fiber)}> #${getFiberId(fiber)}${key}`);
       if (lines.length >= 3000) return false;
-    });
-    return {roots: roots().length, components: lines.length, tree: lines.join("\n")};
+    }, found);
+    return {roots: found.length, components: lines.length, tree: lines.join("\n")};
   }
   if (action === "inspect") {
     let target: Fiber | null = null;
@@ -147,12 +148,15 @@ function inspect(action: string, id: number | null, onlyDynamic: boolean): Recor
   }
   if (action === "suspense") {
     const boundaries: Record<string, unknown>[] = [];
-    let owner = "root";
+    // The nearest component above the boundary, not the last one the walk passed.
+    const ownerOf = (fiber: Fiber): string => {
+      for (let node = fiber.return; node; node = node.return)
+        if (isCompositeFiber(node)) return name(node);
+      return "root";
+    };
     walk((fiber) => {
-      if (fiber.tag !== SUSPENSE) {
-        if (isCompositeFiber(fiber)) owner = name(fiber);
-        return;
-      }
+      if (fiber.tag !== SUSPENSE) return;
+      const owner = ownerOf(fiber);
       const suspended = fiber.memoizedState !== null;
       if (!onlyDynamic || suspended)
         boundaries.push({

@@ -77,6 +77,8 @@ async function verifyReact(context: Context): Promise<void> {
   const suspense = await rx(["react", "suspense", "--only-dynamic"]);
   assert.equal(suspense.boundaries.length, 1);
   assert.equal(suspense.boundaries[0].showing, "fallback");
+  // Its parent component, not the Counter sibling rendered just before it.
+  assert.equal(suspense.boundaries[0].owner, "App");
   assert.equal((await rx(["react", "renders", "start"])).needsReload, true);
   await rx(["reload"]);
   await until(
