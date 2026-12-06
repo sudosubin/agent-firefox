@@ -14,9 +14,8 @@ pub(super) struct Limits {
     pub responses: usize,
     /// Outbound frames and in-flight operations (one per session).
     pub queue: usize,
+    /// From accept until the whole request line is in.
     pub handshake_ms: u64,
-    #[serde(rename = "partialFrameMs")]
-    pub frame_ms: u64,
     pub write_ms: u64,
 }
 impl Default for Limits {
@@ -27,7 +26,6 @@ impl Default for Limits {
             responses: 4,
             queue: 8,
             handshake_ms: 5000,
-            frame_ms: 5000,
             write_ms: 5000,
         }
     }

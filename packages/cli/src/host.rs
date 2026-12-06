@@ -79,12 +79,9 @@ async fn wait(
 }
 async fn client(reader: &mut BufReader<UnixStream>, context: &Rc<Context>) -> Result<()> {
     let deadline = Instant::now() + Duration::from_millis(context.limits.handshake_ms);
-    let line = timeout_at(
-        deadline,
-        transport::read_frame(reader, MAX_REQUEST, context.limits.frame_ms),
-    )
-    .await
-    .map_err(|_| Error::new("handshake_timeout", "Request did not finish"))??;
+    let line = timeout_at(deadline, transport::read_frame(reader, MAX_REQUEST))
+        .await
+        .map_err(|_| Error::new("handshake_timeout", "Request did not finish"))??;
     let request: dto::Request = serde_json::from_slice(&line)
         .map_err(|e| Error::new("invalid_request", format!("Malformed request: {e}")))?;
     if request.protocol.0 == PROTOCOL && request.command == name::HOST_STATS {

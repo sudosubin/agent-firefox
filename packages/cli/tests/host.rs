@@ -303,20 +303,12 @@ fn an_incomplete_request_expires_rather_than_occupying_admission_forever() {
     let a = uuid();
     let _host = Host::started(fixture.path(), &a, &[]);
     // The host's own budget sets this test's length.
-    let expiry = Duration::from_millis(
-        fixture
-            .limit(&a, "partialFrameMs")
-            .min(fixture.limit(&a, "handshakeMs")),
-    );
+    let expiry = Duration::from_millis(fixture.limit(&a, "handshakeMs"));
     let started = Instant::now();
     let mut partial = fixture.open(&a);
     partial.stream.write_all(b"{").unwrap();
     let reply = partial.try_next_within(expiry + REPLY).unwrap();
-    let code = reply["error"]["code"].clone();
-    assert!(
-        code == "frame_timeout" || code == "handshake_timeout",
-        "{code}"
-    );
+    assert_eq!(reply["error"]["code"], "handshake_timeout");
     // It expired on the budget, not early on some other error path.
     let elapsed = started.elapsed();
     assert!(elapsed + Duration::from_millis(50) >= expiry, "{elapsed:?}");

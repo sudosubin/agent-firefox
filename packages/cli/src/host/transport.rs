@@ -52,21 +52,15 @@ async fn bounded_line(reader: &mut (impl AsyncBufRead + Unpin), max: usize) -> R
         _ => Err(Error::new("connection_lost", "Incomplete RPC")),
     }
 }
-/// One request line; an idle connection has no timer, a started line must finish within `milliseconds`.
+/// One request line; the caller bounds how long it may take.
 pub(super) async fn read_frame(
     reader: &mut (impl AsyncBufRead + Unpin),
     max: usize,
-    milliseconds: u64,
 ) -> Result<Vec<u8>> {
     if reader.fill_buf().await?.is_empty() {
         return Err(Error::new("connection_lost", "Peer disconnected"));
     }
-    timeout(
-        Duration::from_millis(milliseconds),
-        bounded_line(reader, max),
-    )
-    .await
-    .map_err(|_| Error::new("frame_timeout", "Partial RPC did not finish"))?
+    bounded_line(reader, max).await
 }
 pub(super) async fn write(
     writer: &mut (impl AsyncWrite + Unpin),
@@ -92,22 +86,12 @@ mod tests {
             .write_all("{\"text\":\"한글\"}\n{}\n".as_bytes())
             .await
             .unwrap();
-        let first = read_frame(&mut reader, 100, 100).await.unwrap();
+        let first = read_frame(&mut reader, 100).await.unwrap();
         assert_eq!(
             serde_json::from_slice::<Value>(&first).unwrap()["text"],
             "한글"
         );
-        assert_eq!(read_frame(&mut reader, 100, 100).await.unwrap(), b"{}\n");
-    }
-    #[tokio::test(flavor = "current_thread", start_paused = true)]
-    async fn partial_frame_expires_without_waiting_for_eof() {
-        let (mut writer, reader) = duplex(64);
-        let mut reader = BufReader::new(reader);
-        writer.write_all(b"{").await.unwrap();
-        assert_eq!(
-            read_frame(&mut reader, 100, 5).await.err().unwrap().code,
-            "frame_timeout"
-        );
+        assert_eq!(read_frame(&mut reader, 100).await.unwrap(), b"{}\n");
     }
     #[tokio::test(flavor = "current_thread")]
     async fn line_budget_rejects_before_unbounded_allocation() {
@@ -115,7 +99,7 @@ mod tests {
         let mut reader = BufReader::new(reader);
         writer.write_all(b"123456789\n").await.unwrap();
         assert_eq!(
-            read_frame(&mut reader, 8, 100).await.err().unwrap().code,
+            read_frame(&mut reader, 8).await.err().unwrap().code,
             "message_too_large"
         );
     }
