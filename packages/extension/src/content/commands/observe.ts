@@ -1,5 +1,12 @@
 /** snapshot, find, get, is, read and highlight. */
-import {AgentError, LIMITS, encodedSize, findCommand, type Args} from "@extension/protocol/index";
+import {
+  AgentError,
+  LIMITS,
+  encodedSize,
+  findCommand,
+  utf8Prefix,
+  type Args,
+} from "@extension/protocol/index";
 import {
   UNRENDERED,
   descendants,
@@ -76,13 +83,14 @@ function readPage(): object {
     .replace(/\n[ \t]+/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
-  const truncated = encodedSize(text) > LIMITS.readBytes;
+  const kept = utf8Prefix(text, LIMITS.readBytes);
+  const truncated = kept.length < text.length;
   return {
     title: article?.title || document.title,
     url: location.href,
     ...(article?.byline ? {byline: article.byline} : {}),
     ...(article?.siteName ? {siteName: article.siteName} : {}),
-    text: truncated ? text.slice(0, LIMITS.readBytes / 2) : text,
+    text: kept,
     truncated,
     source,
   };

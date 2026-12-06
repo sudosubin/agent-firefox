@@ -5,6 +5,7 @@ import {DomControl, asAgent, changesPage} from "@extension/content/control";
 import {characterChord, parseChord} from "@extension/content/keyboard";
 import {rewriteQuery} from "@extension/content/media-query";
 import {throwsCode} from "@extension-tests/helpers";
+import {encodedSize, utf8Prefix} from "@extension/protocol/index";
 
 test("DOM control generations cannot be revived by a later grant", () => {
   const control = new DomControl(),
@@ -106,4 +107,14 @@ test("key chords parse modifiers, aliases and single characters, rejecting unkno
   assert.equal(characterChord("+").key, "+");
   assert(characterChord("+").printable);
   assert.equal(characterChord("\n").key, "Enter");
+});
+
+test("read output is cut by UTF-8 bytes on a character boundary", () => {
+  for (const unit of ["a", "é", "한", "👍"]) {
+    const kept = utf8Prefix(unit.repeat(1000), 1001);
+    assert(encodedSize(kept) <= 1001, unit);
+    assert(encodedSize(kept) > 1001 - 4, unit);
+    assert.equal(kept, unit.repeat(kept.length / unit.length), unit);
+  }
+  assert.equal(utf8Prefix("short", 10), "short");
 });
