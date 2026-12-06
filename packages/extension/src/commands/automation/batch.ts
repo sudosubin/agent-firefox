@@ -57,7 +57,7 @@ export async function runBatch(rpc: Rpc, dispatch: Dispatch): Promise<Output> {
           "human_intervention",
           "automation_paused",
           "deadline_expired",
-          "session_held",
+          "help_pending",
           "batch_result_too_large",
         ].includes(code)
       )
