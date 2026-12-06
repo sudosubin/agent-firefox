@@ -24,6 +24,7 @@ import {
   shouldCleanup,
   tabListing,
   trackTab,
+  untrack,
 } from "@extension/runtime/session-tabs";
 import {
   activity,
@@ -173,7 +174,7 @@ export function forgetTab(id: number): void {
     const record = recordOf(session, id);
     if (!record) continue;
     closedTabs.remember(session, record);
-    session.tabs = session.tabs.filter((tab) => tab !== record);
+    untrack(session, record);
   }
 }
 export async function hold(tabId: number, reason: HoldReason): Promise<void> {

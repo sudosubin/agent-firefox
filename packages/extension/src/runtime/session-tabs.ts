@@ -46,6 +46,12 @@ export function trackTab(session: Session, tab: TabLike, created = false): TaskT
   }
   return record;
 }
+/** SESSION stops tracking RECORD; its selection and frame target there go with it. */
+export function untrack(session: Session, record: TaskTab): void {
+  session.tabs = session.tabs.filter((tab) => tab !== record);
+  if (session.selected === record.nativeTabId) session.selected = undefined;
+  if (session.frameTarget?.tab === record.nativeTabId) session.frameTarget = undefined;
+}
 /** A tab this task opened or borrowed. Anything else must go through tab borrow. */
 export function ownedTab(session: Session | undefined, id: number): TaskTab {
   const record = recordOf(session, id);

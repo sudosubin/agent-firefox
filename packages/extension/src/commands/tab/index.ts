@@ -20,6 +20,7 @@ import {
   recordOf,
   selected,
   tabHandle,
+  untrack,
   tabInfo,
 } from "@extension/runtime/session-tabs";
 import {
@@ -98,9 +99,7 @@ async function returnTab(
   if (!record)
     throw new AgentError("tab_not_tracked", "This session does not track the tab", "none");
   invalidateTab(tab.id!);
-  session.tabs = session.tabs.filter((item) => item !== record);
-  if (session.selected === tab.id) session.selected = undefined;
-  if (session.frameTarget?.tab === tab.id) session.frameTarget = undefined;
+  untrack(session, record);
   if (session.groupId !== undefined && tab.groupId === session.groupId)
     await browser.tabs.ungroup([tab.id!]).catch(logError);
   await syncHooks(tab.id!);
@@ -171,7 +170,6 @@ export const handlers: Handlers = {
         );
       await browser.tabs.remove(tab.id!);
       forgetTab(tab.id!);
-      if (session.selected === tab.id) session.selected = undefined;
       await save();
       return {closed: tabHandle(tab.id!), nativeTabId: tab.id};
     },
