@@ -36,10 +36,15 @@ pub enum Cmd {
     Frame { target: String },
     /// New background agent window
     Window {
-        #[arg(value_parser = ["new"])]
-        op: String,
-        url: Option<String>,
+        #[command(subcommand)]
+        op: WindowOp,
     },
+}
+
+#[derive(Subcommand, Debug)]
+pub enum WindowOp {
+    /// New background agent window
+    New { url: Option<String> },
 }
 
 #[derive(Options, Debug)]
@@ -84,7 +89,9 @@ pub fn wire(command: Cmd) -> Result<Wire> {
         Cmd::Wait(o) => wait(o)?,
         Cmd::Pushstate { url } => Wire::new(name::PUSHSTATE, args(|a| a.url = some(url))),
         Cmd::Frame { target } => Wire::new(name::FRAME, args(|a| a.selector = some(target))),
-        Cmd::Window { op: _, url } => Wire::new(
+        Cmd::Window {
+            op: WindowOp::New { url },
+        } => Wire::new(
             name::TAB_NEW,
             args(|a| {
                 a.url = url.into();

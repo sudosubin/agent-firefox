@@ -41,10 +41,7 @@ pub enum SetOp {
     /// Device preset: user agent, touch, and viewport in an agent window
     ///
     /// Sets the User-Agent header; the viewport only in an agent window.
-    Device {
-        #[arg(value_parser = ["iphone-15", "pixel-8", "ipad", "desktop", "clear"])]
-        name: String,
-    },
+    Device { name: Device },
     /// HTTP authentication answered for this session's tabs, or "clear"
     ///
     /// Answers one challenge; memory only.
@@ -59,8 +56,8 @@ pub enum SetOp {
     Media {
         /// dark, light, or clear (also clears reduced motion)
         scheme: Option<Scheme>,
-        #[arg(long, value_parser = ["reduce", "no-preference"])]
-        reduced_motion: Option<String>,
+        #[arg(long)]
+        reduced_motion: Option<Motion>,
     },
     /// Geolocation reported to pages in task tabs, or "clear"
     #[command(allow_negative_numbers = true)]
@@ -82,6 +79,23 @@ pub enum Scheme {
 pub enum Toggle {
     On,
     Off,
+}
+
+#[derive(ValueEnum, Clone, Copy, Debug)]
+pub enum Device {
+    #[value(name = "iphone-15")]
+    Iphone15,
+    #[value(name = "pixel-8")]
+    Pixel8,
+    Ipad,
+    Desktop,
+    Clear,
+}
+
+#[derive(ValueEnum, Clone, Copy, Debug)]
+pub enum Motion {
+    Reduce,
+    NoPreference,
 }
 
 pub fn wire(command: Cmd) -> Result<Wire> {
@@ -127,7 +141,7 @@ pub fn wire(command: Cmd) -> Result<Wire> {
             reduced_motion,
         } => {
             let features: std::collections::BTreeMap<String, String> = reduced_motion
-                .map(|v| ("prefers-reduced-motion".to_owned(), v))
+                .map(|v| ("prefers-reduced-motion".to_owned(), name_of(v)))
                 .into_iter()
                 .collect();
             require(
@@ -143,7 +157,7 @@ pub fn wire(command: Cmd) -> Result<Wire> {
         }
         SetOp::Device { name } => Args {
             field: some("device"),
-            values: some(vec![name]),
+            values: some(vec![name_of(name)]),
             ..Args::default()
         },
         SetOp::Credentials { username, password } => Args {

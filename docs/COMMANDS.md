@@ -53,7 +53,7 @@ Navigate the selected tab and wait for conditions. MCP: `af_navigate`.
   - Same origin only.
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `frame <TARGET>`: Run later CSS selectors inside an iframe, or back in the main document
   - `frame main` returns to the main document; @eN refs keep their own frame.
-- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `window <OP> [URL]`: New background agent window
+- <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `window new [URL]`: New background agent window
 
 ### observe
 

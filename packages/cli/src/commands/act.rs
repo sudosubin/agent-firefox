@@ -168,13 +168,13 @@ pub enum MouseOp {
     },
     /// Press a mouse button
     Down {
-        #[arg(default_value = "left", value_parser = ["left", "middle", "right"])]
-        button: String,
+        #[arg(value_enum, default_value_t = Button::Left)]
+        button: Button,
     },
     /// Release a mouse button
     Up {
-        #[arg(default_value = "left", value_parser = ["left", "middle", "right"])]
-        button: String,
+        #[arg(value_enum, default_value_t = Button::Left)]
+        button: Button,
     },
     /// Scroll by wheel deltas
     Wheel {
@@ -183,6 +183,13 @@ pub enum MouseOp {
         #[arg(allow_hyphen_values = true, value_parser = finite)]
         dx: Option<f64>,
     },
+}
+
+#[derive(ValueEnum, Clone, Copy, Debug)]
+pub enum Button {
+    Left,
+    Middle,
+    Right,
 }
 
 pub fn wire(command: Cmd) -> Result<Wire> {
@@ -247,8 +254,8 @@ pub fn wire(command: Cmd) -> Result<Wire> {
         Cmd::Mouse { op } => {
             let (action, values) = match op {
                 MouseOp::Move { x, y } => ("move", vec![x.to_string(), y.to_string()]),
-                MouseOp::Down { button } => ("down", vec![button]),
-                MouseOp::Up { button } => ("up", vec![button]),
+                MouseOp::Down { button } => ("down", vec![name_of(button)]),
+                MouseOp::Up { button } => ("up", vec![name_of(button)]),
                 MouseOp::Wheel { dy, dx } => {
                     ("wheel", vec![dy.to_string(), dx.unwrap_or(0.0).to_string()])
                 }
