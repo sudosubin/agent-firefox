@@ -115,10 +115,17 @@ pub fn execute(p: Parsed) -> Result<Value> {
 /// Prelude hooks, then the CLI handler or one extension request, then output shaping.
 pub(crate) fn dispatch(mut p: Parsed) -> Result<Value> {
     let registered = page::prelude(&p)?;
-    let mut data = match &p.run {
-        Some(run) => run.call(&p)?,
-        None => ipc::request(p.command, std::mem::take(&mut p.args), &p.flags)?,
+    let result = match &p.run {
+        Some(run) => run.call(&p),
+        None => ipc::request(p.command, std::mem::take(&mut p.args), &p.flags),
     };
+    // A stopped batch or flow returns what already ran in its error details.
+    let mut data = result.map_err(|mut e| {
+        if let Some(details) = e.details.as_deref_mut() {
+            output::shape(details, &p.flags);
+        }
+        e
+    })?;
     if data.is_null() {
         data = json!({});
     }

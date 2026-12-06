@@ -3,7 +3,6 @@ use crate::commands::spec::{self, name};
 use crate::{
     cli::Parsed,
     commands::store::{dir, read_json, valid_name, write_private},
-    output,
     protocol::{dto::Args, *},
     runtime,
 };
@@ -242,9 +241,7 @@ pub(crate) fn run(p: &Parsed, name: &str) -> Result<Value> {
         let args: Args = serde_json::from_value(args)
             .map_err(|_| Error::new("invalid_file", "Corrupt flow step"))?;
         match p.request(&command, args) {
-            Ok(mut data) => {
-                // Page text of every step gets --max-output and --content-boundaries.
-                output::shape(&mut data, &p.flags);
+            Ok(data) => {
                 results.push(json!({"command": command, "ok": true, "data": data}));
             }
             Err(mut e) => {

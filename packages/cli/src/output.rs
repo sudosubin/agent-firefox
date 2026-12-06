@@ -31,6 +31,38 @@ impl Shaper {
             );
         }
     }
+    /// The page fields of one command's payload, and of each command a batch or flow ran.
+    fn payload(&mut self, value: &mut Value) {
+        let Some(object) = value.as_object_mut() else {
+            return;
+        };
+        for key in PAGE_FIELDS {
+            if let Some(value) = object.get_mut(*key) {
+                self.apply(value);
+            }
+        }
+        for key in ["entries", "dialogs"] {
+            if let Some(Value::Array(entries)) = object.get_mut(key) {
+                for entry in entries.iter_mut().filter_map(Value::as_object_mut) {
+                    for field in ENTRY_FIELDS {
+                        if let Some(value) = entry.get_mut(*field) {
+                            self.apply(value);
+                        }
+                    }
+                }
+            }
+        }
+        // A batch nests each payload at result.data, a flow at data; neither nests further.
+        if let Some(Value::Array(results)) = object.get_mut("results") {
+            for item in results {
+                for pointer in ["/result/data", "/data"] {
+                    if let Some(inner) = item.pointer_mut(pointer) {
+                        self.payload(inner);
+                    }
+                }
+            }
+        }
+    }
 }
 
 pub fn shape(data: &mut Value, flags: &Flags) {
@@ -43,25 +75,10 @@ pub fn shape(data: &mut Value, flags: &Flags) {
         nonce: flags.content_boundaries.then(nonce),
         truncated: 0,
     };
+    shaper.payload(data);
     let Some(object) = data.as_object_mut() else {
         return;
     };
-    for key in PAGE_FIELDS {
-        if let Some(value) = object.get_mut(*key) {
-            shaper.apply(value);
-        }
-    }
-    for key in ["entries", "dialogs"] {
-        if let Some(Value::Array(entries)) = object.get_mut(key) {
-            for entry in entries.iter_mut().filter_map(Value::as_object_mut) {
-                for field in ENTRY_FIELDS {
-                    if let Some(value) = entry.get_mut(*field) {
-                        shaper.apply(value);
-                    }
-                }
-            }
-        }
-    }
     if let Some(nonce) = shaper.nonce {
         object.insert("contentBoundary".into(), json!(nonce));
     }
@@ -128,6 +145,23 @@ mod tests {
         assert_eq!(data["snapshot"], "한글a\n[truncated 2 characters]");
         assert_eq!(data["refs"]["e1"]["name"], "keep");
         assert_eq!(data["outputTruncated"]["fields"], 1);
+    }
+    #[test]
+    fn batch_and_flow_payloads_are_shaped_too() {
+        let mut data = json!({"results": [
+            {"command": "get", "result": {"success": true, "data": {"value": "T1234"}}},
+            {"command": "get", "ok": true, "data": {"text": "abcdef"}},
+        ]});
+        shape(&mut data, &flags(Some(2), false));
+        let cut = |pointer: &str| {
+            data.pointer(pointer)
+                .and_then(Value::as_str)
+                .unwrap()
+                .to_owned()
+        };
+        assert!(cut("/results/0/result/data/value").starts_with("T1\n[truncated"));
+        assert!(cut("/results/1/data/text").starts_with("ab\n[truncated"));
+        assert_eq!(data["outputTruncated"]["fields"], 2);
     }
     #[test]
     fn boundaries_wrap_page_fields_and_console_entries_with_one_nonce() {
