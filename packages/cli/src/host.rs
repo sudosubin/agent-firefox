@@ -66,10 +66,15 @@ async fn wait(
 ) -> Result<Option<Reply>> {
     let mut extra = [0u8; 1];
     tokio::select! {
-        response=receiver=>response.map(Some).map_err(|_|Error::unknown("profile_disconnected","The extension disconnected; no fallback")),
-        _=sleep(Duration::from_millis(milliseconds))=>Err(Error::unknown("command_timeout","Outcome unknown; the session stays busy until the real result")),
+        response = receiver => response.map(Some).map_err(|_| {
+            Error::unknown("profile_disconnected", "The extension disconnected; no fallback")
+        }),
+        _ = sleep(Duration::from_millis(milliseconds)) => Err(Error::unknown(
+            "command_timeout",
+            "Outcome unknown; the session stays busy until the real result",
+        )),
         // Cancel only the caller's wait, never its dispatched browser operation.
-        _=reader.read(&mut extra)=>Ok(None),
+        _ = reader.read(&mut extra) => Ok(None),
     }
 }
 async fn client(reader: &mut BufReader<UnixStream>, context: &Rc<Context>) -> Result<()> {
@@ -171,6 +176,19 @@ fn transient(error: &io::Error) -> bool {
             .contains(&Errno::from_raw_os_error(code))
     })
 }
+/// Serves STREAM within the connection budget, or refuses it with the pre-encoded BUSY reply.
+fn admit(stream: UnixStream, context: &Rc<Context>, tasks: &mut JoinSet<()>, busy: &[u8]) {
+    let Ok(permit) = context.connections.clone().try_acquire_owned() else {
+        // No task/queue allocation after admission is exhausted.
+        let _ = stream.try_write(busy);
+        return;
+    };
+    let context = context.clone();
+    tasks.spawn_local(async move {
+        let _permit = permit;
+        let _ = connection(stream, context).await;
+    });
+}
 async fn serve(listener: UnixListener, hello: dto::Hello, limits: Limits) -> Result<()> {
     let (writer, mut outgoing) = mpsc::channel::<Vec<u8>>(limits.queue);
     let context = Rc::new(Context {
@@ -205,38 +223,29 @@ async fn serve(listener: UnixListener, hello: dto::Hello, limits: Limits) -> Res
     let result = loop {
         tokio::select! {
             biased;
-            _=terminate.recv()=>break Ok(()),
-            _=interrupt.recv()=>break Ok(()),
-            frame=results.recv()=>match frame {
+            _ = terminate.recv() => break Ok(()),
+            _ = interrupt.recv() => break Ok(()),
+            frame = results.recv() => {
                 // stdin closed: Firefox disconnected the extension.
-                None=>break Ok(()),
-                Some(frame)=>{
-                    // The RefMut ends with this statement, never held into a branch.
-                    let completed=context.router.borrow_mut().complete(frame);
-                    if let Err(e)=completed { break Err(e); }
-                },
-            },
-            // stdout failed: Firefox stopped reading.
-            _=&mut stopped=>break Ok(()),
-            _=tasks.join_next(),if !tasks.is_empty()=>{},
-            accepted=listener.accept()=>{
-                let stream=match accepted {
-                    Ok((stream,_))=>stream,
-                    Err(e) if transient(&e)=>{
-                        // Out of fds or an aborted handshake: keep serving, without spinning.
-                        eprintln!("agent-firefox native host: accept: {e}");
-                        sleep(Duration::from_millis(50)).await;
-                        continue;
-                    }
-                    Err(e)=>break Err(e.into()),
-                };
-                let Ok(permit)=context.connections.clone().try_acquire_owned() else {
-                    // No task/queue allocation after admission is exhausted.
-                    let _=stream.try_write(&busy);continue;
-                };
-                let context=context.clone();
-                tasks.spawn_local(async move{let _permit=permit;let _=connection(stream,context).await;});
+                let Some(frame) = frame else { break Ok(()) };
+                // The RefMut ends with this statement, never held into a branch.
+                let completed = context.router.borrow_mut().complete(frame);
+                if let Err(e) = completed {
+                    break Err(e);
+                }
             }
+            // stdout failed: Firefox stopped reading.
+            _ = &mut stopped => break Ok(()),
+            _ = tasks.join_next(), if !tasks.is_empty() => {}
+            accepted = listener.accept() => match accepted {
+                Ok((stream, _)) => admit(stream, &context, &mut tasks, &busy),
+                Err(e) if transient(&e) => {
+                    // Out of fds or an aborted handshake: keep serving, without spinning.
+                    eprintln!("agent-firefox native host: accept: {e}");
+                    sleep(Duration::from_millis(50)).await;
+                }
+                Err(e) => break Err(e.into()),
+            },
         }
     };
     context.responses.close();
