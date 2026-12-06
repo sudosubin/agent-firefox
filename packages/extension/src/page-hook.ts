@@ -109,29 +109,31 @@ if (!scope[KEY]) {
     clearWatch: geolocation.clearWatch.bind(geolocation),
   };
   let watches = 0;
-  const position = (geo: {latitude: number; longitude: number; accuracy: number}) => ({
-    coords: {
-      latitude: geo.latitude,
-      longitude: geo.longitude,
-      accuracy: geo.accuracy,
-      altitude: null,
-      altitudeAccuracy: null,
-      heading: null,
-      speed: null,
-    },
-    timestamp: Date.now(),
-  });
-  const emulate = (geo: {latitude: number; longitude: number; accuracy: number} | null) => {
+  type Geo = {latitude: number; longitude: number; accuracy: number};
+  const position = (geo: Geo): GeolocationPosition =>
+    ({
+      coords: {
+        latitude: geo.latitude,
+        longitude: geo.longitude,
+        accuracy: geo.accuracy,
+        altitude: null,
+        altitudeAccuracy: null,
+        heading: null,
+        speed: null,
+      },
+      timestamp: Date.now(),
+    }) as unknown as GeolocationPosition;
+  const emulate = (geo: Geo | null) => {
     if (!geolocation || !real) return;
     if (!geo) {
       Object.assign(geolocation, real);
       return;
     }
     geolocation.getCurrentPosition = (success) => {
-      setTimeout(() => success(position(geo) as unknown as GeolocationPosition), 0);
+      setTimeout(() => success(position(geo)), 0);
     };
     geolocation.watchPosition = (success) => {
-      setTimeout(() => success(position(geo) as unknown as GeolocationPosition), 0);
+      setTimeout(() => success(position(geo)), 0);
       return ++watches;
     };
     geolocation.clearWatch = () => {};
@@ -150,5 +152,5 @@ if (!scope[KEY]) {
         };
     } catch {}
   });
-  document.dispatchEvent(new CustomEvent(HOOK_RECORD, {detail: JSON.stringify({kind: "ready"})}));
+  emit({kind: "ready"});
 }

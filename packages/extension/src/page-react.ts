@@ -16,9 +16,8 @@ import {
 const KEY = Symbol.for("agent-firefox.react");
 const SUSPENSE = 13;
 type State = {
-  renders?: Map<string, number>;
-  commits?: number;
-  started?: number;
+  /** Set between react renders start and stop. */
+  recording?: {renders: Map<string, number>; commits: number; started: number};
   inspect: (action: string, id: number | null, onlyDynamic: boolean) => Record<string, unknown>;
 };
 const scope = globalThis as unknown as Record<symbol, State | undefined>;
@@ -29,8 +28,9 @@ if (!scope[KEY]) {
   instrument({
     name: "agent-firefox",
     onCommitFiberRoot(_renderer, root) {
-      if (!state.renders) return;
-      state.commits!++;
+      const recording = state.recording;
+      if (!recording) return;
+      recording.commits++;
       traverseRenderedFibers(root, (fiber, phase) => {
         if (
           fiber.tag !== SUSPENSE &&
@@ -38,7 +38,7 @@ if (!scope[KEY]) {
           (phase !== "update" || didFiberRender(fiber))
         ) {
           const label = name(fiber);
-          state.renders!.set(label, (state.renders!.get(label) || 0) + 1);
+          recording.renders.set(label, (recording.renders.get(label) || 0) + 1);
         }
       });
     },
@@ -170,18 +170,21 @@ function inspect(action: string, id: number | null, onlyDynamic: boolean): Recor
       return {recording: false, needsReload: true, hookInstalled: true};
     // bippy diffs against the last tree it saw: without the current trees, all would be mounts.
     for (const root of _fiberRoots) traverseRenderedFibers(root, () => {});
-    state.renders = new Map();
-    state.commits = 0;
-    state.started = Date.now();
+    state.recording = {renders: new Map(), commits: 0, started: Date.now()};
     return {recording: true};
   }
   if (action === "renders-stop") {
-    if (!state.renders) return {error: "Run react renders start first"};
-    const renders = [...state.renders.entries()]
+    const recording = state.recording;
+    if (!recording) return {error: "Run react renders start first"};
+    const renders = [...recording.renders.entries()]
       .sort((a, b) => b[1] - a[1])
       .map(([component, count]) => ({component, count}));
-    const result = {commits: state.commits, durationMs: Date.now() - (state.started || 0), renders};
-    state.renders = undefined;
+    const result = {
+      commits: recording.commits,
+      durationMs: Date.now() - recording.started,
+      renders,
+    };
+    state.recording = undefined;
     return result;
   }
   return {error: "Unknown react action"};
