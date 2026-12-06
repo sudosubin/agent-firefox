@@ -11,6 +11,7 @@ import {SnapshotHistory, snapshot} from "@extension/runtime/snapshot";
 import type {Session} from "@extension/runtime/session";
 import type {ContentBridge} from "@extension/runtime/content-bridge";
 import type {References} from "@extension/runtime/references";
+import {frameGap, framesOf} from "@extension/runtime/content-bridge";
 
 /** Content-script commands for a tab: element resolution, frames, grants, page hooks. */
 export class ContentCommands {
@@ -101,10 +102,7 @@ export class ContentCommands {
       await this.bridge.grant(tabId, 0, rpc, () => this.canAct(session));
       return this.bridge.send(tabId, 0, command, args, rpc);
     }
-    const frames = ((await browser.webNavigation.getAllFrames({tabId})) || []).slice(
-      0,
-      LIMITS.frames,
-    );
+    const frames = (await framesOf(tabId)).slice(0, LIMITS.frames);
     const key = command === "dialog" ? "dialogs" : "entries";
     const merged: Record<string, unknown>[] = [];
     const gaps: {frameId: number; reason: string}[] = [];
@@ -126,10 +124,7 @@ export class ContentCommands {
         hooked ||= data.hooked === true;
         if (frame.frameId === 0) pending = data.pending ?? null;
       } catch (cause) {
-        gaps.push({
-          frameId: frame.frameId,
-          reason: cause instanceof AgentError ? cause.code : "frame_unavailable",
-        });
+        gaps.push(frameGap(frame.frameId, cause));
       }
     }
     merged.sort((a, b) => Number(a.time) - Number(b.time));

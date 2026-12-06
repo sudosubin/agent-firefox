@@ -1,5 +1,16 @@
 import {AgentError, type Args, type ContentResponse, type Rpc} from "@extension/protocol/index";
 
+/** Every frame of the tab, as Firefox lists them. */
+export async function framesOf(
+  tabId: number,
+): Promise<browser.webNavigation._GetAllFramesReturnDetails[]> {
+  return (await browser.webNavigation.getAllFrames({tabId})) || [];
+}
+/** A frame left out of a multi-frame result, and why. */
+export function frameGap(frameId: number, cause: unknown): {frameId: number; reason: string} {
+  return {frameId, reason: cause instanceof AgentError ? cause.code : "frame_unavailable"};
+}
+
 export class ContentBridge {
   private async ensure(tab: number, frame: number, rpc: Rpc): Promise<void> {
     const actual = await browser.tabs.get(tab);

@@ -11,6 +11,7 @@ import {
 import type {ContentBridge} from "@extension/runtime/content-bridge";
 import {snapshot} from "@extension/runtime/snapshot";
 import type {References} from "@extension/runtime/references";
+import {frameGap, framesOf} from "@extension/runtime/content-bridge";
 
 export function intersection(a: Rect, b: Rect): Rect | null {
   const x = Math.max(a.x, b.x),
@@ -51,7 +52,7 @@ export async function capture(
   refs: References,
 ): Promise<Record<string, unknown>> {
   validateScreenshot(rpc.args);
-  const frames = (await browser.webNavigation.getAllFrames({tabId: tab})) || [];
+  const frames = await framesOf(tab);
   const measurements = new Map<number, {data: Measurement; args: Args}>();
   const owners = new Map<number, {parent: number; data: FrameGeometry}>();
   const documents = new Map<number, string>();
@@ -186,10 +187,7 @@ export async function capture(
         metadata[item.ref] = observed.data.refs[item.ref];
       } catch (cause) {
         if (cause instanceof AgentError && cause.code === "document_changed") throw cause;
-        gaps.push({
-          frameId: item.frame,
-          reason: cause instanceof AgentError ? cause.code : "frame_unavailable",
-        });
+        gaps.push(frameGap(item.frame, cause));
       }
     }
     annotationsCoverage = {

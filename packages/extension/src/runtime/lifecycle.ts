@@ -44,6 +44,7 @@ import {
   navigationStarted,
 } from "@extension/runtime/attribution";
 import {dismiss} from "@extension/runtime/notifications";
+import {framesOf} from "@extension/runtime/content-bridge";
 
 export async function syncHooks(tabId: number, frameId?: number): Promise<void> {
   const active = trackers(tabId).filter((session) => !session.held);
@@ -52,9 +53,7 @@ export async function syncHooks(tabId: number, frameId?: number): Promise<void> 
   const message = {type: "af:hooks", armed: armed(tabId), geo, media};
   const frames =
     frameId === undefined
-      ? ((await browser.webNavigation.getAllFrames({tabId}).catch(() => [])) || []).map(
-          (frame) => frame.frameId,
-        )
+      ? (await framesOf(tabId).catch(() => [])).map((frame) => frame.frameId)
       : [frameId];
   await Promise.all(
     frames.map((frame) =>

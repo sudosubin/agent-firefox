@@ -10,6 +10,7 @@ import {
 } from "@extension/protocol/index";
 import type {ContentBridge} from "@extension/runtime/content-bridge";
 import type {References} from "@extension/runtime/references";
+import {frameGap, framesOf} from "@extension/runtime/content-bridge";
 
 interface SnapshotData extends Record<string, unknown> {
   snapshot: string;
@@ -35,9 +36,7 @@ export async function snapshot(
   bridge: ContentBridge,
   refs: References,
 ): Promise<SnapshotObservation> {
-  const frames = rpc.args.selector
-    ? [{frameId: 0}]
-    : (await browser.webNavigation.getAllFrames({tabId: tab})) || [];
+  const frames = rpc.args.selector ? [{frameId: 0}] : await framesOf(tab);
   const rows: [string, string][] = [],
     documents: [number, string][] = [],
     boxes: SnapshotObservation["boxes"] = [];
@@ -73,10 +72,7 @@ export async function snapshot(
         }
       }
     } catch (cause) {
-      gaps.push({
-        frameId: frame.frameId,
-        reason: cause instanceof AgentError ? cause.code : "frame_unavailable",
-      });
+      gaps.push(frameGap(frame.frameId, cause));
     }
     if (rows.length >= LIMITS.snapshotRows) break;
   }
