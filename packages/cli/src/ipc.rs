@@ -180,26 +180,12 @@ fn profiles(flags: &Flags) -> Result<Vec<Value>> {
 /// --profile (UUID or unique name), else the session's binding, else the only connected profile; never a fallback.
 fn choose(flags: &Flags, bound: Option<&str>) -> Result<String> {
     if let Some(selector) = flags.profile.as_deref() {
-        let infos = profiles(flags)?;
-        let mut matches = infos
-            .iter()
-            .filter(|p| p["id"] == selector || p["name"] == selector);
-        let selected = matches.next();
-        if matches.next().is_some() {
-            return Err(Error::new(
-                "ambiguous_profile",
-                "Use the UUID; profile name is not unique",
-            ));
-        }
-        let id = selected
-            .and_then(|p| p["id"].as_str())
-            .ok_or_else(|| {
-                Error::new(
-                    "profile_not_connected",
-                    "Requested profile is not connected",
-                )
-            })?
-            .to_owned();
+        // A UUID names its socket directly; probing every host per chunk of an upload is waste.
+        let id = if runtime::uuid_like(selector) {
+            selector.to_owned()
+        } else {
+            by_name(flags, selector)?
+        };
         if bound.is_some_and(|b| b != id) {
             return Err(Error::new(
                 "profile_mismatch",
@@ -223,6 +209,27 @@ fn choose(flags: &Flags, bound: Option<&str>) -> Result<String> {
             "Several profiles are connected; choose --profile",
         )),
     }
+}
+/// The connected profile with this unique name.
+fn by_name(flags: &Flags, name: &str) -> Result<String> {
+    let infos = profiles(flags)?;
+    let mut matches = infos.iter().filter(|p| p["name"] == name);
+    let selected = matches.next();
+    if matches.next().is_some() {
+        return Err(Error::new(
+            "ambiguous_profile",
+            "Use the UUID; profile name is not unique",
+        ));
+    }
+    Ok(selected
+        .and_then(|p| p["id"].as_str())
+        .ok_or_else(|| {
+            Error::new(
+                "profile_not_connected",
+                "Requested profile is not connected",
+            )
+        })?
+        .to_owned())
 }
 /// Runs one command in the browser; a failure is the `Err` with the extension's code, effect and details.
 pub fn request(command: &str, args: Args, flags: &Flags) -> Result<Value> {
