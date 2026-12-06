@@ -9,7 +9,7 @@ import {inPage} from "@extension/runtime/page-world";
 import {assertAllowed} from "@extension/runtime/policy";
 import type {Session} from "@extension/runtime/session";
 import {assertControl, bridge, content, refs, save} from "@extension/runtime/state";
-import {sleep} from "@extension/runtime/time";
+import {deadlineOf, sleep} from "@extension/runtime/time";
 import {pushedState} from "@extension/runtime/attribution";
 async function waitFor(ms: number, rpc: Rpc): Promise<Record<string, unknown>> {
   if (ms > rpc.timeout)
@@ -18,7 +18,7 @@ async function waitFor(ms: number, rpc: Rpc): Promise<Record<string, unknown>> {
   return {satisfied: true};
 }
 async function waitForUrl(tabId: number, glob: string, rpc: Rpc): Promise<Record<string, unknown>> {
-  const deadline = Date.now() + rpc.timeout;
+  const deadline = deadlineOf(rpc);
   do {
     if (globMatches(glob, (await browser.tabs.get(tabId)).url || "")) return {satisfied: true};
     await sleep(50);
