@@ -32,23 +32,13 @@ pub(crate) fn start_capture(session: &str) -> Result<()> {
     }
     Ok(())
 }
-/// After `close` (one session) or `close --all` (None): recording stops and the steps are forgotten.
-pub(crate) fn end_capture(session: Option<&str>) {
-    let Ok(flows) = dir("flows") else {
-        return;
-    };
-    let Ok(entries) = fs::read_dir(&flows) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let name = entry.file_name().to_string_lossy().into_owned();
-        let ours = match session {
-            Some(s) => name == format!(".capture-{s}") || name == format!(".steps-{s}.jsonl"),
-            None => is_capture_file(&name),
-        };
-        if ours {
-            let _ = fs::remove_file(entry.path());
-        }
+/// After its session closes: recording stops and the steps are forgotten.
+pub(crate) fn end_capture(session: &str) {
+    for path in [capture_marker(session), log(session)]
+        .into_iter()
+        .flatten()
+    {
+        let _ = fs::remove_file(path);
     }
 }
 fn recorded(session: &str) -> Result<Vec<Value>> {

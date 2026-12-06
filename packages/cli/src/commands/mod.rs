@@ -94,14 +94,20 @@ pub fn execute(p: Parsed) -> Result<Value> {
     // Only flow-recordable commands need their arguments after dispatch consumes them.
     let args = flow::recordable(command, &p.args).then(|| p.args.clone());
     let result = dispatch(p);
-    if result.is_ok() {
+    if let Ok(data) = &result {
         if let Some(args) = &args {
             flow::record_step(&session, command, args);
         }
         if command == spec::name::CLOSE {
-            flow::end_capture(Some(&session));
-        } else if command == spec::name::CLOSE_ALL {
-            flow::end_capture(None);
+            flow::end_capture(&session);
+        } else if command == spec::name::CLOSE_ALL
+            && let Some(closed) = data["sessions"].as_object()
+        {
+            // Only this profile's sessions closed; other profiles' captures stay.
+            closed
+                .keys()
+                .filter(|name| crate::runtime::check_session(name).is_ok())
+                .for_each(|name| flow::end_capture(name));
         }
     }
     result
