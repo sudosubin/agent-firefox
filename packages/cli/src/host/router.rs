@@ -274,7 +274,8 @@ impl<B: Bindings> Router<B> {
         }
     }
     pub fn complete(&mut self, frame: Frame) -> Result<()> {
-        let parsed = {
+        // A malformed result ends the host, so taking the pending entry before validating is unobservable.
+        let (pending, start, end, success) = {
             let envelope: Envelope<'_> = serde_json::from_slice(&frame.bytes)
                 .map_err(|_| Error::new("invalid_protocol", "Invalid extension result envelope"))?;
             if envelope.kind != "result" {
@@ -283,9 +284,9 @@ impl<B: Bindings> Router<B> {
             let id = envelope
                 .id
                 .ok_or_else(|| Error::new("invalid_protocol", "Missing result ID"))?;
-            if !self.pending.contains_key(id) {
+            let Some(pending) = self.pending.remove(id) else {
                 return Ok(());
-            }
+            };
             let raw = envelope
                 .response
                 .ok_or_else(|| Error::new("invalid_protocol", "Missing result response"))?
@@ -298,15 +299,11 @@ impl<B: Bindings> Router<B> {
                 .filter(|start| start + raw.len() < frame.bytes.len())
                 .ok_or_else(|| Error::new("invalid_protocol", "Invalid result response"))?;
             let end = start + raw.len();
-            let Some(pending) = self.pending.remove(id) else {
-                return Ok(());
-            };
             if let Some(session) = &pending.session {
                 self.busy.remove(session);
             }
             (pending, start, end, status.success)
         };
-        let (pending, start, end, success) = parsed;
         let _ = pending.reply.send(Reply::new(frame, start, end, success));
         Ok(())
     }
