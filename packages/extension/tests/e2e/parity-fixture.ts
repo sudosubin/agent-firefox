@@ -1,3 +1,5 @@
+/** The fixture on another origin (localhost instead of 127.0.0.1): cross-origin frames and links. */
+export const crossOrigin = (origin: string) => origin.replace("127.0.0.1", "localhost");
 export function parityFixture(origin: string, url: string): string {
   if (url.startsWith("/parity-frame"))
     return `<button id="frame-target" style="margin:10px;width:160px;height:36px">${url.includes("rotated") ? "Rotated frame" : "Frame crop"}</button><button style="position:absolute;top:1200px">Offscreen frame</button>`;
@@ -15,8 +17,8 @@ export function parityFixture(origin: string, url: string): string {
   <div id="rich" contenteditable="true" aria-label="Rich editor" style="border:1px solid;width:300px;min-height:32px"><strong id="strong">abc</strong><em>def</em></div><button id="select-rich">Select rich range</button>
   <input id="cancel" value="original"><input id="revert" value="original"><input id="replace-edit" value="original"><input id="move-edit" value="abcdef">
   <button id="delta-change">Original delta name</button><button id="delta-add">Add delta</button><button id="delta-remove">Remove delta</button><div id="delta-items"></div>
-  <iframe title="Frame capture" src="${origin.replace("127.0.0.1", "localhost")}/parity-frame" style="display:block;border:6px solid green;padding:4px;width:480px;height:110px;transform:scale(.85);transform-origin:top left"></iframe>
-  <iframe title="Rotated frame" src="${origin.replace("127.0.0.1", "localhost")}/parity-frame?rotated" style="display:block;width:400px;height:110px;transform:rotate(5deg)"></iframe>
+  <iframe title="Frame capture" src="${crossOrigin(origin)}/parity-frame" style="display:block;border:6px solid green;padding:4px;width:480px;height:110px;transform:scale(.85);transform-origin:top left"></iframe>
+  <iframe title="Rotated frame" src="${crossOrigin(origin)}/parity-frame?rotated" style="display:block;width:400px;height:110px;transform:rotate(5deg)"></iframe>
   <div style="height:1000px"></div><button id="below">Below viewport</button></main>
   <script>const $=id=>document.getElementById(id);
   $('select-input').onclick=()=>{$('edit').focus();$('edit').setSelectionRange(2,4)};

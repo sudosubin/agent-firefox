@@ -79,8 +79,7 @@ async function verifyMcp(context: Context): Promise<void> {
 
 /** Pairing: once required, only popup-approved clients may drive the profile. */
 async function verifyPairing(context: Context): Promise<void> {
-  const {run, as, toggle, profile, origin, driver, cli, env, log} = context;
-  const original = await driver.command("window");
+  const {run, as, toggle, inPopup, profile, origin, driver, cli, env, log} = context;
   await toggle("#require-pairing");
   assert.equal((await run(["--profile", profile.id, "doctor"])).connected, true);
   assert.equal(
@@ -94,18 +93,18 @@ async function verifyPairing(context: Context): Promise<void> {
   let output = "";
   pairing.stdout.setEncoding("utf8").on("data", (chunk: string) => (output += chunk));
   const finished = new Promise<number | null>((resolve) => pairing.once("exit", resolve));
-  await driver.extensionUI(profile.origin + "popup.html");
-  await driver.waitFor("#attention .pairing .approve");
-  await driver.click("#attention .pairing .approve");
-  assert.equal(await finished, 0, output);
-  assert.equal(JSON.parse(output).data.paired, true);
-  const paired = as("paired");
-  await paired(["open", origin + "/agent?paired"]);
-  await paired(["close"]);
-  await driver.click("#open-settings");
-  await driver.click("#require-pairing");
-  await driver.command("window", "DELETE");
-  await driver.command("window", "POST", {handle: original});
+  // inPopup returns to the test window even when an assertion fails.
+  await inPopup(async () => {
+    await driver.waitFor("#attention .pairing .approve");
+    await driver.click("#attention .pairing .approve");
+    assert.equal(await finished, 0, output);
+    assert.equal(JSON.parse(output).data.paired, true);
+    const paired = as("paired");
+    await paired(["open", origin + "/agent?paired"]);
+    await paired(["close"]);
+    await driver.click("#open-settings");
+    await driver.click("#require-pairing");
+  });
   assert.equal((await run(["unpair"])).revoked, true);
   log("pairing: required profiles reject unpaired clients; popup approval issues a token");
 }

@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import {build} from "vite-plus/pack";
-import {parityFixture} from "@extension-tests/e2e/parity-fixture";
+import {crossOrigin, parityFixture} from "@extension-tests/e2e/parity-fixture";
 
 /** Bundles the real React fixture app once, on first request. */
 let reactBundle: Promise<Buffer> | undefined;
@@ -64,7 +64,7 @@ const surfacePage = (origin: string) => `<main><h1>Surface main</h1><p>Readable 
 <button id="tap" onpointerdown="document.body.dataset.pointer=event.pointerType" onclick="out('tap:'+document.body.dataset.pointer)">Tap target</button>
 <input id="paste" aria-label="Paste here"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="10" height="10">
 <button id="change" onclick="this.textContent='Changed'">Change me</button>
-<iframe id="sframe" title="Surface frame" src="${origin.replace("127.0.0.1", "localhost")}/surface-frame" style="width:400px;height:80px"></iframe>
+<iframe id="sframe" title="Surface frame" src="${crossOrigin(origin)}/surface-frame" style="width:400px;height:80px"></iframe>
 <p id="out">idle</p></main><div style="height:3000px"></div>
 <script>function out(v){document.querySelector('#out').textContent=String(v)}
 addEventListener('scroll',()=>document.body.dataset.scrolled=String(scrollY));
@@ -87,10 +87,10 @@ const automationPage = (
      <img alt="Test logo" title="Logo title" width="20" height="20" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3C/svg%3E">
      <label>Upload files <input id="upload" type="file" multiple hidden></label><input id="single-upload" type="file"><input id="disabled-upload" type="file" disabled><fieldset disabled><input id="fieldset-upload" type="file"></fieldset><p id="upload-result"></p>
      <button id="replace-upload" onclick="document.querySelector('#single-upload').outerHTML='<input id=single-upload type=file>'">Replace file input</button>
-     <a id="download" href="/file">Download bytes</a><a id="cross-download" href="${origin.replace("127.0.0.1", "localhost")}/file">Cross origin bytes</a>
+     <a id="download" href="/file">Download bytes</a><a id="cross-download" href="${crossOrigin(origin)}/file">Cross origin bytes</a>
      <button id="request" onclick="fetch('/api?token=network-secret&plain=ok&seq='+Date.now()).then(r=>r.json()).then(()=>document.querySelector('#network-result').textContent='Network OK')">Request API</button><p id="network-result"></p>
      <table id="data"><thead><tr><th>Name</th><th>Value</th></tr></thead><tbody><tr><td>Alpha</td><td>1</td></tr><tr><td>Beta</td><td>=2+2</td></tr></tbody></table><ul id="items"><li>First</li><li>Second</li></ul>
-     <a id="next" href="/next">Next</a><div id="shadow-host"></div><iframe title="Cross origin" src="${origin.replace("127.0.0.1", "localhost")}/frame" style="width:500px;height:100px"></iframe>
+     <a id="next" href="/next">Next</a><div id="shadow-host"></div><iframe title="Cross origin" src="${crossOrigin(origin)}/frame" style="width:500px;height:100px"></iframe>
      <div style="height:1600px">Long page</div><p>Bottom marker</p>
      <script>document.querySelector('#form').onsubmit=e=>{e.preventDefault();document.querySelector('#result').textContent='Submitted: '+document.querySelector('#query').value};
      document.querySelector('#query').addEventListener('input',e=>document.body.setAttribute('data-last-input-trusted',String(e.isTrusted)));

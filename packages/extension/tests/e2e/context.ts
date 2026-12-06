@@ -130,12 +130,5 @@ export async function openParity(context: Context, session: string) {
   const task = context.as(session);
   const tab = await task(["open", context.origin + "/parity"]);
   const snapshot = await task(["snapshot", "-i"]);
-  const ref = (name: string) => {
-    const entry = Object.entries(snapshot.refs).find(
-      ([, data]) => (data as {name: string}).name === name,
-    );
-    assert(entry, "Missing parity ref: " + name);
-    return "@" + entry[0];
-  };
-  return {task, tab, ref};
+  return {task, tab, ref: (name: string) => context.ref(snapshot, name)};
 }

@@ -65,11 +65,7 @@ export async function verify(context: Context): Promise<void> {
     JSON.stringify({png, jpeg, frame, annotated}, null, 2),
   );
   assert(annotated.annotations.length > 0);
-  const switchRef = Object.entries(annotated.refs).find(
-    ([, data]) => (data as {name: string}).name === "Power switch",
-  );
-  assert(switchRef);
-  await task(["click", "@" + switchRef[0]]);
+  await task(["click", context.ref(annotated, "Power switch")]);
   assert.equal((await task(["is", "checked", "#switch"])).checked, true);
   await task(["screenshot", path.join(root, "below.png"), "--selector", "#below"]);
   await task(["close"]);

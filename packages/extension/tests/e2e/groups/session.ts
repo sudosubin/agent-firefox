@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {AGENT_ACTIVITY_MS} from "@extension/runtime/attribution";
 import {pause, until} from "@extension-tests/e2e/driver";
 import {assertBlocked, FIND, transfers, type Context} from "@extension-tests/e2e/context";
+import {crossOrigin} from "@extension-tests/e2e/parity-fixture";
 
 export async function verify(context: Context): Promise<void> {
   const {as, inPopup, origin, driver, log} = context;
@@ -30,7 +31,7 @@ export async function verify(context: Context): Promise<void> {
   const policy = ["--allowed-domains", "127.0.0.1"];
   const scoped = as("policy", ...policy);
   await scoped(["open", origin + "/app"]);
-  const foreign = origin.replace("127.0.0.1", "localhost");
+  const foreign = crossOrigin(origin);
   assert.equal((await scoped(["open", foreign + "/next"], false)).code, "domain_not_allowed");
   assert.equal((await scoped(["tab", "new", foreign + "/next"], false)).code, "domain_not_allowed");
   await until(
@@ -124,7 +125,6 @@ async function verifyLooking(context: Context): Promise<void> {
 
 async function verifyDirectHold(context: Context): Promise<void> {
   const {as, origin, driver, log, toggle} = context;
-  const inSession = (name: string, args: string[], success = true) => as(name)(args, success);
   await driver.page(origin + "/state");
   const all = await as("core")(["tab"]);
   const userTab = all.tabs.find(
@@ -132,24 +132,24 @@ async function verifyDirectHold(context: Context): Promise<void> {
   );
   assert(userTab);
   await toggle("#auto-borrow");
-  await inSession("direct-user", ["tab", "borrow", userTab.id]);
-  await inSession("direct-user-peer", ["tab", "borrow", String(userTab.nativeTabId)]);
+  await as("direct-user")(["tab", "borrow", userTab.id]);
+  await as("direct-user-peer")(["tab", "borrow", String(userTab.nativeTabId)]);
   await toggle("#auto-borrow");
   await driver.click("#state-value");
   for (const name of ["direct-user", "direct-user-peer"]) {
     await until(
-      () => inSession(name, ["fill", "#state-value", "bad"], false),
+      () => as(name)(["fill", "#state-value", "bad"], false),
       (value) => value.code === "human_intervention",
     );
   }
-  await inSession("direct-user", ["resume"]);
-  await inSession("direct-user", ["fill", "#state-value", "handed back"]);
+  await as("direct-user")(["resume"]);
+  await as("direct-user")(["fill", "#state-value", "handed back"]);
   assert.equal(
-    (await inSession("direct-user-peer", ["fill", "#state-value", "bad"], false)).code,
+    (await as("direct-user-peer")(["fill", "#state-value", "bad"], false)).code,
     "human_intervention",
   );
   for (const name of ["direct-user", "direct-user-peer"])
-    assert((await inSession(name, ["close"])).preserved.includes(userTab.nativeTabId));
+    assert((await as(name)(["close"])).preserved.includes(userTab.nativeTabId));
   log(
     "a borrowed tab has no exclusive owner; human input holds every borrowing session and cleanup preserves the tab",
   );

@@ -66,11 +66,8 @@ await fs.mkdir(runtime, {mode: 0o700});
 const env = {...process.env, AGENT_FIREFOX_HOME: runtime};
 process.env.AGENT_FIREFOX_HOME = runtime; // Protocol fault injection uses only this private test router.
 const host = "agent_firefox_test_" + crypto.randomUUID().replaceAll("-", "");
-const binaries = process.env.FIREFOX_BINARY
-  ? [process.env.FIREFOX_BINARY]
-  : ["/Applications/Firefox.app/Contents/MacOS/firefox"];
-const firefox = binaries.find((binary) => fsSync.existsSync(binary));
-if (!firefox)
+const firefox = process.env.FIREFOX_BINARY || "/Applications/Firefox.app/Contents/MacOS/firefox";
+if (!fsSync.existsSync(firefox))
   throw new Error(
     "Set FIREFOX_BINARY to the Firefox executable. Tests always use a NEW temporary profile.",
   );

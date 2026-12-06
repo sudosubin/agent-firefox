@@ -120,7 +120,7 @@ async function verifyParityEditing(context: Context): Promise<void> {
 
 /** Input, console/errors and non-blocking dialogs. */
 async function verifyInput(context: Context): Promise<void> {
-  const {run, as, profile, origin, log} = context;
+  const {as, ref, origin, log} = context;
   const page = as("features");
   await page(["open", origin + "/agent?features"]);
   await page(["dblclick", "#dbl"]);
@@ -128,9 +128,7 @@ async function verifyInput(context: Context): Promise<void> {
   await page(["hover", "#hover"]);
   assert.equal((await page(["get", "text", "#out"])).value, "hover");
   const snapshot = await page(["snapshot"]);
-  const refOf = (name: string) =>
-    "@" + Object.entries(snapshot.refs).find(([, v]) => (v as {name: string}).name === name)![0];
-  assert.equal((await page(["drag", refOf("Drag A"), "#drop"])).method, "html5");
+  assert.equal((await page(["drag", ref(snapshot, "Drag A"), "#drop"])).method, "html5");
   assert.equal((await page(["get", "text", "#out"])).value, "dropped:A");
   await page(["fill", "#keys", "abc"]);
   await page(["press", "Backspace", "-s", "#keys"]);
@@ -170,16 +168,7 @@ async function verifyInput(context: Context): Promise<void> {
       ["prompt", "accepted", "explicit"],
     ],
   );
-  const bounded = await run([
-    "--profile",
-    profile.id,
-    "--session",
-    "features",
-    "--content-boundaries",
-    "--max-output",
-    "40",
-    "snapshot",
-  ]);
+  const bounded = await as("features", "--content-boundaries", "--max-output", "40")(["snapshot"]);
   assert.match(bounded.snapshot, /^<<<AGENT_FIREFOX_PAGE_CONTENT [0-9a-f]{32}>>>/);
   assert.match(bounded.snapshot, /\[truncated \d+ characters\]/);
   await page(["close"]);
