@@ -96,6 +96,9 @@ pub(crate) struct Global {
     capture: Vec<String>,
 }
 
+const DEFAULT_SESSION: &str = "default";
+const DEFAULT_TIMEOUT_MS: u64 = 10_000;
+
 /// Resolved globals. Only routing/policy fields reach the native host.
 #[derive(Serialize, Debug, Clone, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -126,6 +129,26 @@ pub struct Flags {
     /// CLI-only: record flow steps for this session.
     #[serde(skip)]
     pub capture_flow: bool,
+}
+impl Default for Flags {
+    fn default() -> Self {
+        Self {
+            json: false,
+            session: DEFAULT_SESSION.into(),
+            timeout: DEFAULT_TIMEOUT_MS,
+            profile: None,
+            container: None,
+            tab: None,
+            allowed_domains: None,
+            content_boundaries: false,
+            max_output: None,
+            confirm_actions: None,
+            action_policy: None,
+            init_scripts: Vec::new(),
+            enable: Vec::new(),
+            capture_flow: false,
+        }
+    }
 }
 /// CLI-local behavior that never goes over the wire.
 #[derive(Debug, Default, Clone, PartialEq)]
@@ -232,12 +255,12 @@ fn flags(global: &Global, env_value: Env) -> Result<Flags> {
     };
     let session = nonempty(global.session.clone())
         .or_else(|| env_value("AGENT_FIREFOX_SESSION"))
-        .unwrap_or_else(|| "default".into());
+        .unwrap_or_else(|| DEFAULT_SESSION.into());
     session_name(&session)?;
     Ok(Flags {
         json: global.json,
         session,
-        timeout: global.timeout.unwrap_or(10000),
+        timeout: global.timeout.unwrap_or(DEFAULT_TIMEOUT_MS),
         profile: nonempty(global.profile.clone()).or_else(|| env_value("AGENT_FIREFOX_PROFILE")),
         container: global.container.clone(),
         tab: global.tab.as_deref().map(tab_target).transpose()?,
@@ -317,13 +340,13 @@ impl Wire {
 }
 
 /// `help`/`version` read no environment or policy file, so a broken AGENT_FIREFOX_ACTION_POLICY cannot hide help.
-fn local_only(command: &str, help: Option<String>, argv: &[String]) -> Result<Parsed> {
-    Ok(Parsed {
+fn local_only(command: &str, help: Option<String>, argv: &[String]) -> Parsed {
+    Parsed {
         command: command.into(),
         args: Args::default(),
         flags: Flags {
             json: json_requested(argv),
-            ..flags(&Global::default(), |_| None)?
+            ..Flags::default()
         },
         output: None,
         name: None,
@@ -333,7 +356,7 @@ fn local_only(command: &str, help: Option<String>, argv: &[String]) -> Result<Pa
             ..Local::default()
         },
         run: None,
-    })
+    }
 }
 pub(crate) fn parse_with_globals(argv: &[String]) -> Result<(Global, Parsed)> {
     parse_in(argv, env_value)
@@ -355,11 +378,11 @@ fn parse_in(argv: &[String], env: Env) -> Result<(Global, Parsed)> {
                 ErrorKind::DisplayHelp | ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand => {
                     Ok((
                         Global::default(),
-                        local_only("help", Some(e.to_string()), argv)?,
+                        local_only("help", Some(e.to_string()), argv),
                     ))
                 }
                 ErrorKind::DisplayVersion => {
-                    Ok((Global::default(), local_only("version", None, argv)?))
+                    Ok((Global::default(), local_only("version", None, argv)))
                 }
                 _ => Err(usage_error(e)),
             };
@@ -369,7 +392,7 @@ fn parse_in(argv: &[String], env: Env) -> Result<(Global, Parsed)> {
     let resolved = flags(&cli.global, env)?;
     let Some(command) = cli.command else {
         let help = with_command(|command| command.render_help().to_string());
-        let mut parsed = local_only("help", Some(help), argv)?;
+        let mut parsed = local_only("help", Some(help), argv);
         parsed.flags = resolved;
         return Ok((cli.global, parsed));
     };

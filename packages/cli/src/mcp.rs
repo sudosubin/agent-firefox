@@ -261,14 +261,11 @@ pub fn serve(defaults: &Flags) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    fn flags() -> Flags {
-        cli::parse(&["mcp".into()]).unwrap().flags
-    }
     fn call_tool(tool: &str, args: Value) -> Value {
         let Value::Object(input) = args else {
             panic!("tool arguments are an object")
         };
-        let result = call(tool, &input, &flags()).unwrap_or_else(|e| failure(&e));
+        let result = call(tool, &input, &Flags::default()).unwrap_or_else(|e| failure(&e));
         serde_json::to_value(result).unwrap()
     }
     #[test]
@@ -279,7 +276,10 @@ mod tests {
         let refused = call_tool("af_observe", json!({"command":"click","args":["#a"]}));
         assert_eq!(refused["isError"], true);
         assert_eq!(refused["resultType"], "complete");
-        let info = Server { defaults: flags() }.get_info();
+        let info = Server {
+            defaults: Flags::default(),
+        }
+        .get_info();
         assert_eq!(info.server_info.name, "agent-firefox");
         assert_eq!(
             json!(info.capabilities.tools),
