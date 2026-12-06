@@ -2,18 +2,20 @@ import {AgentError, LIMITS, type Args} from "@extension/protocol/index";
 import {HOOK_CONTROL, HOOK_RECORD} from "@extension/content/hook-events";
 
 type Entry = Record<string, unknown> & {kind: string; time: number};
+/** A buffered entry: its buffer already says its kind. */
+type Buffered = Omit<Entry, "kind">;
 
 /** Bounded per-document buffers fed by the MAIN-world page hook. */
 export class HookBridge {
-  private console: Entry[] = [];
-  private errors: Entry[] = [];
-  private dialogs: Entry[] = [];
+  private console: Buffered[] = [];
+  private errors: Buffered[] = [];
+  private dialogs: Buffered[] = [];
   private dropped = {console: 0, errors: 0, dialogs: 0};
   private next: {action: string; text?: string} | undefined;
   hooked = false;
 
-  constructor(private target: Document = document) {
-    target.addEventListener(
+  constructor() {
+    document.addEventListener(
       HOOK_RECORD,
       (event) => this.receive((event as CustomEvent).detail),
       true,
@@ -45,7 +47,7 @@ export class HookBridge {
   private push(kind: "console" | "errors" | "dialogs", entry: Entry, limit: number): void {
     const list = this[kind];
     const {kind: _, ...rest} = entry;
-    list.push(rest as Entry);
+    list.push(rest);
     while (list.length > limit) {
       list.shift();
       this.dropped[kind]++;
@@ -64,7 +66,7 @@ export class HookBridge {
     this.control({armed});
   }
   private control(value: Record<string, unknown>): void {
-    this.target.dispatchEvent(new CustomEvent(HOOK_CONTROL, {detail: JSON.stringify(value)}));
+    document.dispatchEvent(new CustomEvent(HOOK_CONTROL, {detail: JSON.stringify(value)}));
   }
   /** The buffered entries of KIND, emptied when CLEAR. */
   read(kind: "console" | "errors", clear: boolean): Record<string, unknown> {

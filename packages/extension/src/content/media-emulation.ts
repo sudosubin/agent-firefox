@@ -9,24 +9,23 @@ export class MediaEmulation {
   private queued = false;
   report = {lists: 0, skipped: 0};
 
-  constructor(private target: Document = document) {}
   apply(features: MediaFeatures): void {
     this.features = features;
     const active = Object.keys(features).length > 0;
     this.rewriteAll();
     if (active && !this.observer) {
       this.observer = new MutationObserver(() => this.schedule());
-      this.observer.observe(this.target, {
+      this.observer.observe(document, {
         childList: true,
         subtree: true,
         attributes: true,
         attributeFilter: ["media"],
       });
-      this.target.addEventListener("load", this.onLoad, true);
+      document.addEventListener("load", this.onLoad, true);
     } else if (!active && this.observer) {
       this.observer.disconnect();
       this.observer = undefined;
-      this.target.removeEventListener("load", this.onLoad, true);
+      document.removeEventListener("load", this.onLoad, true);
     }
   }
   private onLoad = (event: Event) => {
@@ -68,7 +67,7 @@ export class MediaEmulation {
   }
   private rewriteAll(): void {
     this.report = {lists: 0, skipped: 0};
-    for (const sheet of [...this.target.styleSheets, ...this.target.adoptedStyleSheets])
+    for (const sheet of [...document.styleSheets, ...document.adoptedStyleSheets])
       this.sheet(sheet);
   }
 }

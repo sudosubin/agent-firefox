@@ -7,7 +7,7 @@ import {
   type FileSpec,
 } from "@extension/protocol/index";
 import {enabled} from "@extension/content/dom";
-import {SYNTHETIC} from "@extension/content/dom-input";
+import {SYNTHETIC, changed} from "@extension/content/dom-input";
 interface Binding {
   token: string;
   expires: number;
@@ -38,7 +38,8 @@ export class DomTransfers {
   constructor(
     private documentId: string,
     private resolve: (args: Args) => HTMLElement,
-    private control: () => number,
+    /** The control generation; it changes when a human takes the document. */
+    private generation: () => number,
   ) {}
   private clear(): void {
     clearTimeout(this.timer);
@@ -56,7 +57,7 @@ export class DomTransfers {
       if (stage && Date.now() > stage.expires) this.clear();
       throw new AgentError("stale_transfer", "Transfer expired or belongs to another document");
     }
-    if (this.control() !== stage.generation || !stage.element.isConnected) {
+    if (this.generation() !== stage.generation || !stage.element.isConnected) {
       this.clear();
       throw new AgentError("stale_transfer", "Human control or target changed during transfer");
     }
@@ -91,7 +92,7 @@ export class DomTransfers {
       );
     this.clear();
     const element = this.resolve(args),
-      generation = this.control();
+      generation = this.generation();
     const binding = {token: args.token!, expires: Date.now() + LIMITS.transferLifetime, generation};
     const stage =
       kind === "upload"
@@ -196,7 +197,7 @@ export class DomTransfers {
           while (true) {
             const {value, done} = await reader.read();
             if (done) break;
-            if (this.control() !== binding.generation || !element.isConnected)
+            if (this.generation() !== binding.generation || !element.isConnected)
               throw new AgentError("stale_transfer", "Control or document changed during download");
             size += value.length;
             if (size > MAX_TRANSFER)
@@ -214,7 +215,7 @@ export class DomTransfers {
     } finally {
       clearTimeout(timer);
     }
-    if (this.control() !== binding.generation || !element.isConnected)
+    if (this.generation() !== binding.generation || !element.isConnected)
       throw new AgentError("stale_transfer", "Control or document changed during download");
     return {...binding, kind: "download", element, bytes, type};
   }
@@ -258,8 +259,7 @@ export class DomTransfers {
     );
     this.clear(); // Commit is single-use, including if event handlers throw or navigate.
     input.files = transfer.files;
-    input.dispatchEvent(new Event("input", {bubbles: true}));
-    input.dispatchEvent(new Event("change", {bubbles: true}));
+    changed(input);
     if (input.files.length !== stage.specs.length)
       throw new AgentError("upload_not_applied", "Page did not retain the selected files");
     return {
