@@ -9,6 +9,9 @@ use std::{
     path::{Path, PathBuf},
 };
 
+pub fn uid() -> u32 {
+    rustix::process::getuid().as_raw()
+}
 /// Owned by this user, closed to group/others. Pass `symlink_metadata` so a symlink is judged as itself.
 pub fn private(m: &Metadata) -> bool {
     m.uid() == uid() && m.mode() & 0o077 == 0

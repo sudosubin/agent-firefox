@@ -66,7 +66,7 @@ fn assert_replaceable(destination: &Path, manifest: &Value) -> Result<()> {
     };
     // Size first: our manifest is well under 64 KiB, so a larger file is not ours and is never read.
     let same = m.is_file()
-        && m.uid() == uid()
+        && m.uid() == runtime::uid()
         && m.len() <= 64 * 1024
         && serde_json::from_slice::<Value>(&fs::read(destination)?)
             .ok()
@@ -83,7 +83,7 @@ fn assert_replaceable(destination: &Path, manifest: &Value) -> Result<()> {
 }
 fn publish(path: &Path, text: &str, mode: u32) -> Result<()> {
     if let Ok(metadata) = fs::symlink_metadata(path)
-        && (!metadata.is_file() || metadata.uid() != uid())
+        && (!metadata.is_file() || metadata.uid() != runtime::uid())
     {
         return Err(Error::new(
             "host_conflict",

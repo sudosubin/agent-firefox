@@ -671,7 +671,7 @@
           "type": "string"
         },
         "effect_state": {
-          "description": "Result-side shape: schema export and conformance only.",
+          "description": "Whether a failed command may still have had an effect.",
           "type": "string",
           "enum": [
             "none",
@@ -1060,7 +1060,7 @@
       ]
     },
     "EffectState": {
-      "description": "Result-side shape: schema export and conformance only.",
+      "description": "Whether a failed command may still have had an effect.",
       "type": "string",
       "enum": [
         "none",

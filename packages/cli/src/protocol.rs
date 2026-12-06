@@ -14,7 +14,7 @@ pub type Result<T> = std::result::Result<T, Error>;
 pub struct Error {
     pub code: String,
     pub message: String,
-    pub effect: Option<&'static str>,
+    pub effect: Option<dto::EffectState>,
     pub details: Option<Box<Value>>,
 }
 impl Error {
@@ -28,13 +28,13 @@ impl Error {
     }
     pub fn unknown(code: &str, message: &str) -> Self {
         Self {
-            effect: Some("unknown"),
+            effect: Some(dto::EffectState::Unknown),
             ..Self::new(code, message)
         }
     }
     pub fn response(&self) -> Value {
         let mut e = json!({"code": self.code, "message": self.message});
-        if let Some(v) = self.effect {
+        if let Some(v) = &self.effect {
             e["effect_state"] = json!(v);
         }
         if let Some(v) = &self.details {
@@ -50,11 +50,7 @@ impl Error {
                 .as_str()
                 .unwrap_or("Invalid error response")
                 .into(),
-            effect: match v["effect_state"].as_str() {
-                Some("unknown") => Some("unknown"),
-                Some("none") => Some("none"),
-                _ => None,
-            },
+            effect: serde_json::from_value(v["effect_state"].clone()).ok(),
             details: v.get("details").cloned().map(Box::new),
         }
     }
@@ -81,9 +77,6 @@ pub fn invalid(message: impl Into<String>) -> Error {
 }
 pub fn require(ok: bool, message: &str) -> Result<()> {
     if ok { Ok(()) } else { Err(invalid(message)) }
-}
-pub fn uid() -> u32 {
-    rustix::process::getuid().as_raw()
 }
 /// Milliseconds since the Unix epoch; a clock set before 1970 reads 0 instead of panicking.
 pub fn now() -> u64 {

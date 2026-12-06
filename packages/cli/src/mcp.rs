@@ -190,8 +190,8 @@ fn call(name: &str, input: &JsonObject, defaults: &Flags) -> Result<CallToolResu
 
 fn failure(error: &Error) -> CallToolResult {
     let mut text = format!("{}: {}", error.code, error.message);
-    if let Some(effect) = error.effect {
-        let _ = write!(text, " (effect_state: {effect})");
+    if let Some(effect) = &error.effect {
+        let _ = write!(text, " (effect_state: {})", effect.as_str());
     }
     if let Some(details) = &error.details {
         text.push('\n');

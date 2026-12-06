@@ -135,12 +135,20 @@ pub enum ImageFormat {
     Png,
     Jpeg,
 }
-/// Result-side shape: schema export and conformance only.
+/// Whether a failed command may still have had an effect.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum EffectState {
     None,
     Unknown,
+}
+impl EffectState {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::None => "none",
+            Self::Unknown => "unknown",
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]

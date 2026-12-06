@@ -8,7 +8,7 @@ export type ResultEnvelope = Success | FailureEnvelope;
 export type SameSite = "no_restriction" | "lax" | "strict";
 export type ImageFormat = "png" | "jpeg";
 /**
- * Result-side shape: schema export and conformance only.
+ * Whether a failed command may still have had an effect.
  */
 export type EffectState = "none" | "unknown";
 
@@ -216,7 +216,7 @@ export interface Failure {
   code: string;
   message: string;
   /**
-   * Result-side shape: schema export and conformance only.
+   * Whether a failed command may still have had an effect.
    */
   effect_state?: "none" | "unknown";
   details?: {
