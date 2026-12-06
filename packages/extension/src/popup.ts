@@ -1,7 +1,8 @@
 // Types only: the popup bundle never loads background code.
 import type {HoldReason} from "@extension/runtime/session/index";
 import type {PopupSession, PopupStatus as Status, UiMessage} from "@extension/runtime/ui";
-type Panel = "main" | "task" | "end" | "settings";
+const PANELS = ["main", "task", "end", "settings"] as const;
+type Panel = (typeof PANELS)[number];
 type Kind = "help" | "paused" | "working";
 
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
@@ -22,7 +23,15 @@ const connection = $("#connection"),
   allowEval = $<HTMLInputElement>("#allow-eval"),
   allowClipboard = $<HTMLInputElement>("#allow-clipboard"),
   autoBorrow = $<HTMLInputElement>("#auto-borrow"),
-  requirePairing = $<HTMLInputElement>("#require-pairing");
+  requirePairing = $<HTMLInputElement>("#require-pairing"),
+  taskTitle = $("#task-title"),
+  taskIcon = $("#task-icon"),
+  taskState = $("#task-state"),
+  taskActions = $("#task-actions"),
+  taskSites = $("#task-sites"),
+  taskAllowed = $("#task-allowed"),
+  endTitle = $("#end-title"),
+  endMessage = $("#end-message");
 
 const HELD: Record<HoldReason, string> = {
   human_input: "Paused: you used its tab",
@@ -76,13 +85,13 @@ function row(
   text: string,
   options: {count?: string; arrow?: boolean; onClick?: () => void; className?: string} = {},
 ): HTMLElement {
-  const node = element(
-    options.onClick ? "button" : "div",
-    ("menu-item " + (options.className ?? "")).trim(),
-  );
-  if (node instanceof HTMLButtonElement) {
-    node.type = "button";
-    node.addEventListener("click", options.onClick!);
+  const className = ("menu-item " + (options.className ?? "")).trim();
+  let node: HTMLElement = element("div", className);
+  if (options.onClick) {
+    const clickable = element("button", className);
+    clickable.type = "button";
+    clickable.addEventListener("click", options.onClick);
+    node = clickable;
   }
   const slot = element("span", "menu-icon");
   slot.append(lead);
@@ -109,9 +118,7 @@ function closeSoon(): void {
 function go(next: Panel, task?: string): void {
   panel = next;
   if (task !== undefined) current = task;
-  for (const name of ["main", "task", "end", "settings"] as const)
-    $(`#${name}-panel`).hidden = name !== panel;
-  shown = "";
+  for (const name of PANELS) $(`#${name}-panel`).hidden = name !== panel;
   render();
 }
 
@@ -145,11 +152,6 @@ function renderMain(status: Status): void {
   toggleIcon.dataset.icon = status.paused ? "play" : "pause";
   toggleLabel.textContent = status.paused ? "Resume All Tasks" : "Pause All Tasks";
   banner.hidden = status.connected;
-  banner.replaceChildren(
-    "Run ",
-    element("code", undefined, "agent-firefox install"),
-    ", then reopen this panel.",
-  );
 
   const requests: HTMLElement[] = [];
   for (const pending of status.pairing.pending)
@@ -211,10 +213,10 @@ function renderTask(status: Status): void {
     if (panel === "task" || panel === "end") go("main");
     return;
   }
-  $("#task-title").textContent = session.name;
-  $("#end-title").textContent = session.name;
-  $("#task-icon").className = "dot " + kindOf(session, status);
-  $("#task-state").textContent = stateOf(session, status);
+  taskTitle.textContent = session.name;
+  endTitle.textContent = session.name;
+  taskIcon.className = "dot " + kindOf(session, status);
+  taskState.textContent = stateOf(session, status);
   const rows: HTMLElement[] = [];
   if (session.tabs)
     rows.push(
@@ -238,14 +240,14 @@ function renderTask(status: Status): void {
       }),
     );
   rows.push(row(icon("close"), "End Task", {className: "destructive", onClick: () => go("end")}));
-  $("#task-actions").replaceChildren(...rows);
+  taskActions.replaceChildren(...rows);
   const sites = session.hosts.map((host) => row(icon("globe"), host));
   if (!sites.length) sites.push(element("p", "empty", "No open pages"));
-  $("#task-sites").replaceChildren(...sites);
-  $("#task-allowed").textContent = session.allowedDomains?.length
+  taskSites.replaceChildren(...sites);
+  taskAllowed.textContent = session.allowedDomains?.length
     ? "Allowed sites: " + session.allowedDomains.join(", ")
     : "";
-  $("#end-message").textContent = session.tabs
+  endMessage.textContent = session.tabs
     ? `This closes the ${plural(session.tabs, "tab")} it opened. Tabs you used or it borrowed stay open.`
     : "The agent can no longer act in this task.";
 }
