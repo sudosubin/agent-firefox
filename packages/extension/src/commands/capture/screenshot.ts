@@ -241,7 +241,10 @@ export async function capture(
         throw new AgentError("geometry_changed", "Annotation geometry changed during capture");
     }
     for (const [frame, documentId] of documents) {
-      const after = await bridge.send<{documentId: string}>(tab, frame, "ping", {}, rpc);
+      // The ping itself is the probe: a missing script means the document changed.
+      const after = await bridge
+        .send<{documentId: string}>(tab, frame, "ping", {}, rpc, true)
+        .catch(() => ({documentId: ""}));
       if (after.documentId !== documentId)
         throw new AgentError("document_changed", "Observed frame changed during capture");
     }

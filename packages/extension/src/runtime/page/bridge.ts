@@ -50,14 +50,16 @@ export class ContentBridge {
       frameId: frame,
     });
   }
+  /** READY skips the tab check and injection, for a frame just granted or probed. */
   async send<T = Record<string, unknown>>(
     tab: number,
     frame: number,
     command: string,
     args: Args,
     rpc: Rpc,
+    ready = false,
   ): Promise<T> {
-    await this.ensure(tab, frame, rpc);
+    if (!ready) await this.ensure(tab, frame, rpc);
     try {
       if (Date.now() > rpc.deadline)
         throw new AgentError("deadline_expired", "Expired before content dispatch", "none");

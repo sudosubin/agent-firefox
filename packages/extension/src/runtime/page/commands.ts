@@ -59,7 +59,7 @@ export class ContentCommands {
       directed.frame = session.frameTarget.frame;
     if (command === "drag") directed.args = this.dropTarget(session, tabId, directed, args);
     if (!readonly) await this.bridge.grant(tabId, directed.frame, rpc, () => this.canAct(session));
-    return this.bridge.send(tabId, directed.frame, command, directed.args, rpc);
+    return this.bridge.send(tabId, directed.frame, command, directed.args, rpc, !readonly);
   }
   /** A drop target ref must live in the same document as the drag source. */
   private dropTarget(
