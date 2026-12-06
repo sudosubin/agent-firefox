@@ -92,6 +92,23 @@ pub fn shape(data: &mut Value, flags: &Flags) {
 
 const INCOMPLETE: &str = "incomplete snapshot: some frames or rows are missing";
 
+/// TEXT for a terminal: page-controlled escape sequences (title, clipboard, screen) are shown
+/// as `\u{1b}` instead of being run; newlines and tabs stay.
+pub fn printable(text: &str) -> std::borrow::Cow<'_, str> {
+    let control = |c: char| c.is_control() && c != '\n' && c != '\t';
+    if !text.contains(control) {
+        return text.into();
+    }
+    let mut shown = String::with_capacity(text.len());
+    for c in text.chars() {
+        if control(c) {
+            shown.extend(c.escape_unicode());
+        } else {
+            shown.push(c);
+        }
+    }
+    shown.into()
+}
 /// A payload's text: snapshot, CSV or skill as-is, else JSON (a terminal gets bare values, pretty JSON, a newline).
 pub fn render(data: &Value, terminal: bool) -> String {
     if let Some(skill) = data["skill"].as_str() {
@@ -99,7 +116,7 @@ pub fn render(data: &Value, terminal: bool) -> String {
     }
     if let Some(text) = data["snapshot"].as_str().or(data["csv"].as_str()) {
         return if terminal {
-            format!("{text}\n")
+            format!("{}\n", printable(text))
         } else if incomplete(data) {
             format!("{text}\n[{INCOMPLETE}]")
         } else {
@@ -112,9 +129,9 @@ pub fn render(data: &Value, terminal: bool) -> String {
     let mut text = if let Some(value) = data.get("value") {
         value
             .as_str()
-            .map_or_else(|| value.to_string(), str::to_owned)
+            .map_or_else(|| value.to_string(), |text| printable(text).into_owned())
     } else if let Some(path) = data["path"].as_str() {
-        path.to_owned()
+        printable(path).into_owned()
     } else {
         format!("{data:#}")
     };
@@ -137,6 +154,18 @@ mod tests {
             max_output: max,
             ..Flags::default()
         }
+    }
+    #[test]
+    fn terminal_output_shows_control_characters_instead_of_running_them() {
+        let data = json!({"value": "A\u{1b}]0;x\u{7}B\u{1b}[2J\u{9b}C\nD\tE"});
+        assert_eq!(
+            render(&data, true),
+            "A\\u{1b}]0;x\\u{7}B\\u{1b}[2J\\u{9b}C\nD\tE\n"
+        );
+        let snapshot = json!({"snapshot": "S\u{1b}[2J", "coverage": {"complete": true}});
+        assert_eq!(render(&snapshot, true), "S\\u{1b}[2J\n");
+        // Machine output keeps the exact text.
+        assert!(render(&data, false).contains("\\u001b"));
     }
     #[test]
     fn truncates_on_character_boundaries_and_reports_it() {

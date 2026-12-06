@@ -43,7 +43,8 @@ fn print(result: Result<Value>, json_mode: bool) {
             }
         }
         Err(e) => {
-            err(format_args!("{e}\n"));
+            // Messages can quote the page (eval errors, titles).
+            err(format_args!("{}\n", output::printable(&e.to_string())));
             if let Some(d) = &e.details {
                 err(format_args!("{d:#}\n"));
             }
