@@ -351,7 +351,7 @@ test("background and content handlers name table commands in the right scope", a
   vi.stubGlobal("browser", anything);
   vi.stubGlobal("document", anything);
   const {REGISTRY} = await import("@extension/commands/index");
-  const {CONTENT} = await import("@extension/content/commands/index");
+  const {HANDLERS} = await import("@extension/content/commands/index");
   const scopes = COMMANDS as Record<string, {scope: string}>;
   for (const name of Object.keys(REGISTRY))
     assert(
@@ -359,9 +359,9 @@ test("background and content handlers name table commands in the right scope", a
       "background handler " + name,
     );
   // Tab commands may finish in the content script (snapshot, wait, get count).
-  for (const name of Object.keys(CONTENT))
+  for (const name of Object.keys(HANDLERS))
     assert(
-      ["document", "internal", "tab"].includes(scopes[name]?.scope),
+      ["document", "internal", "tab", "hook", "transfer"].includes(scopes[name]?.scope),
       "content handler " + name + " is " + scopes[name]?.scope,
     );
 });

@@ -18,7 +18,7 @@ function download(t: TestContext) {
   const resolve = vi.fn(() => anchor as unknown as HTMLElement);
   const transfers = new DomTransfers("doc", resolve, () => control.generation);
   t.onTestFinished(async () => {
-    await transfers.execute("download.abort", {token: "token"});
+    await transfers.abort({token: "token"});
   });
   return {anchor, control, resolve, transfers};
 }
@@ -33,22 +33,22 @@ test("download state stays bound to its document, kind, generation and original 
         new Response(new Uint8Array([1, 2, 3]), {headers: {"content-type": "application/test"}}),
     ),
   );
-  assert.deepEqual(await transfers.execute("download.begin", {token: "token", selector: "#link"}), {
+  assert.deepEqual(await transfers.begin("download", {token: "token", selector: "#link"}), {
     documentId: "doc",
     token: "token",
     size: 3,
     type: "application/test",
   });
   await assert.rejects(
-    transfers.execute("upload.chunk", {...bound, offset: 0}),
+    transfers.chunk("upload", {...bound, offset: 0}),
     errorCode("invalid_transfer"),
   );
   await assert.rejects(
-    transfers.execute("download.chunk", {...bound, documentId: "other", offset: 0}),
+    transfers.chunk("download", {...bound, documentId: "other", offset: 0}),
     errorCode("stale_transfer"),
   );
-  await transfers.execute("download.abort", {token: "other"});
-  assert.deepEqual(await transfers.execute("download.chunk", {...bound, offset: 0}), {
+  await transfers.abort({token: "other"});
+  assert.deepEqual(await transfers.chunk("download", {...bound, offset: 0}), {
     data: "AQID",
     offset: 0,
     size: 3,
@@ -56,14 +56,14 @@ test("download state stays bound to its document, kind, generation and original 
   assert.equal(resolve.mock.calls.length, 1);
   anchor.isConnected = false;
   await assert.rejects(
-    transfers.execute("download.chunk", {...bound, offset: 0}),
+    transfers.chunk("download", {...bound, offset: 0}),
     errorCode("stale_transfer"),
   );
   anchor.isConnected = true;
-  await transfers.execute("download.begin", {token: "token"});
+  await transfers.begin("download", {token: "token"});
   control.generation++;
   await assert.rejects(
-    transfers.execute("download.chunk", {...bound, offset: 0}),
+    transfers.chunk("download", {...bound, offset: 0}),
     errorCode("stale_transfer"),
   );
 });
@@ -83,14 +83,11 @@ test("download streaming cancels/releases its reader when control changes and le
     return response;
   });
   vi.stubGlobal("fetch", fetch);
-  await assert.rejects(
-    transfers.execute("download.begin", {token: "token"}),
-    errorCode("stale_transfer"),
-  );
+  await assert.rejects(transfers.begin("download", {token: "token"}), errorCode("stale_transfer"));
   assert.equal(cancel.mock.calls.length, 1);
   assert.equal(response.body!.locked, false);
   fetch.mockImplementationOnce(async () => new Response(new Uint8Array([2])));
-  assert.equal((await transfers.execute("download.begin", {token: "token"})).size, 1);
+  assert.equal((await transfers.begin("download", {token: "token"})).size, 1);
 });
 test("upload commit consumes its token before page event handlers can throw", async (t) => {
   class Input {
@@ -128,14 +125,14 @@ test("upload commit consumes its token before page event handlers can throw", as
       () => 0,
     );
   t.onTestFinished(async () => {
-    await transfers.execute("upload.abort", {token: "token"});
+    await transfers.abort({token: "token"});
   });
-  await transfers.execute("upload.begin", {
+  await transfers.begin("upload", {
     token: "token",
     files: [{name: "data.txt", size: 2, type: "text/plain"}],
   });
-  await transfers.execute("upload.chunk", {...bound, indexFile: 0, offset: 0, data: btoa("ab")});
-  await assert.rejects(transfers.execute("upload.commit", bound), /page handler failed/);
+  await transfers.chunk("upload", {...bound, indexFile: 0, offset: 0, data: btoa("ab")});
+  await assert.rejects(transfers.commit(bound), /page handler failed/);
   assert.equal(input.files.length, 1);
-  await assert.rejects(transfers.execute("upload.commit", bound), errorCode("stale_transfer"));
+  await assert.rejects(transfers.commit(bound), errorCode("stale_transfer"));
 });

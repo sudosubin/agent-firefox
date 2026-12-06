@@ -66,17 +66,17 @@ export class HookBridge {
   private control(value: Record<string, unknown>): void {
     this.target.dispatchEvent(new CustomEvent(HOOK_CONTROL, {detail: JSON.stringify(value)}));
   }
-  execute(command: string, args: Args): Record<string, unknown> {
-    if (command === "console" || command === "errors") {
-      const kind = command === "console" ? "console" : "errors";
-      const entries = this[kind];
-      const result = {entries: [...entries], dropped: this.dropped[kind], hooked: this.hooked};
-      if (args.clear) {
-        this[kind] = [];
-        this.dropped[kind] = 0;
-      }
-      return result;
+  /** The buffered entries of KIND, emptied when CLEAR. */
+  read(kind: "console" | "errors", clear: boolean): Record<string, unknown> {
+    const result = {entries: [...this[kind]], dropped: this.dropped[kind], hooked: this.hooked};
+    if (clear) {
+      this[kind] = [];
+      this.dropped[kind] = 0;
     }
+    return result;
+  }
+  /** dialog status, or the answer for the next confirm/prompt. */
+  dialog(args: Args): Record<string, unknown> {
     if (args.action === "status")
       return {dialogs: [...this.dialogs], pending: this.next ?? null, hooked: this.hooked};
     if (!this.hooked)

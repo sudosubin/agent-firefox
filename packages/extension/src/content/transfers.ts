@@ -62,31 +62,28 @@ export class DomTransfers {
     }
     return stage;
   }
-  async execute(command: string, args: Args): Promise<Record<string, unknown>> {
-    if (command.endsWith(".abort")) {
-      if (this.stage?.token === args.token) this.clear();
-      return {aborted: true};
-    }
-    if (command.endsWith(".begin")) return this.begin(command, args);
-    const stage = this.current(args);
-    if (!command.startsWith(stage.kind + "."))
-      throw new AgentError("invalid_transfer", "Wrong transfer kind");
-    if (stage.kind === "upload") {
-      if (command === "upload.chunk") return this.uploadChunk(stage, args);
-      if (command === "upload.commit") return this.commit(stage);
-    } else if (command === "download.chunk") {
-      if (!Number.isInteger(args.offset) || args.offset! < 0 || args.offset! > stage.bytes.length)
-        throw new AgentError("invalid_chunk", "Invalid download offset");
-      const chunk = stage.bytes.subarray(args.offset!, args.offset! + TRANSFER_CHUNK);
-      return {
-        data: chunk.toBase64(),
-        offset: args.offset,
-        size: stage.bytes.length,
-      };
-    }
-    throw new AgentError("unsupported_capability", "Unknown transfer command");
+  async abort(args: Args): Promise<Record<string, unknown>> {
+    if (this.stage?.token === args.token) this.clear();
+    return {aborted: true};
   }
-  private async begin(command: string, args: Args): Promise<Record<string, unknown>> {
+  /** The pending stage of KIND that ARGS name. */
+  private staged<K extends Stage["kind"]>(kind: K, args: Args): Extract<Stage, {kind: K}> {
+    const stage = this.current(args);
+    if (stage.kind !== kind) throw new AgentError("invalid_transfer", "Wrong transfer kind");
+    return stage as Extract<Stage, {kind: K}>;
+  }
+  async chunk(kind: Stage["kind"], args: Args): Promise<Record<string, unknown>> {
+    if (kind === "upload") return this.uploadChunk(this.staged("upload", args), args);
+    const stage = this.staged("download", args);
+    if (!Number.isInteger(args.offset) || args.offset! < 0 || args.offset! > stage.bytes.length)
+      throw new AgentError("invalid_chunk", "Invalid download offset");
+    const chunk = stage.bytes.subarray(args.offset!, args.offset! + TRANSFER_CHUNK);
+    return {data: chunk.toBase64(), offset: args.offset, size: stage.bytes.length};
+  }
+  async commit(args: Args): Promise<Record<string, unknown>> {
+    return this.publish(this.staged("upload", args));
+  }
+  async begin(kind: Stage["kind"], args: Args): Promise<Record<string, unknown>> {
     if (this.stage && Date.now() <= this.stage.expires)
       throw new AgentError(
         "transfer_in_progress",
@@ -97,7 +94,7 @@ export class DomTransfers {
       generation = this.control();
     const binding = {token: args.token!, expires: Date.now() + LIMITS.transferLifetime, generation};
     const stage =
-      command === "upload.begin"
+      kind === "upload"
         ? this.upload(element, args.files || [], binding)
         : await this.download(element, args.timeout || 10000, binding);
     this.stage = stage;
@@ -239,7 +236,7 @@ export class DomTransfers {
     stage.sizes[index] += raw.length;
     return {received: stage.sizes[index]};
   }
-  private commit(stage: Upload): Record<string, unknown> {
+  private publish(stage: Upload): Record<string, unknown> {
     if (stage.sizes.some((size, index) => size !== stage.specs[index].size))
       throw new AgentError("incomplete_upload", "File bytes are incomplete");
     const input = stage.element;

@@ -1,11 +1,7 @@
 /** storage, extract, and the upload/download transfer stages. */
 import {AgentError, LIMITS, encodedSize, type Args} from "@extension/protocol/index";
 import {normalize} from "@extension/content/dom";
-import {
-  onElement,
-  type ContentHandler,
-  type ContentHandlers,
-} from "@extension/content/commands/types";
+import {onElement, type ContentHandlers} from "@extension/content/commands/types";
 
 function extract(element: HTMLElement, kind: string): object {
   let result: object;
@@ -77,19 +73,12 @@ function storage(args: Args): object {
 export const handlers: ContentHandlers = {
   storage: (_ctx, args) => storage(args),
   extract: onElement((_ctx, args, element) => extract(element, args.field!)),
-};
-
-/** One stage of the document's pending transfer (content/transfers.ts). */
-const stage =
-  (command: string): ContentHandler =>
-  ({transfers}, args) =>
-    transfers.execute(command, args);
-export const transfers: ContentHandlers = {
-  "upload.begin": stage("upload.begin"),
-  "upload.chunk": stage("upload.chunk"),
-  "upload.commit": stage("upload.commit"),
-  "upload.abort": stage("upload.abort"),
-  "download.begin": stage("download.begin"),
-  "download.chunk": stage("download.chunk"),
-  "download.abort": stage("download.abort"),
+  // The document's pending file transfer (content/transfers.ts).
+  "upload.begin": ({transfers}, args) => transfers.begin("upload", args),
+  "upload.chunk": ({transfers}, args) => transfers.chunk("upload", args),
+  "upload.commit": ({transfers}, args) => transfers.commit(args),
+  "upload.abort": ({transfers}, args) => transfers.abort(args),
+  "download.begin": ({transfers}, args) => transfers.begin("download", args),
+  "download.chunk": ({transfers}, args) => transfers.chunk("download", args),
+  "download.abort": ({transfers}, args) => transfers.abort(args),
 };
