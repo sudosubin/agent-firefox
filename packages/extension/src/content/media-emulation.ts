@@ -3,16 +3,23 @@ import {rewriteQuery, type MediaFeatures} from "@extension/content/media-query";
 /** Rewrites readable sheets' media lists (restored on clear); opaque sheets count as skipped. */
 export class MediaEmulation {
   private original = new WeakMap<MediaList, string>();
+  /** Lists rewritten away from their original text, which clearing restores. */
   private touched = new Set<MediaList>();
   private features: MediaFeatures = {};
+  private applied = "{}";
   private observer?: MutationObserver;
   private queued = false;
   report = {lists: 0, skipped: 0};
 
   apply(features: MediaFeatures): void {
+    // Hook syncs repeat on every navigation commit; the same features need no new walk.
+    const applied = JSON.stringify(features);
+    if (applied === this.applied) return;
+    this.applied = applied;
     this.features = features;
     const active = Object.keys(features).length > 0;
-    this.rewriteAll();
+    if (active) this.rewriteAll();
+    else this.restore();
     if (active && !this.observer) {
       this.observer = new MutationObserver(() => this.schedule());
       this.observer.observe(document, {
@@ -39,11 +46,17 @@ export class MediaEmulation {
       this.rewriteAll();
     }, 0);
   }
+  private restore(): void {
+    for (const list of this.touched) list.mediaText = this.original.get(list)!;
+    this.touched.clear();
+    this.report = {lists: 0, skipped: 0};
+  }
   private rewrite(list: MediaList): void {
     if (!this.original.has(list)) this.original.set(list, list.mediaText);
-    const next = rewriteQuery(this.original.get(list)!, this.features);
+    const original = this.original.get(list)!;
+    const next = rewriteQuery(original, this.features);
     if (list.mediaText !== next) list.mediaText = next;
-    this.touched.add(list);
+    if (next !== original) this.touched.add(list);
     this.report.lists++;
   }
   private walk(rules: CSSRuleList): void {
