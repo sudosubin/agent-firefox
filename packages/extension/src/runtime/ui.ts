@@ -150,7 +150,7 @@ const POPUP: PopupHandlers = {
     return pairing.view();
   },
   "ui:rename": async (message) => {
-    const name = String(message.name ?? "").trim();
+    const name = message.name.trim();
     if (!name || name.length > 80) return {error: "Profile name must be 1..80 characters"};
     host.profile = {...host.profile, name};
     await browser.storage.local.set({profileName: name});

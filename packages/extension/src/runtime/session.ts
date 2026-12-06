@@ -72,9 +72,8 @@ export function sessionInfo({nonce: _, ...info}: Session): Omit<Session, "nonce"
 function sameList(a: string[] = [], b: string[] = []): boolean {
   return new Set(a).symmetricDifference(new Set(b)).size === 0;
 }
-function samePolicy(a: Session["actionPolicy"], b: Session["actionPolicy"]): boolean {
+function samePolicy(a: NonNullable<Session["actionPolicy"]>, b: Session["actionPolicy"]): boolean {
   return (
-    a !== undefined &&
     b !== undefined &&
     (a.allow === undefined) === (b.allow === undefined) &&
     sameList(a.allow ?? a.deny, b.allow ?? b.deny)

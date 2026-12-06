@@ -31,9 +31,7 @@ export function mapFrame(box: Rect, child: Measurement, owner: FrameGeometry): R
   };
 }
 function sameBox(a: Rect, b: Rect): boolean {
-  return ["x", "y", "width", "height"].every(
-    (key) => Math.abs(a[key as keyof Rect] - b[key as keyof Rect]) < 0.01,
-  );
+  return (["x", "y", "width", "height"] as const).every((key) => Math.abs(a[key] - b[key]) < 0.01);
 }
 export function pixelRect(box: Rect): Rect {
   return {
@@ -203,9 +201,9 @@ export async function capture(
       if (after.documentId !== before.data.documentId)
         throw new AgentError("document_changed", "Document changed during capture");
       if (
-        ["scrollX", "scrollY", "viewportWidth", "viewportHeight", "width", "height"].some(
-          (key) => after[key as keyof Measurement] !== before.data[key as keyof Measurement],
-        ) ||
+        (
+          ["scrollX", "scrollY", "viewportWidth", "viewportHeight", "width", "height"] as const
+        ).some((key) => after[key] !== before.data[key]) ||
         (before.data.box && (!after.box || !sameBox(before.data.box, after.box)))
       )
         throw new AgentError(
