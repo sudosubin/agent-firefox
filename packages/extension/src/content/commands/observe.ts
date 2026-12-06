@@ -2,18 +2,15 @@
 import {AgentError, LIMITS, encodedSize, type Args} from "@extension/protocol/index";
 import {
   UNRENDERED,
-  checkedState,
   descendants,
   enabled,
-  labelName,
-  name,
   normalize,
-  query,
-  role,
   semanticVisible,
   valueOf,
   visible,
 } from "@extension/content/dom";
+import {checkedState, labelName, name, role} from "@extension/content/aria";
+import {query} from "@extension/content/refs";
 import {snapshotDocument} from "@extension/content/snapshot";
 import {
   onElement,

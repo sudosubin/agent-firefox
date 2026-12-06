@@ -6,18 +6,15 @@ import {
 } from "@extension/protocol/index";
 /** The snapshot command: a depth-annotated role/name tree of the rendered document. */
 import {
-  CHECKED_ROLES,
-  DocumentRefs,
   UNRENDERED,
-  checkedState,
   children,
   enabled,
-  name,
-  role,
   semanticVisible,
   valueOf,
   visible,
 } from "@extension/content/dom";
+import {CHECKED_ROLES, checkedState, name, role} from "@extension/content/aria";
+import {DocumentRefs} from "@extension/content/refs";
 
 const interactiveRoles = new Set([
   "button",

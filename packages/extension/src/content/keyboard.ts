@@ -1,7 +1,8 @@
 /** Synthetic keyboard input: key chords, default actions and typing. */
 import {AgentError, LIMITS} from "@extension/protocol/index";
 import type {DomControl} from "@extension/content/control";
-import {descendants, enabled, role, visible} from "@extension/content/dom";
+import {descendants, enabled, visible} from "@extension/content/dom";
+import {role} from "@extension/content/aria";
 import {edit, textControl} from "@extension/content/dom-edit";
 import {SYNTHETIC, changed} from "@extension/content/dom-input";
 

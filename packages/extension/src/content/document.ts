@@ -1,6 +1,6 @@
 import {AgentError, isReadOnly, type Args, type ContentMessage} from "@extension/protocol/index";
 import {DomControl} from "@extension/content/control";
-import {DocumentRefs} from "@extension/content/dom";
+import {DocumentRefs} from "@extension/content/refs";
 import {HookBridge} from "@extension/content/hook-bridge";
 import {MediaEmulation} from "@extension/content/media-emulation";
 import {DomTransfers} from "@extension/content/transfers";

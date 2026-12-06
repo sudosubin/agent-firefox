@@ -6,7 +6,8 @@ import {
   type FrameGeometry,
   type Measurement,
 } from "@extension/protocol/index";
-import {DocumentRefs, ancestors, descendants, visible} from "@extension/content/dom";
+import {ancestors, descendants, visible} from "@extension/content/dom";
+import {DocumentRefs} from "@extension/content/refs";
 import type {ContentHandlers} from "@extension/content/commands/types";
 
 function measure(args: Args, refs: DocumentRefs): Measurement {

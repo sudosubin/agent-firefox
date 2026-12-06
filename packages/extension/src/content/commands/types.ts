@@ -2,7 +2,7 @@
 import type {COMMANDS} from "@extension/protocol/generated/constants";
 import type {Args} from "@extension/protocol/index";
 import type {DomControl} from "@extension/content/control";
-import type {DocumentRefs} from "@extension/content/dom";
+import type {DocumentRefs} from "@extension/content/refs";
 import type {HookBridge} from "@extension/content/hook-bridge";
 import type {MediaEmulation} from "@extension/content/media-emulation";
 import type {DomTransfers} from "@extension/content/transfers";

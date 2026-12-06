@@ -1,6 +1,7 @@
 /** Element actions, keyboard, pointer, touch and clipboard input (synthetic DOM events). */
 import {AgentError, type Args} from "@extension/protocol/index";
-import {checkedState, checkedTarget, enabled, normalize, role} from "@extension/content/dom";
+import {enabled, normalize} from "@extension/content/dom";
+import {checkedState, checkedTarget, role} from "@extension/content/aria";
 import {
   SYNTHETIC,
   actionable,

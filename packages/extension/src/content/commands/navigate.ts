@@ -1,6 +1,7 @@
 /** scroll, frame TARGET (iframe → frame id) and page conditions for wait. */
 import {AgentError, type Args} from "@extension/protocol/index";
-import {poll, query, visible} from "@extension/content/dom";
+import {poll, visible} from "@extension/content/dom";
+import {query} from "@extension/content/refs";
 import {
   onElement,
   type ContentContext,
