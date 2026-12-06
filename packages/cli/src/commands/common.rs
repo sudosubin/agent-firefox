@@ -36,8 +36,9 @@ pub(crate) fn tab_target(value: &str) -> Result<String> {
 pub(crate) fn name_of<T: ValueEnum>(value: T) -> String {
     value
         .to_possible_value()
-        .map(|v| v.get_name().to_owned())
-        .unwrap_or_default()
+        .expect("value enums have no skipped variants")
+        .get_name()
+        .to_owned()
 }
 
 pub(crate) fn target(selector: String) -> Args {

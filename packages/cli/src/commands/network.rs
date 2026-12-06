@@ -93,18 +93,15 @@ pub fn wire(command: Cmd) -> Result<Wire> {
             },
         )
     };
-    let requests = |command, filter: Option<String>, clear| {
-        Wire::new(
-            command,
+    Ok(match op {
+        NetworkOp::Requests { filter, clear } => Wire::new(
+            name::NETWORK_REQUESTS,
             Args {
                 filter: filter.into(),
                 clear: some(clear),
                 ..Args::default()
             },
-        )
-    };
-    Ok(match op {
-        NetworkOp::Requests { filter, clear } => requests(name::NETWORK_REQUESTS, filter, clear),
+        ),
         NetworkOp::Har { op: HarOp::Start } => Wire::new(name::NETWORK_HAR_START, Args::default()),
         NetworkOp::Request { id } => entry(name::NETWORK_REQUEST, id),
         NetworkOp::Replay { id } => entry(name::NETWORK_REPLAY, id),
