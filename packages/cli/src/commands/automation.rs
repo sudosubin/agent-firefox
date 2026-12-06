@@ -5,7 +5,7 @@ use super::common::*;
 use super::spec::{batch_allowed, name};
 use super::store::{clear, listing};
 use crate::{
-    cli::{Global, Local, Wire, parse_with_globals},
+    cli::{Global, Wire, parse_with_globals},
     protocol::{
         Result,
         dto::{Args, BatchCommand, SafeInteger, some},
@@ -288,8 +288,8 @@ pub(crate) fn batch(text: &str) -> Result<Wire> {
         let (global, child) = parse_with_globals(&row)?;
         require(batch_allowed(&child.command), "Unsupported batch command")?;
         require(
-            global == Global::default() && child.local == Local::default() && child.run.is_none(),
-            "Batch items cannot override globals or use local output formatting",
+            global == Global::default() && child.run.is_none(),
+            "Batch items cannot set global options or run in the CLI",
         )?;
         commands.push(BatchCommand {
             command: child.command,

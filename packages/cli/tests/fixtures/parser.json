@@ -4980,7 +4980,7 @@
         "success": false,
         "error": {
           "code": "invalid_arguments",
-          "message": "Batch items cannot override globals or use local output formatting"
+          "message": "Batch items cannot set global options or run in the CLI"
         }
       }
     },
@@ -5002,7 +5002,7 @@
         "success": false,
         "error": {
           "code": "invalid_arguments",
-          "message": "Batch items cannot override globals or use local output formatting"
+          "message": "Batch items cannot set global options or run in the CLI"
         }
       }
     },

@@ -223,11 +223,10 @@ pub fn wire(command: Cmd) -> Result<Wire> {
 
 /// Applies --enable/--init-script before open/tab new; a new session first gets an empty tab so hooks precede page scripts.
 pub fn prelude(p: &Parsed) -> Result<Vec<Value>> {
-    let mut added = Vec::new();
     if (p.flags.init_scripts.is_empty() && p.flags.enable.is_empty())
         || ![name::OPEN, name::TAB_NEW].contains(&p.command.as_str())
     {
-        return Ok(added);
+        return Ok(Vec::new());
     }
     // Read all scripts first so a bad file fails before any tab or feature change.
     const LIMIT: &str = "Init scripts are limited to 64 KiB";
@@ -245,12 +244,11 @@ pub fn prelude(p: &Parsed) -> Result<Vec<Value>> {
         };
         ipc::request(name::TAB_NEW, blank, &p.flags)?;
     }
+    // Children are never open or tab new, so their own prelude returns at once.
     let child = |command: &'static str, args: Args| {
-        let mut child = Parsed::from_wire(Wire::new(command, args), p.flags.clone());
-        child.flags.init_scripts.clear();
-        child.flags.enable.clear();
-        super::dispatch(child)
+        super::dispatch(Parsed::from_wire(Wire::new(command, args), p.flags.clone()))
     };
+    let mut added = Vec::new();
     for feature in &p.flags.enable {
         let (command, action) = match feature.as_str() {
             "webmcp" => (name::WEBMCP, "enable"),

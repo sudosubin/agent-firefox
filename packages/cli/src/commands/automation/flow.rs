@@ -112,7 +112,7 @@ fn next_seq(path: &Path) -> u64 {
 }
 /// After a successful command in a capturing session: a browser step is logged for "flow save".
 pub(crate) fn record_step(session: &str, command: &str, args: &Args) {
-    if !spec::batch_allowed(command) || !capture_marker(session).is_ok_and(|m| m.exists()) {
+    if !capture_marker(session).is_ok_and(|m| m.exists()) {
         return;
     }
     let _ = (|| -> Result<()> {
