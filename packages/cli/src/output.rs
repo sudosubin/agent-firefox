@@ -13,7 +13,10 @@ struct Shaper {
     truncated: usize,
 }
 impl Shaper {
-    fn apply(&mut self, text: &mut String) {
+    fn apply(&mut self, value: &mut Value) {
+        let Value::String(text) = value else {
+            return;
+        };
         if let Some(limit) = self.limit
             && let Some((cut, _)) = text.char_indices().nth(limit)
         {
@@ -28,11 +31,6 @@ impl Shaper {
             );
         }
     }
-    fn field(&mut self, value: &mut Value) {
-        if let Value::String(text) = value {
-            self.apply(text);
-        }
-    }
 }
 
 pub fn shape(data: &mut Value, flags: &Flags) {
@@ -40,10 +38,8 @@ pub fn shape(data: &mut Value, flags: &Flags) {
         return;
     }
     let mut shaper = Shaper {
-        // Saturating: a limit past usize::MAX (32-bit) means no cut, never a wrapped one.
-        limit: flags
-            .max_output
-            .map(|n| usize::try_from(n).unwrap_or(usize::MAX)),
+        // clap caps --max-output at 16 Mi characters, so it fits any usize.
+        limit: flags.max_output.map(|n| n as usize),
         nonce: flags.content_boundaries.then(nonce),
         truncated: 0,
     };
@@ -52,7 +48,7 @@ pub fn shape(data: &mut Value, flags: &Flags) {
     };
     for key in PAGE_FIELDS {
         if let Some(value) = object.get_mut(*key) {
-            shaper.field(value);
+            shaper.apply(value);
         }
     }
     for key in ["entries", "dialogs"] {
@@ -60,7 +56,7 @@ pub fn shape(data: &mut Value, flags: &Flags) {
             for entry in entries.iter_mut().filter_map(Value::as_object_mut) {
                 for field in ENTRY_FIELDS {
                     if let Some(value) = entry.get_mut(*field) {
-                        shaper.field(value);
+                        shaper.apply(value);
                     }
                 }
             }
@@ -84,23 +80,14 @@ pub fn render(data: &Value, terminal: bool) -> String {
     if let Some(skill) = data["skill"].as_str() {
         return skill.to_owned();
     }
-    let page = |parts: &[&str]| {
-        let newline = if terminal { "\n" } else { "" };
-        let len = parts.iter().map(|p| p.len()).sum::<usize>() + newline.len();
-        let mut out = String::with_capacity(len);
-        parts.iter().for_each(|p| out.push_str(p));
-        out.push_str(newline);
-        out
-    };
-    if let Some(snapshot) = data["snapshot"].as_str() {
-        return if !terminal && incomplete(data) {
-            page(&[snapshot, "\n[", INCOMPLETE, "]"])
+    if let Some(text) = data["snapshot"].as_str().or(data["csv"].as_str()) {
+        return if terminal {
+            format!("{text}\n")
+        } else if incomplete(data) {
+            format!("{text}\n[{INCOMPLETE}]")
         } else {
-            page(&[snapshot])
+            text.to_owned()
         };
-    }
-    if let Some(csv) = data["csv"].as_str() {
-        return page(&[csv]);
     }
     if !terminal {
         return data.to_string();
@@ -112,7 +99,7 @@ pub fn render(data: &Value, terminal: bool) -> String {
     } else if let Some(path) = data["path"].as_str() {
         path.to_owned()
     } else {
-        serde_json::to_string_pretty(data).unwrap_or_else(|_| data.to_string())
+        format!("{data:#}")
     };
     text.push('\n');
     text
@@ -129,20 +116,9 @@ mod tests {
     use super::*;
     fn flags(max: Option<u64>, boundaries: bool) -> Flags {
         Flags {
-            json: true,
-            session: "default".into(),
-            timeout: 10000,
-            profile: None,
-            container: None,
-            tab: None,
-            allowed_domains: None,
             content_boundaries: boundaries,
             max_output: max,
-            confirm_actions: None,
-            action_policy: None,
-            init_scripts: vec![],
-            enable: vec![],
-            capture_flow: false,
+            ..Flags::default()
         }
     }
     #[test]
