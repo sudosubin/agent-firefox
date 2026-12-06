@@ -228,3 +228,17 @@ fn download_publishes_exact_private_bytes_and_abort_failure_never_replaces_a_suc
     assert_eq!(again["error"]["code"], "output_exists");
     assert_eq!(fixture.calls().len(), count);
 }
+
+#[test]
+fn an_unwritable_artifact_path_fails_before_the_capture_is_stopped() {
+    let fixture = Broker::new(|_| ok(json!({"extension": "webm", "base64": "YWJj"})));
+    let missing = fixture.home.path().join("missing/record.webm");
+    let refused = fixture.run(&["--json", "record", "stop", missing.to_str().unwrap()]);
+    assert_eq!(refused.value["success"], false, "{}", refused.value);
+    assert!(fixture.commands().is_empty());
+    let output = fixture.home.path().join("record.webm");
+    let saved = fixture.run(&["--json", "record", "stop", output.to_str().unwrap()]);
+    assert_eq!(saved.value["data"]["bytes"], 3, "{}", saved.value);
+    assert_eq!(fs::read(&output).unwrap(), b"abc");
+    assert_eq!(fixture.commands(), ["record.stop"]);
+}
