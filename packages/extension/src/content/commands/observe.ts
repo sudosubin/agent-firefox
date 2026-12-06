@@ -126,7 +126,14 @@ function findElements(args: Args): HTMLElement[] {
       "lookup_too_large",
       `Find exceeds ${LIMITS.domNodes} DOM nodes; use a scoped CSS selector`,
     );
-  const text = (element: HTMLElement) => element.innerText ?? element.textContent;
+  // A parent's check reads each child's text, so every element's text is read once.
+  const textMatches = new Map<Element, boolean>();
+  const textMatch = (element: HTMLElement) => {
+    let hit = textMatches.get(element);
+    if (hit === undefined)
+      textMatches.set(element, (hit = match(element.innerText ?? element.textContent)));
+    return hit;
+  };
   return nodes.filter((element) => {
     if (!semanticVisible(element) || UNRENDERED.has(element.localName)) return false;
     switch (args.locator) {
@@ -137,9 +144,9 @@ function findElements(args: Args): HTMLElement[] {
         );
       case "text":
         return (
-          match(text(element)) &&
+          textMatch(element) &&
           ![...element.children].some(
-            (child) => semanticVisible(child as HTMLElement) && match(text(child as HTMLElement)),
+            (child) => semanticVisible(child as HTMLElement) && textMatch(child as HTMLElement),
           )
         );
       case "label": {

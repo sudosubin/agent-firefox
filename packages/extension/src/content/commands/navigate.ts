@@ -21,12 +21,17 @@ async function waitFor(ctx: ContentContext, args: Args): Promise<object> {
           (node): node is HTMLElement => node !== null,
         )
       : query(args.selector!);
-    return {
-      attached: matches.length > 0,
-      detached: matches.length === 0,
-      visible: matches.some(visible),
-      hidden: !matches.some(visible),
-    }[args.state || "visible"];
+    // Layout is read only for the visibility states.
+    switch (args.state) {
+      case "attached":
+        return matches.length > 0;
+      case "detached":
+        return matches.length === 0;
+      case "hidden":
+        return !matches.some(visible);
+      default:
+        return matches.some(visible);
+    }
   };
   if (await poll(args.timeout ?? 10000, 50, () => satisfied() || undefined))
     return {satisfied: true, documentId: ctx.refs.documentId};
