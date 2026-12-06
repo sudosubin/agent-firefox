@@ -66,7 +66,6 @@ fn tools() -> &'static [Tool] {
                     commands,
                 }
             })
-            .filter(|tool| !tool.commands.is_empty())
             .collect()
     })
 }

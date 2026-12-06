@@ -49,123 +49,39 @@ impl Group {
 fn group<C: Subcommand>() -> clap::Command {
     C::augment_subcommands(clap::Command::new("group"))
 }
-pub const GROUPS: &[Group] = &[
-    Group {
-        name: "navigate",
-        about: "Navigate the selected tab and wait for conditions.",
-        tool: "af_navigate",
-        commands: group::<navigate::Cmd>,
-    },
-    Group {
-        name: "observe",
-        about: "Read the page without acting.",
-        tool: "af_observe",
-        commands: group::<observe::Cmd>,
-    },
-    Group {
-        name: "act",
-        about: "Act on elements with synthetic DOM input.",
-        tool: "af_act",
-        commands: group::<act::Cmd>,
-    },
-    Group {
-        name: "tab",
-        about: "Tabs by native ID or label; new tabs join this session's tab group.",
-        tool: "af_tab",
-        commands: group::<tab::Cmd>,
-    },
-    Group {
-        name: "page",
-        about: "Page internals: console, errors, dialogs, eval, init scripts, React, WebMCP.",
-        tool: "af_page",
-        commands: group::<page::Cmd>,
-    },
-    Group {
-        name: "network",
-        about: "Network capture, routes, HAR and replay.",
-        tool: "af_network",
-        commands: group::<network::Cmd>,
-    },
-    Group {
-        name: "set",
-        about: "Emulation for this session's tabs.",
-        tool: "af_set",
-        commands: group::<set::Cmd>,
-    },
-    Group {
-        name: "data",
-        about: "Cookies, storage, extraction, saved state and file transfers.",
-        tool: "af_data",
-        commands: group::<data::Cmd>,
-    },
-    Group {
-        name: "capture",
-        about: "Screenshots, PDF, recordings, traces, vitals and accessibility audits.",
-        tool: "af_capture",
-        commands: group::<capture::Cmd>,
-    },
-    Group {
-        name: "automation",
-        about: "Batches, saved flows and the credential vault.",
-        tool: "af_automation",
-        commands: group::<automation::Cmd>,
-    },
-    Group {
-        name: "session",
-        about: "Task lifecycle and human control.",
-        tool: "af_session",
-        commands: group::<session::Cmd>,
-    },
-    Group {
-        name: "system",
-        about: "Profiles and diagnostics.",
-        tool: "af_system",
-        commands: group::<system::Cmd>,
-    },
-];
-#[derive(Subcommand, Debug)]
-pub enum Command {
-    #[command(flatten)]
-    Navigate(navigate::Cmd),
-    #[command(flatten)]
-    Observe(observe::Cmd),
-    #[command(flatten)]
-    Act(act::Cmd),
-    #[command(flatten)]
-    Tab(tab::Cmd),
-    #[command(flatten)]
-    Page(page::Cmd),
-    #[command(flatten)]
-    Network(network::Cmd),
-    #[command(flatten)]
-    Set(set::Cmd),
-    #[command(flatten)]
-    Data(data::Cmd),
-    #[command(flatten)]
-    Capture(capture::Cmd),
-    #[command(flatten)]
-    Automation(automation::Cmd),
-    #[command(flatten)]
-    Session(session::Cmd),
-    #[command(flatten)]
-    System(system::Cmd),
+/// The groups in docs and MCP order: the `GROUPS` table, the clap `Command` and `wire` from one list.
+macro_rules! groups {
+    ($($variant:ident $module:ident: $about:literal,)*) => {
+        pub const GROUPS: &[Group] = &[$(Group {
+            name: stringify!($module),
+            about: $about,
+            tool: concat!("af_", stringify!($module)),
+            commands: group::<$module::Cmd>,
+        },)*];
+        #[derive(Subcommand, Debug)]
+        pub enum Command {
+            $(#[command(flatten)] $variant($module::Cmd),)*
+        }
+        pub fn wire(command: Command) -> Result<Wire> {
+            match command {
+                $(Command::$variant(c) => $module::wire(c),)*
+            }
+        }
+    };
 }
-
-pub fn wire(command: Command) -> Result<Wire> {
-    match command {
-        Command::Navigate(c) => navigate::wire(c),
-        Command::Observe(c) => observe::wire(c),
-        Command::Act(c) => act::wire(c),
-        Command::Tab(c) => tab::wire(c),
-        Command::Page(c) => page::wire(c),
-        Command::Network(c) => network::wire(c),
-        Command::Set(c) => set::wire(c),
-        Command::Data(c) => data::wire(c),
-        Command::Capture(c) => capture::wire(c),
-        Command::Automation(c) => automation::wire(c),
-        Command::Session(c) => session::wire(c),
-        Command::System(c) => system::wire(c),
-    }
+groups! {
+    Navigate navigate: "Navigate the selected tab and wait for conditions.",
+    Observe observe: "Read the page without acting.",
+    Act act: "Act on elements with synthetic DOM input.",
+    Tab tab: "Tabs by native ID or label; new tabs join this session's tab group.",
+    Page page: "Page internals: console, errors, dialogs, eval, init scripts, React, WebMCP.",
+    Network network: "Network capture, routes, HAR and replay.",
+    Set set: "Emulation for this session's tabs.",
+    Data data: "Cookies, storage, extraction, saved state and file transfers.",
+    Capture capture: "Screenshots, PDF, recordings, traces, vitals and accessibility audits.",
+    Automation automation: "Batches, saved flows and the credential vault.",
+    Session session: "Task lifecycle and human control.",
+    System system: "Profiles and diagnostics.",
 }
 
 /// Runs a parsed command, recording its step when the session captures flows.
