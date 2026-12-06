@@ -17,7 +17,7 @@ pub(crate) fn record_start(p: &Parsed) -> Result<Value> {
     let text = path
         .to_str()
         .ok_or_else(|| Error::new("invalid_output", "Non-UTF8 output"))?;
-    crate::files::assert_output(text, p.local.overwrite)?;
+    crate::files::assert_output(text, false)?;
     if let Some(url) = p.args.url.get() {
         send(
             p,
