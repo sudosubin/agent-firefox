@@ -64,8 +64,62 @@ export async function verify(context: Context): Promise<void> {
   await helper(["close"]);
   log("request-help holds the task until a human hands it back from the popup");
 
+  await verifyLooking(context);
   await verifyDirectHold(context);
   await verifyHandBack(context);
+}
+
+/** Scrolling, reading and clicking page background leave the task running; editing holds it. */
+async function verifyLooking(context: Context): Promise<void> {
+  const {as, origin, driver, log} = context;
+  const look = as("look");
+  const url = origin + "/agent?look";
+  await look(["open", url]);
+  for (const handle of await driver.command("window/handles")) {
+    await driver.command("window", "POST", {handle});
+    if ((await driver.command("url")) === url) break;
+  }
+  const press = (...keys: string[]) =>
+    driver.command("actions", "POST", {
+      actions: [
+        {
+          type: "key",
+          id: "keyboard",
+          actions: keys.flatMap((value) => [
+            {type: "keyDown", value},
+            {type: "keyUp", value},
+          ]),
+        },
+      ],
+    });
+  const quiet = async (why: string) => {
+    // Input reaches the background asynchronously; give a wrong hold time to show up.
+    await pause(700);
+    assert.equal((await look(["session"])).held, false, why);
+  };
+  // PageDown, ArrowDown, End, Space, Home on the page body, then Shift and Tab.
+  await press("\uE00F", "\uE015", "\uE010", " ", "\uE011", "\uE008", "\uE004");
+  await quiet("scroll and focus keys are not a takeover");
+  await driver.click("h1");
+  await quiet("clicking page background is not a takeover");
+  await look(["fill", "#keys", "still running"]);
+  // Control: a typed character on the page is human input (also proves the keys above arrived).
+  await driver.click("#out");
+  await press("x");
+  await until(
+    () => look(["session"]),
+    (value) => value.held === true,
+  );
+  assert.equal((await look(["session"])).holdReason, "human_input");
+  await look(["resume"]);
+  await driver.click("#keys");
+  await until(
+    () => look(["fill", "#keys", "bad"], false),
+    (value) => value.code === "human_intervention",
+  );
+  await look(["resume"]);
+  await look(["close"]);
+  log("scrolling, reading and clicking page background keep the task; typing and controls hold it");
 }
 
 async function verifyDirectHold(context: Context): Promise<void> {

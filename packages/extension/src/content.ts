@@ -1,5 +1,6 @@
 import {AgentError, isReadOnly, type Args} from "@extension/protocol/index";
 import {DocumentCommands} from "@extension/content/document";
+import {changesPage, type IntentEvent} from "@extension/content/control";
 
 type Message =
   | {type: "af:pause" | "af:grant"}
@@ -63,7 +64,8 @@ if (!runtime.__agentFirefoxRuntime) {
     document.addEventListener(
       type,
       (event) => {
-        if (!commands.control.isHuman(event)) return;
+        // Looking around (scroll keys, background clicks, copy/find) does not take the tab.
+        if (!commands.control.isHuman(event) || !changesPage(event as IntentEvent)) return;
         commands.control.revoke();
         // A human now drives this document: real dialogs again, at once.
         commands.hook.arm(false);

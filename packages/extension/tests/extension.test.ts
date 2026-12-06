@@ -14,7 +14,7 @@ import {
   type Rpc,
 } from "@extension/protocol/index";
 import {runBatch} from "@extension/commands/automation/batch";
-import {DomControl, asAgent} from "@extension/content/control";
+import {DomControl, asAgent, changesPage} from "@extension/content/control";
 import {NetworkLog, safeUrl} from "@extension/runtime/network-log";
 import {COMMANDS} from "@extension/protocol/generated/constants";
 import {References} from "@extension/runtime/references";
@@ -97,6 +97,32 @@ test("trusted editor input stays agent input only while the agent edits", () => 
     false,
   );
   assert(control.isHuman(event));
+});
+test("looking around is not human intervention, editing and acting on controls are", () => {
+  const page = {closest: () => null},
+    control = {closest: () => ({})};
+  const key = (key: string, target: unknown, extra = {}) =>
+    changesPage({type: "keydown", key, target: target as EventTarget, ...extra});
+  const click = (target: unknown) =>
+    changesPage({type: "pointerdown", target: target as EventTarget});
+  for (const reading of ["ArrowDown", "PageDown", "End", "Home", " ", "Shift", "Meta", "Tab"])
+    assert(!key(reading, page), reading);
+  assert(!key("c", page, {metaKey: true}) && !key("F", page, {ctrlKey: true}));
+  assert(!click(page) && !click(null));
+  // The same keys act on a focused control, and typing or unknown input always counts.
+  for (const acting of ["ArrowDown", " "]) assert(key(acting, control), acting);
+  for (const typing of ["x", "Enter", "Backspace", "Delete", "Escape"]) assert(key(typing, page));
+  assert(key("v", page, {metaKey: true}) && key("x", page, {ctrlKey: true}));
+  assert(click(control));
+  assert(click({closest: () => null, composedPath: () => []}) === false);
+  assert(
+    changesPage({
+      type: "pointerdown",
+      target: page as unknown as EventTarget,
+      composedPath: () => [control as unknown as EventTarget],
+    }),
+  );
+  assert(changesPage({type: "input", target: page as unknown as EventTarget}));
 });
 test("references enforce session/tab/frame/document identity and bounded eviction", () => {
   const refs = new References(0, 2);
