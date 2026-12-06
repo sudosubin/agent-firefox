@@ -74,6 +74,9 @@ export async function capture(
     target = {frame: directed.frame, data};
   }
   const root = measurements.get(0)?.data || (await measure(0));
+  /** In root document pixels; null only when CLIP and the box is outside an iframe viewport. */
+  async function toRoot(frame: number, initial: Rect, clip: true): Promise<Rect | null>;
+  async function toRoot(frame: number, initial: Rect, clip: false): Promise<Rect>;
   async function toRoot(frame: number, initial: Rect, clip: boolean): Promise<Rect | null> {
     let box = initial,
       current = frame;
@@ -128,7 +131,6 @@ export async function capture(
     : rpc.args.full
       ? {x: 0, y: 0, width: root.width, height: root.height}
       : {x: root.scrollX, y: root.scrollY, width: root.viewportWidth, height: root.viewportHeight};
-  if (!rect) throw new AgentError("target_hidden", "No element pixels can be captured");
   const bounds = intersection(rect, {x: 0, y: 0, width: root.width, height: root.height});
   if (!bounds || (target && !sameBox(rect, bounds)))
     throw new AgentError(
