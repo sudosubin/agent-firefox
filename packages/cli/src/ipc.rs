@@ -88,8 +88,8 @@ fn read_json(reader: &mut impl BufRead, max: usize) -> Result<Value> {
     }
     serde_json::from_slice(&data).map_err(|_| Error::new("invalid_protocol", "Invalid RPC"))
 }
-fn envelope(command: &str, args: Args, flags: &Flags) -> Result<Request> {
-    Ok(Request {
+fn envelope(command: &str, args: Args, flags: &Flags, client_token: Option<String>) -> Request {
+    Request {
         role: Client,
         protocol: SafeInteger(PROTOCOL),
         command: command.into(),
@@ -99,12 +99,12 @@ fn envelope(command: &str, args: Args, flags: &Flags) -> Result<Request> {
         container: flags.container.clone().into(),
         tab: flags.tab.clone().into(),
         allowed_domains: flags.allowed_domains.clone().into(),
-        client_token: runtime::client_token()?.into(),
+        client_token: client_token.into(),
         confirm_actions: flags.confirm_actions.clone().into(),
         action_policy: flags.action_policy.clone().into(),
         timeout: SafeInteger(flags.timeout),
         deadline: SafeInteger(now() + flags.timeout + HOST_GRACE_MS),
-    })
+    }
 }
 /// The request line, size-checked before any socket is touched, so a refusal means nothing was sent.
 fn encode_request(value: &Request) -> Result<Vec<u8>> {
@@ -148,12 +148,13 @@ fn checked(mut reply: Value) -> Result<Value> {
 /// Connected profiles, probed concurrently in socket order; dead hosts' sockets are skipped.
 fn profiles(flags: &Flags) -> Result<Vec<Value>> {
     const PROBE_MS: u64 = 2000;
+    // The host answers this itself: no token or session policy goes to every socket.
     let probe = Flags {
+        session: flags.session.clone(),
         timeout: PROBE_MS,
-        profile: None,
-        ..flags.clone()
+        ..Flags::default()
     };
-    let line = encode_request(&envelope(name::PROFILES, Args::default(), &probe)?)?;
+    let line = encode_request(&envelope(name::PROFILES, Args::default(), &probe, None))?;
     let sockets = hosts()?;
     let replies: Vec<Option<Value>> = std::thread::scope(|scope| {
         let probes: Vec<_> = sockets
@@ -236,7 +237,7 @@ pub fn request(command: &str, args: Args, flags: &Flags) -> Result<Value> {
     if command == name::PROFILES {
         return Ok(json!({ "profiles": profiles(flags)? }));
     }
-    let mut value = envelope(command, args, flags)?;
+    let mut value = envelope(command, args, flags, runtime::client_token()?);
     // An oversized command fails before any profile is probed.
     encode_request(&value)?;
     let bound = runtime::binding(&flags.session)?;
