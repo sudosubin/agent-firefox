@@ -21,16 +21,7 @@ pub(crate) fn state_path(name: &str) -> Result<PathBuf> {
 }
 pub(crate) fn save(p: &Parsed) -> Result<Value> {
     let path = state_path(p.name.as_deref().unwrap_or(""))?;
-    let url = p.request(
-        name::GET,
-        Args {
-            field: some("url"),
-            ..Args::default()
-        },
-    )?["value"]
-        .as_str()
-        .unwrap_or("")
-        .to_owned();
+    let url = current_url(p)?;
     let cookies = take(
         p.request(
             name::COOKIES,
@@ -65,6 +56,20 @@ pub(crate) fn save(p: &Parsed) -> Result<Value> {
     write_private(&path, &serde_json::to_vec_pretty(&state)?)?;
     Ok(json!({"path": path, "origin": origin, "cookies": count}))
 }
+/// The selected tab's URL.
+fn current_url(p: &Parsed) -> Result<String> {
+    let reply = p.request(
+        name::GET,
+        Args {
+            field: some("url"),
+            ..Args::default()
+        },
+    )?;
+    Ok(match take(reply, "value") {
+        Value::String(url) => url,
+        _ => String::new(),
+    })
+}
 /// KEY of an untrusted reply, moved out (Null when absent or not an object).
 fn take(mut reply: Value, key: &str) -> Value {
     reply.get_mut(key).map(Value::take).unwrap_or_default()
@@ -72,22 +77,14 @@ fn take(mut reply: Value, key: &str) -> Value {
 pub(crate) fn load(p: &Parsed) -> Result<Value> {
     let path = state_path(p.name.as_deref().unwrap_or(""))?;
     let mut state = read_json(&path, "saved state")?;
-    let url = p.request(
-        name::GET,
-        Args {
-            field: some("url"),
-            ..Args::default()
-        },
-    )?["value"]
-        .as_str()
-        .unwrap_or("")
-        .to_owned();
+    let url = current_url(p)?;
     // State only goes back to the origin it came from.
-    require(
-        origin(&url) == state["origin"].as_str().unwrap_or(""),
-        "Open the saved origin first; state is only restored to the same origin",
-    )
-    .map_err(|e| Error::new("state_origin_mismatch", e.message))?;
+    if origin(&url) != state["origin"].as_str().unwrap_or("") {
+        return Err(Error::new(
+            "state_origin_mismatch",
+            "Open the saved origin first; state is only restored to the same origin",
+        ));
+    }
     let mut cookies = 0;
     for cookie in state["cookies"]
         .as_array()

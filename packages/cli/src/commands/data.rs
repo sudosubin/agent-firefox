@@ -149,17 +149,14 @@ pub fn wire(command: Cmd) -> Result<Wire> {
             w
         }
         Cmd::Cookies { op } => {
+            let named = |action: &str, name: Option<String>| Args {
+                action: some(action),
+                name: name.into(),
+                ..Args::default()
+            };
             let args = match op.unwrap_or(CookiesOp::Get { name: None }) {
-                CookiesOp::Get { name } => Args {
-                    action: some("get"),
-                    name: name.into(),
-                    ..Args::default()
-                },
-                CookiesOp::Clear { name } => Args {
-                    action: some("clear"),
-                    name: name.into(),
-                    ..Args::default()
-                },
+                CookiesOp::Get { name } => named("get", name),
+                CookiesOp::Clear { name } => named("clear", name),
                 CookiesOp::Set { cookie, value } => {
                     let cookie = match value {
                         Some(value) => CookieInput {
