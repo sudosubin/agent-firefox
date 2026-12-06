@@ -86,12 +86,10 @@ function row(
   options: {count?: string; arrow?: boolean; onClick?: () => void; className?: string} = {},
 ): HTMLElement {
   const className = ("menu-item " + (options.className ?? "")).trim();
-  let node: HTMLElement = element("div", className);
+  const node = element(options.onClick ? "button" : "div", className);
   if (options.onClick) {
-    const clickable = element("button", className);
-    clickable.type = "button";
-    clickable.addEventListener("click", options.onClick);
-    node = clickable;
+    (node as HTMLButtonElement).type = "button";
+    node.addEventListener("click", options.onClick);
   }
   const slot = element("span", "menu-icon");
   slot.append(lead);
@@ -289,8 +287,15 @@ function render(): void {
   renderTask(state);
   renderSettings(state);
 }
+/** Polls and action refreshes overlap; only the latest request's status is shown. */
+let requested = 0;
 async function refresh(): Promise<void> {
-  state = (await browser.runtime.sendMessage({type: "ui:status"} satisfies UiMessage)) as Status;
+  const request = ++requested;
+  const status = (await browser.runtime.sendMessage({
+    type: "ui:status",
+  } satisfies UiMessage)) as Status;
+  if (request !== requested) return;
+  state = status;
   render();
 }
 function unavailable(): void {
@@ -337,5 +342,9 @@ rename.addEventListener("submit", (event) => {
     })
     .catch(unavailable);
 });
-refresh().catch(unavailable);
-setInterval(() => refresh().catch(unavailable), 500);
+// One poll at a time: the next waits for the last status.
+const poll = (): void =>
+  void refresh()
+    .catch(unavailable)
+    .finally(() => setTimeout(poll, 500));
+poll();
