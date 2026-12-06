@@ -121,7 +121,6 @@ async function device(
   args: Args,
   rpc: Rpc,
 ): Promise<Record<string, unknown>> {
-  assertControl(session);
   const name = args.values?.[0] || "clear";
   const preset = DEVICES[name];
   if (!preset) throw new AgentError("invalid_arguments", "Unknown device", "none");

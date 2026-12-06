@@ -42,8 +42,8 @@ export class ContentCommands {
     if (PAGE_HOOK_COMMANDS.includes(command)) return this.pageHook(session, rpc, tabId);
     if (!DOM_COMMANDS.includes(command))
       throw new AgentError("unsupported_capability", "Unsupported command");
+    // The pipeline checked control just before; grant re-checks it after its await.
     const readonly = isReadOnly(command, args);
-    if (!readonly) this.canAct(session);
     const directed = this.refs.target(session.nonce, tabId, {
       ...args,
       ...(command === "wait" && args.target ? {selector: args.target} : {}),

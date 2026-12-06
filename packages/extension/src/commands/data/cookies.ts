@@ -18,7 +18,6 @@ export async function cookies(
     throw new AgentError("unsupported_url", "Cookies require a selected HTTP(S) page");
   if (args.action === "set") {
     const input = validateCookie(args.cookie);
-    canAct();
     const {name, value, path, secure, httpOnly, sameSite, expirationDate} = input;
     const result = await browser.cookies.set({
       url: url.origin + (path || "/"),

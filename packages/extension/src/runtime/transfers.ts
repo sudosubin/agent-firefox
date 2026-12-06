@@ -62,7 +62,6 @@ export class TransferRouter {
     for (const [token, ticket] of this.tickets)
       if (Date.now() > ticket.expires) this.abort(token, ticket);
     if (command.endsWith(".begin")) {
-      this.canAct(session);
       if (this.tickets.size >= LIMITS.transferSlots)
         throw new AgentError("transfer_in_progress", "At most two staged transfers per profile");
       const directed = this.refs.target(session.nonce, tab.id!, args),
@@ -99,7 +98,6 @@ export class TransferRouter {
       !recordOf(session, ticket.tab)
     )
       throw new AgentError("stale_transfer", "Transfer is not bound to this command tab", "none");
-    this.canAct(session);
     try {
       return await this.bridge.send(
         ticket.tab,

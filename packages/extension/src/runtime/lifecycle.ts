@@ -17,7 +17,6 @@ import {
   assertTabContainer,
   assignLabel,
   getTab,
-  ownedTab,
   recordOf,
   resolveTabTarget,
   selected,
@@ -115,12 +114,10 @@ export async function attach(
   }
   return record;
 }
-/** The tab a command runs in: an explicit --tab, else the session selection. */
+/** The tab a command runs in: an explicit --tab (ownership checked by the pipeline), else the selection. */
 export async function commandTab(session: Session, rpc: Rpc): Promise<browser.tabs.Tab> {
   if (rpc.tab === undefined) return selected(session);
-  const id = resolveTabTarget(session, rpc.tab);
-  ownedTab(session, id);
-  const tab = await getTab(id);
+  const tab = await getTab(resolveTabTarget(session, rpc.tab));
   assertTabContainer(session, tab);
   return tab;
 }
