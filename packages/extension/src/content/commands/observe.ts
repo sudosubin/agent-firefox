@@ -1,5 +1,5 @@
 /** snapshot, find, get, is, read and highlight. */
-import {AgentError, LIMITS, encodedSize, type Args} from "@extension/protocol/index";
+import {AgentError, LIMITS, encodedSize, findCommand, type Args} from "@extension/protocol/index";
 import {
   UNRENDERED,
   descendants,
@@ -153,15 +153,16 @@ function findElements(args: Args): HTMLElement[] {
 }
 /** Semantic find: count, or run the action on the single match. */
 function find(ctx: ContentContext, args: Args): Promise<object> | object {
+  const command = findCommand(args.action);
   const matches = findElements(args);
-  if (args.action === "count")
+  if (!command)
     return {value: matches.length, count: matches.length, source: "rendered-dom-main-and-shadow"};
   if (matches.length !== 1)
     throw new AgentError(
       matches.length ? "ambiguous_target" : "target_not_found",
       "Semantic find must resolve exactly one element",
     );
-  return ctx.execute(args.action === "text" ? "get" : args.action!, {
+  return ctx.execute(command, {
     ...args,
     localRef: ctx.refs.ref(matches[0]),
     documentId: ctx.refs.documentId,

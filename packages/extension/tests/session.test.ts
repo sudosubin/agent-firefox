@@ -1,6 +1,6 @@
 import {test, vi} from "vite-plus/test";
 import assert from "node:assert/strict";
-import {PROTOCOL, type Args, type Rpc} from "@extension/protocol/index";
+import {PROTOCOL, commandsRun, type Args, type Rpc} from "@extension/protocol/index";
 import {
   canAct,
   containerId,
@@ -319,4 +319,13 @@ test("only address-bar, bookmark or idle reload/history navigations count as hum
   assert(!human("typed", [], now + 1), "the agent's own open/back/reload");
   assert(!human("reload", [], 0, now + 1), "page script reload right after an agent action");
   assert(human("typed", [], 0, now + 1), "typed URLs are human even during agent activity");
+});
+
+test("find is checked as the command its action runs, and runs no other", () => {
+  assert.deepEqual(commandsRun("find", {action: "click"}), ["find", "click"]);
+  assert.deepEqual(commandsRun("find", {action: "text"}), ["find", "get"]);
+  assert.deepEqual(commandsRun("find", {action: "count"}), ["find"]);
+  assert.deepEqual(commandsRun("click", {action: "fill"}), ["click"]);
+  for (const action of ["auth.fill", "upload.commit", "toString", undefined])
+    throwsCode(() => commandsRun("find", {action}), "invalid_arguments");
 });

@@ -48,9 +48,10 @@ const HOLD_MS = 5 * 60_000;
 export class Confirmations {
   private pending = new Map<string, {nonce: string; rpc: Rpc; at: number}>();
   private approved = new WeakSet<Rpc>();
-  needs(session: Session, rpc: Rpc): boolean {
-    if (this.approved.has(rpc) || !session.confirmActions) return false;
-    return policyMatches(session.confirmActions, rpc.command);
+  needs(session: Session, rpc: Rpc, commands: string[]): boolean {
+    const patterns = session.confirmActions;
+    if (this.approved.has(rpc) || !patterns) return false;
+    return commands.some((command) => policyMatches(patterns, command));
   }
   hold(session: Session, rpc: Rpc): never {
     const now = Date.now();

@@ -12,6 +12,7 @@ import {
   type Args,
   type Rpc,
   allowedWhilePaused,
+  commandsRun,
   isReadOnly,
 } from "@extension/protocol/index";
 import {agentNavigate, commandTab, sessionFor} from "@extension/runtime/lifecycle";
@@ -92,8 +93,9 @@ export async function dispatch(rpc: Rpc): Promise<Output> {
   const context: SessionContext = {rpc, args, session, target, dispatch};
   if (handler?.beforePolicy) return handler.beforePolicy(context);
   const exempt = handler?.policyExempt;
-  if (!(exempt === true || exempt?.(args))) checkPolicy(session, command);
-  if (confirmations.needs(session, rpc)) confirmations.hold(session, rpc);
+  const runs = commandsRun(command, args);
+  if (!(exempt === true || exempt?.(args))) for (const name of runs) checkPolicy(session, name);
+  if (confirmations.needs(session, rpc, runs)) confirmations.hold(session, rpc);
   if (handler?.session) {
     // Undefined means "not handled here": continue to the tab stage.
     const result = await handler.session(context);

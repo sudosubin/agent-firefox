@@ -1,4 +1,5 @@
 import type {Args} from "@extension/protocol/types";
+import {AgentError} from "@extension/protocol/errors";
 import {COMMANDS, READ_ONLY_ACTIONS} from "@extension/protocol/generated/constants";
 
 /** Command facts from the Rust command table (cli/src/commands/spec.rs, contracts:generate). */
@@ -26,4 +27,30 @@ export function isReadOnly(command: string, args: Args): boolean {
 }
 export function allowedWhilePaused(command: string, args: Args): boolean {
   return spec(command)?.pausable === true || isReadOnly(command, args);
+}
+/** What `find` may do with its single match; each is the command of that name. */
+const FIND_ACTIONS = new Set([
+  "click",
+  "dblclick",
+  "hover",
+  "focus",
+  "blur",
+  "fill",
+  "type",
+  "select",
+  "check",
+  "uncheck",
+  "text",
+]);
+/** The command `find` runs on its match (`text` reads with `get`); undefined for `count`. */
+export function findCommand(action: string | undefined): string | undefined {
+  if (action === "count") return undefined;
+  if (!FIND_ACTIONS.has(action!))
+    throw new AgentError("invalid_arguments", "Unsupported find action", "none");
+  return action === "text" ? "get" : action;
+}
+/** The commands an RPC runs, for policy and confirmation: `find` also runs its action. */
+export function commandsRun(command: string, args: Args): string[] {
+  const action = command === "find" ? findCommand(args.action) : undefined;
+  return action ? [command, action] : [command];
 }
