@@ -146,22 +146,15 @@ pub fn wire(command: Cmd) -> Result<Wire> {
             values: some(vec![name]),
             ..Args::default()
         },
-        SetOp::Credentials { username, password } => {
-            let clear = username == "clear" && password.is_none();
-            require(
-                clear || password.is_some(),
-                "set credentials USER PASS, or clear",
-            )?;
-            Args {
-                field: some("credentials"),
-                values: some(if clear {
-                    vec![]
-                } else {
-                    vec![username, password.unwrap_or_default()]
-                }),
-                ..Args::default()
-            }
-        }
+        SetOp::Credentials { username, password } => Args {
+            field: some("credentials"),
+            values: some(match password {
+                Some(password) => vec![username, password],
+                None if username == "clear" => vec![],
+                None => return Err(invalid("set credentials USER PASS, or clear")),
+            }),
+            ..Args::default()
+        },
         SetOp::Offline { state } => Args {
             field: some("offline"),
             values: some(vec![name_of(state)]),
@@ -172,19 +165,19 @@ pub fn wire(command: Cmd) -> Result<Wire> {
             longitude,
             accuracy,
         } => {
-            let values = if latitude == "clear" && longitude.is_none() {
-                vec![]
-            } else {
-                let longitude =
-                    longitude.ok_or_else(|| invalid("set geo needs LATITUDE LONGITUDE"))?;
-                let mut values = vec![
-                    coordinate(&latitude, -90.0..=90.0, "latitude")?,
-                    coordinate(&longitude, -180.0..=180.0, "longitude")?,
-                ];
-                if let Some(a) = accuracy {
-                    values.push(coordinate(&a, 0.0..=1e6, "accuracy")?);
+            let values = match longitude {
+                None if latitude == "clear" => vec![],
+                None => return Err(invalid("set geo needs LATITUDE LONGITUDE")),
+                Some(longitude) => {
+                    let mut values = vec![
+                        coordinate(&latitude, -90.0..=90.0, "latitude")?,
+                        coordinate(&longitude, -180.0..=180.0, "longitude")?,
+                    ];
+                    if let Some(a) = accuracy {
+                        values.push(coordinate(&a, 0.0..=1e6, "accuracy")?);
+                    }
+                    values
                 }
-                values
             };
             Args {
                 field: some("geo"),
