@@ -290,9 +290,9 @@ test("new task tabs join one session group in the group window", async () => {
     },
   });
   const tabs = new TabBadges(() => {});
-  assert.equal((await tabs.create(current)).grouped, true);
+  assert.equal((await tabs.openTab(current)).grouped, true);
   assert.equal(current.groupId, 5);
-  assert.equal((await tabs.create(current)).grouped, true);
+  assert.equal((await tabs.openTab(current)).grouped, true);
   assert.deepEqual(grouped, [
     {tabIds: [100], createProperties: {windowId: 9}},
     {tabIds: [101], groupId: 5},

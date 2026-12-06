@@ -23,8 +23,8 @@ export class TabBadges {
 
   constructor(private log: (cause: unknown) => void) {}
 
-  /** A background tab in the session group; `window` opens an unfocused agent window. */
-  async create(
+  /** Opens a background tab in the session group; `window` opens an unfocused agent window. */
+  async openTab(
     session: Session,
     window = false,
   ): Promise<{tab: browser.tabs.Tab; grouped: boolean}> {
