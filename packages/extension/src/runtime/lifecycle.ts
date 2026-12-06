@@ -29,6 +29,7 @@ import {
   armed,
   badges,
   content,
+  flags,
   logError,
   refs,
   save,
@@ -48,7 +49,7 @@ import {NOTICE, dismiss} from "@extension/runtime/notifications";
 import {framesOf} from "@extension/runtime/page/bridge";
 
 export async function syncHooks(tabId: number, frameId?: number): Promise<void> {
-  const active = trackers(tabId).filter((session) => !session.held);
+  const active = flags.paused ? [] : trackers(tabId).filter((session) => !session.held);
   const geo = active.find((session) => session.geo)?.geo ?? null;
   const media = Object.assign({}, ...active.map((session) => session.mediaFeatures || {}));
   const message: ContentMessage = {type: "af:hooks", armed: armed(tabId), geo, media};
@@ -209,9 +210,10 @@ export async function setPaused(paused: boolean): Promise<{paused: boolean}> {
         browser.tabs
           .sendMessage(tab.nativeTabId, {type: "af:pause"} satisfies ContentMessage)
           .catch(() => {});
-  } else
-    for (const session of sessions.values())
-      for (const tab of session.tabs) await syncHooks(tab.nativeTabId);
+  }
+  // Geolocation and media emulation end with the pause and come back with resume.
+  for (const session of sessions.values())
+    for (const tab of session.tabs) await syncHooks(tab.nativeTabId);
   return {paused};
 }
 /** Ends a session. Per-session state is dropped by the sessionClosed hooks. */

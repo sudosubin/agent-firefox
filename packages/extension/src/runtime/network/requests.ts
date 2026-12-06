@@ -43,6 +43,8 @@ const fulfilled = new Set<string>();
 function shape(
   event: browser.webRequest._OnBeforeRequestDetails,
 ): browser.webRequest.BlockingResponse {
+  // Paused, the human browses as if every task were held: nothing is blocked or rewritten.
+  if (flags.paused) return {};
   const decision = verdict(sessions.values(), event.tabId, event.url, event.type);
   // Cancelled requests are recorded as failed by the metadata listeners.
   if (decision.kind === "cancel") return {cancel: true};
@@ -113,7 +115,7 @@ function fulfillHeaders(
 function addHeaders(
   event: browser.webRequest._OnBeforeSendHeadersDetails,
 ): browser.webRequest.BlockingResponse {
-  const extra = extraHeaders(sessions.values(), event.tabId);
+  const extra = flags.paused ? undefined : extraHeaders(sessions.values(), event.tabId);
   if (!extra) return {};
   const names = new Set(Object.keys(extra).map((name) => name.toLowerCase()));
   return {

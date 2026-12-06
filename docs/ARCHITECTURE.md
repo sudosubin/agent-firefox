@@ -97,6 +97,7 @@ stateDiagram-v2
 
 - Human input or navigation in a task tab holds the task. Reload and back/forward also count as human outside agent commands.
 - A global pause and `request-help` are released only in the popup.
+- While paused, task tabs browse as if every task were held: no domain blocking, routes, offline mode, extra headers, or geolocation and media emulation.
 - Refs pin their original node and document; stale targets and uncertain mutations are never retried.
 - Only text editing is trusted `input`; other input is synthetic events.
 - The native host runs with the OS user's rights and is not a sandbox against other processes of that user.
