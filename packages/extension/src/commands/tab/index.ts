@@ -186,14 +186,15 @@ export const handlers: Handlers = {
   },
   "tab.return": {
     targetsTab: true,
+    ownedTarget: true,
     session: async ({session, target}) => returnTab(session, target || (await selected(session))),
   },
   "tab.keep": {
     targetsTab: true,
+    ownedTarget: true,
     session: async ({session, target, args}) => {
-      const tab = target || (await selected(session));
-      assertTabContainer(session, tab);
-      return keepTab(tab, args.action || "default");
+      assertControl(session);
+      return keepTab(target || (await selected(session)), args.action || "default");
     },
   },
 };
