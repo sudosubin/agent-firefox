@@ -43,9 +43,6 @@ impl Context {
         stats
     }
 }
-pub fn limits() -> Value {
-    Limits::default().json()
-}
 /// Before the runtime exists: a refused handshake is one native frame, then exit.
 fn refuse(error: &Error) -> Result<()> {
     let mut stdout = io::stdout().lock();
@@ -308,13 +305,5 @@ mod tests {
         assert!(!tx.is_closed());
         drop(rx);
         assert!(tx.is_closed());
-    }
-    #[test]
-    fn default_limits_are_explicit_and_finite() {
-        let v = limits();
-        assert_eq!(v["queue"], 8);
-        assert_eq!(v["connections"], 128);
-        assert_eq!(v["responseSlots"], 4);
-        assert_eq!(v["bindings"], 4096);
     }
 }

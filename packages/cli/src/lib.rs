@@ -65,10 +65,6 @@ fn print(value: &Value, json_mode: bool) {
 fn internal(argv: &[String]) -> Option<Result<()>> {
     match argv.first().map(String::as_str)? {
         "--internal-native" => Some(host::run()),
-        "--internal-host-limits" => {
-            println!("{}", host::limits());
-            Some(Ok(()))
-        }
         _ => None,
     }
 }

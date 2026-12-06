@@ -12,32 +12,13 @@ use std::{
     os::unix::{fs::PermissionsExt, net::UnixStream, process::ExitStatusExt},
     path::{Path, PathBuf},
     process::{Child, ChildStdin, ExitStatus, Stdio},
-    sync::{
-        OnceLock,
-        mpsc::{Receiver, RecvTimeoutError},
-    },
+    sync::mpsc::{Receiver, RecvTimeoutError},
     thread,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 use tempfile::TempDir;
 
 const REPLY: Duration = Duration::from_secs(8);
-
-/// The host's fixed budgets (`--internal-host-limits`), read once per test binary.
-fn limits() -> &'static Value {
-    static LIMITS: OnceLock<Value> = OnceLock::new();
-    LIMITS.get_or_init(|| {
-        let output = run(
-            &mut cli(["--internal-host-limits"]),
-            Duration::from_secs(10),
-        );
-        serde_json::from_str(&output.stdout).unwrap()
-    })
-}
-/// A limit in milliseconds, as a duration.
-fn budget(name: &str) -> Duration {
-    Duration::from_millis(limits()[name].as_u64().unwrap())
-}
 
 fn uuid() -> String {
     uuid::Uuid::new_v4().to_string()
@@ -196,6 +177,10 @@ impl Fixture {
         assert_eq!(result["success"], true, "{result}");
         result["data"].clone()
     }
+    /// One of the host's fixed budgets, from host.stats.
+    fn limit(&self, profile: &str, name: &str) -> u64 {
+        self.stats(profile)["limits"][name].as_u64().unwrap()
+    }
     /// Waits up to five seconds for PREDICATE.
     fn until(&self, mut predicate: impl FnMut() -> bool) {
         poll(Duration::from_secs(5), || predicate().then_some(()))
@@ -274,9 +259,9 @@ fn a_duplicate_host_is_refused_closing_stdin_removes_the_socket_and_bound_sessio
 #[test]
 fn response_slots_stay_charged_through_stalled_client_writes_and_an_excess_result_waits() {
     let fixture = Fixture::new();
-    let slots = limits()["responseSlots"].as_u64().unwrap();
     let a = uuid();
     let mut host = Host::started(fixture.path(), &a, &[]);
+    let slots = fixture.limit(&a, "responseSlots");
     let big = "x".repeat(4 * 1024 * 1024);
     // Clients that never read: each held 4 MiB result fills its socket buffer.
     let mut stalled = Vec::new();
@@ -306,7 +291,11 @@ fn an_incomplete_request_expires_rather_than_occupying_admission_forever() {
     let a = uuid();
     let _host = Host::started(fixture.path(), &a, &[]);
     // The host's own budget sets this test's length.
-    let expiry = budget("partialFrameMs").min(budget("handshakeMs"));
+    let expiry = Duration::from_millis(
+        fixture
+            .limit(&a, "partialFrameMs")
+            .min(fixture.limit(&a, "handshakeMs")),
+    );
     let started = Instant::now();
     let mut partial = fixture.open(&a);
     partial.stream.write_all(b"{").unwrap();
@@ -324,9 +313,11 @@ fn an_incomplete_request_expires_rather_than_occupying_admission_forever() {
 #[test]
 fn a_connection_flood_stays_at_three_host_threads_and_sigterm_still_removes_the_socket() {
     let fixture = Fixture::new();
-    let connections = limits()["connections"].as_u64().unwrap();
     let a = uuid();
     let mut host = Host::started(fixture.path(), &a, &[]);
+    let connections = fixture.limit(&a, "connections");
+    // Only the stats request's own connection is left before the flood starts.
+    fixture.until(|| fixture.stats(&a)["connections"] == 1);
     // Accepts are in order on one thread: a probe served after all but one of the flood proves them admitted;
     // its freed slot then takes the last flood connection, so the next must be refused.
     let mut flood: Vec<Lines> = (1..connections).map(|_| fixture.open(&a)).collect();
