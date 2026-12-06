@@ -53,12 +53,12 @@ pub fn pair(p: &Parsed) -> Result<Value> {
             }
         }
     }
-    let path = runtime::home()?.join("client.token");
+    let path = runtime::client_token_path()?;
     write_private(&path, secret.as_bytes())?;
     Ok(json!({"paired": true, "name": name, "tokenFile": path}))
 }
 pub fn unpair(p: &Parsed) -> Result<Value> {
-    let path = runtime::home()?.join("client.token");
+    let path = runtime::client_token_path()?;
     let revoked = match runtime::client_token()? {
         Some(secret) => {
             p.request(name::PAIR_REVOKE, token(&secret))?;

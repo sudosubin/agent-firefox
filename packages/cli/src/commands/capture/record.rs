@@ -10,7 +10,7 @@ use crate::{
 };
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde_json::{Map, Value, json};
-use std::fs::{self};
+use std::{fs, path::PathBuf};
 
 pub(crate) fn record_start(p: &Parsed) -> Result<Value> {
     let path = crate::files::absolute(p.output.as_deref().unwrap_or(""))?;
@@ -28,22 +28,28 @@ pub(crate) fn record_start(p: &Parsed) -> Result<Value> {
         )?;
     }
     let started = p.request(name::RECORD_START, Args::default())?;
-    write_private(
-        &dir("recordings")?.join(format!("{}.path", p.flags.session)),
-        text.as_bytes(),
-    )?;
+    write_private(&recording_marker(&p.flags.session)?, text.as_bytes())?;
     Ok(json!({"recording": true, "path": path, "fps": started["fps"]}))
 }
-/// trace/record stop: fetch the artifact and write it privately.
-pub(crate) fn artifact(p: &Parsed) -> Result<Value> {
+/// Where record start leaves its PATH for record stop.
+fn recording_marker(session: &str) -> Result<PathBuf> {
+    Ok(dir("recordings")?.join(format!("{session}.path")))
+}
+/// A recording's PATH marker, which `doctor --fix` removes once stale.
+pub(crate) fn is_recording_marker(name: &str) -> bool {
+    name.ends_with(".path")
+}
+pub(crate) fn record_stop(p: &Parsed) -> Result<Value> {
+    let started = fs::read_to_string(recording_marker(&p.flags.session)?).ok();
+    save_artifact(p, "record", p.output.clone().or(started))
+}
+pub(crate) fn trace_stop(p: &Parsed) -> Result<Value> {
+    save_artifact(p, "trace", p.output.clone())
+}
+/// Fetches the stopped artifact and writes it privately, to PATH or under `artifacts/`.
+fn save_artifact(p: &Parsed, prefix: &str, path: Option<String>) -> Result<Value> {
     let mut data = p.request(&p.command, Args::default())?;
-    let default = match p.command.as_str() {
-        name::RECORD_STOP => {
-            fs::read_to_string(dir("recordings")?.join(format!("{}.path", p.flags.session))).ok()
-        }
-        _ => None,
-    };
-    let path = match p.output.clone().or(default) {
+    let path = match path {
         Some(path) => crate::files::absolute(&path)?,
         None => {
             // The extension names the suffix: never let it leave the directory.
@@ -54,11 +60,7 @@ pub(crate) fn artifact(p: &Parsed) -> Result<Value> {
             {
                 return Err(Error::new("invalid_artifact", "Invalid artifact extension"));
             }
-            dir("artifacts")?.join(format!(
-                "{}-{}.{extension}",
-                p.command.split('.').next().unwrap_or("artifact"),
-                now(),
-            ))
+            dir("artifacts")?.join(format!("{prefix}-{}.{extension}", now()))
         }
     };
     // Strip the payload instead of cloning: it is the whole base64 recording (~14 MB).

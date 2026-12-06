@@ -1,6 +1,6 @@
 //! Artifacts: screenshot, pdf, record, trace, vitals, a11y.
 pub(crate) mod image;
-mod record;
+pub(crate) mod record;
 use super::{common::*, spec::name};
 use crate::{
     cli::{Parsed, Wire},
@@ -133,7 +133,7 @@ pub fn wire(command: Cmd) -> Result<Wire> {
             op: TraceOp::Stop { path },
         } => Wire::new(name::TRACE_STOP, Args::default())
             .output(path)
-            .runs(record::artifact),
+            .runs(record::trace_stop),
         Cmd::Record {
             op: RecordOp::Start { path, url },
         } => Wire::new(name::RECORD_START, args(|a| a.url = url.into()))
@@ -143,7 +143,7 @@ pub fn wire(command: Cmd) -> Result<Wire> {
             op: RecordOp::Stop { path },
         } => Wire::new(name::RECORD_STOP, Args::default())
             .output(path)
-            .runs(record::artifact),
+            .runs(record::record_stop),
     })
 }
 

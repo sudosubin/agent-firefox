@@ -103,6 +103,10 @@ fn read_private(path: &Path, refuse: fn() -> Error) -> Result<Option<String>> {
     file.read_to_string(&mut text)?;
     Ok(Some(text))
 }
+/// Where `agent-firefox pair` keeps the client token.
+pub fn client_token_path() -> Result<PathBuf> {
+    Ok(home()?.join("client.token"))
+}
 /// AGENT_FIREFOX_TOKEN, else the token file written by `agent-firefox pair`; None if never paired.
 pub fn client_token() -> Result<Option<String>> {
     if let Some(token) = env::var("AGENT_FIREFOX_TOKEN")
@@ -117,7 +121,7 @@ pub fn client_token() -> Result<Option<String>> {
             "client.token must be a private regular file owned by this user",
         )
     };
-    Ok(read_private(&home()?.join("client.token"), refuse)?
+    Ok(read_private(&client_token_path()?, refuse)?
         .map(|text| text.trim().to_owned())
         .filter(|token| !token.is_empty()))
 }

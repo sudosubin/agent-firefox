@@ -14,6 +14,10 @@ use std::{
     path::{Path, PathBuf},
 };
 
+/// A capture marker or step log, which `close` and `doctor --fix` remove.
+pub(crate) fn is_capture_file(name: &str) -> bool {
+    name.starts_with(".capture-") || (name.starts_with(".steps-") && name.ends_with(".jsonl"))
+}
 fn log(session: &str) -> Result<PathBuf> {
     Ok(dir("flows")?.join(format!(".steps-{session}.jsonl")))
 }
@@ -40,7 +44,7 @@ pub(crate) fn end_capture(session: Option<&str>) {
         let name = entry.file_name().to_string_lossy().into_owned();
         let ours = match session {
             Some(s) => name == format!(".capture-{s}") || name == format!(".steps-{s}.jsonl"),
-            None => name.starts_with(".capture-") || name.starts_with(".steps-"),
+            None => is_capture_file(&name),
         };
         if ours {
             let _ = fs::remove_file(entry.path());

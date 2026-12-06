@@ -1,5 +1,6 @@
 //! doctor --fix and upgrade.
 use crate::commands::spec::name;
+use crate::commands::{automation::flow::is_capture_file, capture::record::is_recording_marker};
 use crate::{
     cli::Parsed,
     protocol::{dto::Args, *},
@@ -25,10 +26,9 @@ pub(crate) fn doctor_fix(p: &Parsed) -> Result<Value> {
         for entry in fs::read_dir(&base).into_iter().flatten().flatten() {
             let name = entry.file_name().to_string_lossy().into_owned();
             let ours = if folder == "recordings" {
-                name.ends_with(".path")
+                is_recording_marker(&name)
             } else {
-                (name.starts_with(".steps-") && name.ends_with(".jsonl"))
-                    || name.starts_with(".capture-")
+                is_capture_file(&name)
             };
             if !ours {
                 continue;
