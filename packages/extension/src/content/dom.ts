@@ -27,16 +27,19 @@ export function children(element: HTMLElement): HTMLElement[] {
       : [];
   return [...(assigned.length ? assigned : (shadow(element) || element).children)] as HTMLElement[];
 }
+/** ROOT and what it renders, in document order, up to LIMITS.domNodes. */
 export function descendants(root: HTMLElement): HTMLElement[] {
   const output: HTMLElement[] = [],
-    seen = new Set<Element>();
-  function walk(node: HTMLElement): void {
-    if (!node || seen.has(node) || output.length >= LIMITS.domNodes) return;
+    seen = new Set<Element>(),
+    stack = [root];
+  while (stack.length && output.length < LIMITS.domNodes) {
+    const node = stack.pop()!;
+    if (!node || seen.has(node)) continue;
     seen.add(node);
     output.push(node);
-    for (const child of children(node)) walk(child);
+    const next = children(node);
+    for (let i = next.length - 1; i >= 0; i--) stack.push(next[i]);
   }
-  walk(root);
   return output;
 }
 /** Rendered with a box, not transparent, and not visibility: hidden itself. */

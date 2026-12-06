@@ -52,15 +52,18 @@ export function snapshotDocument(args: Args, refs: DocumentRefs): DocumentSnapsh
     const style = getComputedStyle(element);
     return style.display === "contents" || style.visibility === "hidden" ? "descend" : false;
   };
-  function walk(element: HTMLElement, depth: number): void {
-    if (seen.has(element)) return;
+  // Depth-first in document order with an explicit stack: page nesting cannot exhaust ours.
+  const stack: [HTMLElement, number][] = [[root, 0]];
+  while (stack.length) {
+    const [element, depth] = stack.pop()!;
+    if (seen.has(element)) continue;
     seen.add(element);
     if (++visited > LIMITS.domNodes || entries.length >= LIMITS.snapshotEntries) {
       truncated = true;
-      return;
+      break;
     }
     const state = !UNRENDERED.has(element.localName) && shown(element);
-    if (!state) return;
+    if (!state) continue;
     const elementRole = state === true && role(element),
       include = elementRole && (!args.interactive || interactiveRoles.has(elementRole));
     if (include && depth <= maxDepth) {
@@ -99,10 +102,11 @@ export function snapshotDocument(args: Args, refs: DocumentRefs): DocumentSnapsh
         });
       }
     }
-    if (depth > maxDepth) return;
-    for (const child of children(element)) walk(child, depth + (include ? 1 : 0));
+    if (depth > maxDepth) continue;
+    const below = depth + (include ? 1 : 0),
+      next = children(element);
+    for (let i = next.length - 1; i >= 0; i--) stack.push([next[i], below]);
   }
-  walk(root, 0);
   refs.prune();
   return {documentId: refs.documentId, entries, truncated, visited};
 }
