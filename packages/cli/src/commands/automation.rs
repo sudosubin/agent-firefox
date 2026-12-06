@@ -6,6 +6,7 @@ use super::spec::{batch_allowed, name};
 use super::store::{clear, listing};
 use crate::{
     cli::{Global, Wire, parse_with_globals},
+    files,
     protocol::{
         Result,
         dto::{Args, BatchCommand, SafeInteger, some},
@@ -252,12 +253,8 @@ pub(crate) fn words(line: &str) -> Result<Vec<String>> {
 }
 
 pub(crate) fn batch_stdin() -> Result<String> {
-    use std::io::Read;
-    const MAX: u64 = 1024 * 1024;
-    let mut text = String::new();
-    // Read one byte past MAX: a silent cut could turn the last line into another command.
-    let read = std::io::stdin().take(MAX + 1).read_to_string(&mut text)?;
-    require(read as u64 <= MAX, "Batch input exceeds 1 MiB")?;
+    // Refused past 1 MiB: a silent cut could turn the last line into another command.
+    let text = files::read_limited(std::io::stdin(), 1024 * 1024, "Batch input exceeds 1 MiB")?;
     if text.trim_start().starts_with('[') {
         return Ok(text);
     }

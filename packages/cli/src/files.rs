@@ -2,7 +2,7 @@
 use crate::protocol::*;
 use std::{
     fs,
-    io::Write,
+    io::{Read, Write},
     os::unix::fs::PermissionsExt,
     path::{Path, PathBuf},
 };
@@ -25,6 +25,19 @@ pub fn assert_output(p: impl AsRef<Path>, overwrite: bool) -> Result<PathBuf> {
         ));
     }
     Ok(p)
+}
+/// UTF-8 text of at most `max` bytes; reads at most `max` + 1, so an endless source is refused.
+pub fn read_limited(reader: impl Read, max: usize, message: &str) -> Result<String> {
+    let mut data = Vec::new();
+    reader.take(max as u64 + 1).read_to_end(&mut data)?;
+    require(data.len() <= max, message)?;
+    String::from_utf8(data).map_err(|_| {
+        std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            "stream did not contain valid UTF-8",
+        )
+        .into()
+    })
 }
 /// A private (0600) temp file beside the destination: replaces it on commit, removes itself if dropped.
 pub struct AtomicFile {

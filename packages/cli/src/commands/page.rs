@@ -2,6 +2,7 @@
 use super::{common::*, spec::name};
 use crate::{
     cli::{Parsed, Wire},
+    files,
     protocol::{
         Result,
         dto::{Args, SafeInteger, some},
@@ -164,7 +165,7 @@ pub fn wire(command: Cmd) -> Result<Wire> {
                     let text = match input {
                         None => "{}".to_owned(),
                         Some(input) => match input.strip_prefix('@') {
-                            Some(path) => read_limited(path, MAX_SCRIPT, LIMIT)?,
+                            Some(path) => read_script(path, LIMIT)?,
                             None => input,
                         },
                     };
@@ -233,7 +234,7 @@ pub fn prelude(p: &Parsed) -> Result<Vec<Value>> {
         .flags
         .init_scripts
         .iter()
-        .map(|path| read_limited(path, MAX_SCRIPT, LIMIT))
+        .map(|path| read_script(path, LIMIT))
         .collect::<Result<Vec<_>>>()?;
     let fresh = p.request(name::SESSION_INFO, Args::default()).is_err();
     if fresh {
@@ -270,52 +271,26 @@ pub fn prelude(p: &Parsed) -> Result<Vec<Value>> {
 /// Eval source, init scripts and WebMCP tool input share one limit.
 const MAX_SCRIPT: usize = 64 * 1024;
 
-/// A UTF-8 file of at most `max` bytes; reads at most `max` + 1, so endless files (/dev/zero) are refused.
-fn read_limited(path: &str, max: usize, message: &str) -> Result<String> {
-    use std::io::Read;
-    let mut data = Vec::new();
-    std::fs::File::open(path)?
-        .take(max as u64 + 1)
-        .read_to_end(&mut data)?;
-    require(data.len() <= max, message)?;
-    String::from_utf8(data).map_err(|_| {
-        std::io::Error::new(
-            std::io::ErrorKind::InvalidData,
-            "stream did not contain valid UTF-8",
-        )
-        .into()
-    })
+/// A UTF-8 file of at most MAX_SCRIPT bytes; endless files (/dev/zero) are refused.
+fn read_script(path: &str, message: &str) -> Result<String> {
+    files::read_limited(std::fs::File::open(path)?, MAX_SCRIPT, message)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     #[test]
-    fn read_limited_refuses_oversized_files_without_loading_them() {
+    fn read_script_refuses_oversized_files_without_loading_them() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("s.js");
         let path = path.to_str().unwrap();
         std::fs::write(path, "x".repeat(MAX_SCRIPT)).unwrap();
-        assert_eq!(
-            read_limited(path, MAX_SCRIPT, "big").unwrap().len(),
-            MAX_SCRIPT
-        );
+        assert_eq!(read_script(path, "big").unwrap().len(), MAX_SCRIPT);
         std::fs::write(path, "x".repeat(MAX_SCRIPT + 1)).unwrap();
-        assert_eq!(
-            read_limited(path, MAX_SCRIPT, "big").unwrap_err().message,
-            "big"
-        );
+        assert_eq!(read_script(path, "big").unwrap_err().message, "big");
         // An endless device stops after MAX_SCRIPT + 1 bytes.
-        assert_eq!(
-            read_limited("/dev/zero", MAX_SCRIPT, "big")
-                .unwrap_err()
-                .message,
-            "big"
-        );
+        assert_eq!(read_script("/dev/zero", "big").unwrap_err().message, "big");
         std::fs::write(path, [0xff, 0xfe]).unwrap();
-        assert_eq!(
-            read_limited(path, MAX_SCRIPT, "big").unwrap_err().code,
-            "io_error"
-        );
+        assert_eq!(read_script(path, "big").unwrap_err().code, "io_error");
     }
 }
