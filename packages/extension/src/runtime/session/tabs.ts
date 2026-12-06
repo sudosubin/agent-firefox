@@ -78,6 +78,8 @@ export function resolveTabTarget(session: Session | undefined, target: string): 
   return record.nativeTabId;
 }
 export function assignLabel(session: Session, record: TaskTab, label: string): void {
+  if (TAB_ID.test(label))
+    throw new AgentError("invalid_arguments", `Label "${label}" looks like a tab ID`, "none");
   const owner = session.tabs.find((tab) => tab.label === label);
   if (owner && owner !== record)
     throw new AgentError("label_in_use", `Label "${label}" already names another tab`, "none");
