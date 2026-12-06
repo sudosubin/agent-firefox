@@ -53,6 +53,21 @@ test("request shaping applies policy, offline and routes only to unheld task tab
   assert.equal(removeRoute(routed), 3);
   assert(globMatches("https://*.test/*", "https://a.test/x"));
   assert(!globMatches("https://a.test/", "https://a.test/x"));
+  for (const [pattern, url, expected] of [
+    ["*", "", true],
+    ["a*a", "a", false],
+    ["a*a", "aa", true],
+    ["*.json", "https://a.test/x.json", true],
+    ["*/api/*/v1", "https://a.test/api/x/v1/v1", true],
+    ["https://a.test/*/b*c", "https://a.test/x/bxc", true],
+    ["https://a.test/*/b*c", "https://a.test/x/cb", false],
+    ["a.b", "axb", false],
+  ] as const)
+    assert.equal(globMatches(pattern, url), expected, pattern + " " + url);
+  // A near miss that makes a `.*` regex backtrack exponentially.
+  const started = performance.now();
+  assert(!globMatches("*/api/*/api/*/api/*.json", "https://a.test/" + "api/".repeat(500)));
+  assert(performance.now() - started < 100);
   routed.headers = {"X-Agent": "1"};
   assert.deepEqual(extraHeaders([routed], 2), {"X-Agent": "1"});
   assert.equal(extraHeaders([routed], 1), undefined);

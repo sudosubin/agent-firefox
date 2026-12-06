@@ -46,10 +46,25 @@ export function resourceTypes(names: string[] | undefined): string[] | undefined
   return [...new Set(types)];
 }
 const MAX_ROUTES = 32;
-/** `*` matches any run of characters; everything else is literal. Routes and `wait --url` share it. */
+/**
+ * `*` matches any run of characters; everything else is literal. Routes and `wait --url` share it.
+ * Each literal part takes its leftmost match, so a page-chosen URL costs linear scans, never
+ * the exponential backtracking a `.*` regex can hit.
+ */
 export function globMatches(pattern: string, url: string): boolean {
-  const source = pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replaceAll("*", ".*");
-  return new RegExp("^" + source + "$").test(url);
+  const parts = pattern.split("*");
+  const head = parts.shift()!;
+  if (!parts.length) return url === head;
+  const tail = parts.pop()!;
+  const end = url.length - tail.length;
+  if (end < head.length || !url.startsWith(head) || !url.endsWith(tail)) return false;
+  let at = head.length;
+  for (const part of parts) {
+    const found = url.indexOf(part, at);
+    if (found < 0 || found + part.length > end) return false;
+    at = found + part.length;
+  }
+  return true;
 }
 export function addRoute(session: Session, route: Route): Route[] {
   if (!route.url || (route.action !== "abort" && route.action !== "fulfill"))
@@ -85,7 +100,7 @@ export function verdict(
       return {kind: "cancel", reason: "policy"};
     if (session.offline) return {kind: "cancel", reason: "offline"};
     const route = session.routes?.find(
-      (item) => globMatches(item.url, url) && (!item.types || item.types.includes(type)),
+      (item) => (!item.types || item.types.includes(type)) && globMatches(item.url, url),
     );
     if (route?.action === "abort") return {kind: "cancel", reason: "route"};
     if (route) fulfill ??= route;

@@ -31,6 +31,7 @@ browser.webRequest.onCompleted.addListener((event) => {
   recordNetwork(event, "complete");
 }, networkFilter);
 browser.webRequest.onErrorOccurred.addListener((event) => {
+  fulfilled.delete(event.requestId);
   recordNetwork(event, "failed");
 }, networkFilter);
 browser.webRequest.onBeforeRedirect.addListener((event) => {
@@ -149,6 +150,7 @@ export function updatePolicyListener(): void {
   } else if (!needed.requests && requests) {
     browser.webRequest.onBeforeRequest.removeListener(shape);
     browser.webRequest.onHeadersReceived.removeListener(fulfillHeaders);
+    fulfilled.clear();
   }
   const headers = browser.webRequest.onBeforeSendHeaders.hasListener(addHeaders);
   if (needed.headers && !headers)
