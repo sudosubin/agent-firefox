@@ -15,7 +15,7 @@ import {
   type Rpc,
 } from "@extension/protocol/index";
 import {runBatch} from "@extension/commands/automation/batch";
-import {NetworkLog, safeUrl} from "@extension/runtime/network/log";
+import {BODY_LIMIT, NetworkLog, safeUrl} from "@extension/runtime/network/log";
 import {COMMANDS} from "@extension/protocol/generated/constants";
 import {References} from "@extension/runtime/page/references";
 import {canAct, type Session} from "@extension/runtime/session/index";
@@ -260,6 +260,20 @@ test("network metadata ring: redaction, completion, filtering, clear/stop and bo
   assert.throws(() => log.entry(1), /No captured request/);
   log.clear();
   assert.equal(log.read().requests.length, 0);
+});
+test("evicted entries return their body bytes to the capture budget", () => {
+  const log = new NetworkLog(),
+    event = {tabId: 1, url: "https://example.test/", method: "GET", type: "xhr", timeStamp: 0};
+  log.bodies = true;
+  // Small bodies past the budget: the ones still held cannot free room for a large one.
+  const count = 5000;
+  for (let i = 0; i < count; i++) {
+    log.start({...event, requestId: String(i)});
+    log.body(String(i), [new Uint8Array(1024)], 1024, false);
+  }
+  log.start({...event, requestId: "large"});
+  log.body("large", [new Uint8Array(BODY_LIMIT)], BODY_LIMIT, false);
+  assert.equal((log.entry(count + 1).body as {captured: number}).captured, BODY_LIMIT);
 });
 test("cookie input is validated strictly before any cookie write", () => {
   assert.deepEqual(validateCookie({name: "a", value: "b", path: "/", sameSite: "lax"}), {

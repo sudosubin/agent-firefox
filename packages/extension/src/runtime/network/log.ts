@@ -106,6 +106,7 @@ export class NetworkLog {
     if (this.entries.length > LIMITS.networkEntries) {
       const old = this.entries.shift()!;
       this.raw.delete(old.id);
+      this.bodyBytes -= old.body?.captured ?? 0;
       if (this.pending.get(old.requestId) === old) this.pending.delete(old.requestId);
       this.dropped++;
     }
