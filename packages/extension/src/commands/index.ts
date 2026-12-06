@@ -73,7 +73,11 @@ export async function dispatch(rpc: Rpc): Promise<Output> {
   if (handler?.unpaired) return handler.unpaired(rpc);
   await pairing.assert(rpc.clientToken);
   if (flags.paused && !allowedWhilePaused(command, args))
-    throw new AgentError("automation_paused", "Resume in the extension UI", "none");
+    throw new AgentError(
+      "automation_paused",
+      "Resume automation in the Firefox extension UI",
+      "none",
+    );
   handler?.prepare?.(rpc);
   if (handler?.profile) return handler.profile(rpc, dispatch);
   const existing = sessions.get(rpc.session);

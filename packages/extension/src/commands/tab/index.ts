@@ -25,7 +25,7 @@ import {
 } from "@extension/runtime/session-tabs";
 import {assertControl, badges, flags, logError, save, sessions} from "@extension/runtime/state";
 import {deadlineOf, sleep} from "@extension/runtime/time";
-import {askHuman, dismiss} from "@extension/runtime/notifications";
+import {NOTICE, askHuman, dismiss} from "@extension/runtime/notifications";
 /** The human approves a borrow in the popup first, unless borrowing without asking is on. */
 async function borrowTab(
   session: Session,
@@ -58,7 +58,7 @@ async function waitForApproval(session: Session, tab: browser.tabs.Tab, rpc: Rpc
     };
     await save();
     await askHuman(
-      "af-borrow:" + session.name,
+      NOTICE.borrow(session.name),
       `agent-firefox: "${session.name}" asks to use a tab`,
       `"${session.borrow.title}" — approve or deny in the extension popup`,
     );
@@ -76,7 +76,7 @@ async function waitForApproval(session: Session, tab: browser.tabs.Tab, rpc: Rpc
   }
   const approved = flags.autoBorrow || session.borrow?.decision === true;
   session.borrow = undefined;
-  await dismiss("af-borrow:" + session.name);
+  await dismiss(NOTICE.borrow(session.name));
   if (!approved) {
     await save();
     throw new AgentError("borrow_denied", "The human declined the tab borrow", "none");

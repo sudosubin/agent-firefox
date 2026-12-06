@@ -43,7 +43,7 @@ import {
   navigationEnded,
   navigationStarted,
 } from "@extension/runtime/attribution";
-import {dismiss} from "@extension/runtime/notifications";
+import {NOTICE, dismiss} from "@extension/runtime/notifications";
 import {framesOf} from "@extension/runtime/content-bridge";
 
 export async function syncHooks(tabId: number, frameId?: number): Promise<void> {
@@ -192,7 +192,7 @@ export async function handBack(session: Session): Promise<void> {
   release(session);
   content.clear(undefined, session.nonce);
   refs.clearSession(session.nonce);
-  await dismiss("af-help:" + session.name);
+  await dismiss(NOTICE.help(session.name));
   await refresh(session);
 }
 /** The global pause: content commands stop at once and every task tab drops agent control. */
@@ -235,7 +235,8 @@ export async function closeTask(session: Session): Promise<Record<string, unknow
     await syncHooks(id);
     await badges.paintTab(sessions.values(), id);
   }
-  await dismiss("af-help:" + session.name);
+  await dismiss(NOTICE.help(session.name));
+  await dismiss(NOTICE.borrow(session.name));
   await save();
   return {closed, preserved};
 }

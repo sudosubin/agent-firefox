@@ -42,6 +42,8 @@ export function checkPolicy(session: Session, command: string): void {
       "none",
     );
 }
+/** How long a held command waits for confirm or deny. */
+const HOLD_MS = 5 * 60_000;
 /** Actions held by --confirm-actions until "confirm ID" (or dropped by "deny ID"), by session nonce. */
 export class Confirmations {
   private pending = new Map<string, {nonce: string; rpc: Rpc; at: number}>();
@@ -53,21 +55,21 @@ export class Confirmations {
   hold(session: Session, rpc: Rpc): never {
     const now = Date.now();
     for (const [id, entry] of this.pending)
-      if (now - entry.at > 5 * 60_000 || this.pending.size >= 16) this.pending.delete(id);
+      if (now - entry.at > HOLD_MS || this.pending.size >= 16) this.pending.delete(id);
     const id = "c" + crypto.randomUUID().slice(0, 8);
     this.pending.set(id, {nonce: session.nonce, rpc, at: now});
     throw new AgentError(
       "confirmation_required",
       `"${rpc.command}" is held: run "confirm ${id}" to perform it or "deny ${id}"`,
       "none",
-      {id, command: rpc.command, expiresInMs: 5 * 60_000},
+      {id, command: rpc.command, expiresInMs: HOLD_MS},
     );
   }
   take(session: Session, rpc: Rpc): Rpc {
     const id = rpc.args.token || "";
     const entry = this.pending.get(id);
     this.pending.delete(id);
-    if (!entry || entry.nonce !== session.nonce || Date.now() - entry.at > 5 * 60_000)
+    if (!entry || entry.nonce !== session.nonce || Date.now() - entry.at > HOLD_MS)
       throw new AgentError("confirmation_not_found", "No pending action with this ID", "none");
     const next = {...entry.rpc, deadline: rpc.deadline, timeout: rpc.timeout};
     this.approved.add(next);

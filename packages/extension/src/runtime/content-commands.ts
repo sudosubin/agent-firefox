@@ -26,7 +26,7 @@ export class ContentCommands {
     private canAct: (session: Session) => void,
   ) {}
 
-  /** Snapshots keep a per-tab baseline for --diff, cleared on navigation. */
+  /** Snapshots keep a per-tab baseline for --delta, cleared on navigation. */
   async snapshot(session: Session, rpc: Rpc, tabId: number): Promise<Record<string, unknown>> {
     const generation = this.snapshots.generation;
     const observed = await snapshot(session.nonce, tabId, rpc, this.bridge, this.refs);

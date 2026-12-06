@@ -206,7 +206,9 @@ export class NetworkLog {
         bodies: this.bodies ? "captured-in-memory-bounded" : "off",
         queryRedaction: "known-sensitive-keys-only",
         notes: [
-          "No traffic before tab selection/creation or capture, during pause/human hold, or unattributed worker traffic. No headers/bodies. State is in memory only.",
+          "No traffic before tab selection/creation or capture, during pause/human hold, or unattributed worker traffic. " +
+            (this.bodies ? "Headers and bodies only since har start. " : "No headers/bodies. ") +
+            "State is in memory only.",
         ],
       },
     };

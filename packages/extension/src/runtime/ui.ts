@@ -15,7 +15,7 @@ import {
   sessions,
   setFlag,
 } from "@extension/runtime/state";
-import {dismiss} from "@extension/runtime/notifications";
+import {NOTICE, dismiss} from "@extension/runtime/notifications";
 
 /** One task as the popup shows it. */
 export interface PopupSession {
@@ -142,7 +142,7 @@ const POPUP: PopupHandlers = {
   },
   "ui:pairing-decide": async ({id, approve}) => {
     await pairing.decide(id, approve);
-    if (!pairing.view().pending.length) await dismiss("af-pair");
+    if (!pairing.view().pending.length) await dismiss(NOTICE.pairing);
     return pairing.view();
   },
   "ui:pairing-revoke": async ({id}) => {

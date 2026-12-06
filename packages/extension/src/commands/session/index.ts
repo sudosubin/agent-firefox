@@ -5,13 +5,13 @@ import {closeTask, handBack, refresh} from "@extension/runtime/lifecycle";
 import {type Session, holdSession, sessionInfo} from "@extension/runtime/session";
 import {confirmations, sessions} from "@extension/runtime/state";
 import {deadlineOf, sleep} from "@extension/runtime/time";
-import {askHuman} from "@extension/runtime/notifications";
+import {NOTICE, askHuman} from "@extension/runtime/notifications";
 async function requestHelp(session: Session, message: string): Promise<Record<string, unknown>> {
   holdSession(session, "help_requested");
   session.help = {message: message.slice(0, 500), requestedAt: Date.now()};
   await refresh(session);
   await askHuman(
-    "af-help:" + session.name,
+    NOTICE.help(session.name),
     `agent-firefox: "${session.name}" needs help`,
     session.help.message,
   );

@@ -1,6 +1,12 @@
 /** Requests for a human decision: a system notification, and the toolbar popup too. */
 import {logError} from "@extension/runtime/state";
 
+/** Notification IDs: one help request and one borrow request per session, one pairing prompt. */
+export const NOTICE = {
+  help: (session: string) => "af-help:" + session,
+  borrow: (session: string) => "af-borrow:" + session,
+  pairing: "af-pair",
+} as const;
 /** Firefox opens the popup only in a focused window; the notification stays as the fallback. */
 export async function askHuman(id: string, title: string, message: string): Promise<void> {
   await browser.notifications.create(id, {type: "basic", title, message}).catch(logError);
