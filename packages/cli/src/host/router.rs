@@ -165,12 +165,7 @@ impl<B: Bindings> Router<B> {
             )));
         }
         let session = request.session.as_str();
-        if !valid_session(session) {
-            return Err(Error::new(
-                "invalid_session",
-                "Session names: letters/numbers/_/- only, max 64",
-            ));
-        }
+        runtime::check_session(session)?;
         // Even on the CLI's chosen socket, refuse another profile's request or session.
         if let Some(selector) = request.profile.get().filter(|s| !s.is_empty())
             && selector != &self.info.id

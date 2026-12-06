@@ -17,11 +17,23 @@ pub fn private(m: &Metadata) -> bool {
     m.uid() == uid() && m.mode() & 0o077 == 0
 }
 /// `O_NOFOLLOW | O_NONBLOCK`: a final symlink fails (ELOOP) and a planted FIFO cannot block the open.
-fn no_follow() -> i32 {
-    OFlags::NOFOLLOW
-        .union(OFlags::NONBLOCK)
-        .bits()
-        .cast_signed()
+pub const NO_FOLLOW: i32 = OFlags::NOFOLLOW
+    .union(OFlags::NONBLOCK)
+    .bits()
+    .cast_signed();
+/// A private regular file; judge the opened fd, so a swapped path cannot fool the check.
+pub fn private_file(m: &Metadata) -> bool {
+    m.is_file() && private(m)
+}
+/// Creates DIR (0700) if missing, then requires a private directory, never a symlink.
+fn private_directory(dir: &Path, refuse: impl FnOnce() -> Error) -> Result<()> {
+    DirBuilder::new().recursive(true).mode(0o700).create(dir)?;
+    let m = fs::symlink_metadata(dir)?;
+    if m.is_dir() && private(&m) {
+        Ok(())
+    } else {
+        Err(refuse())
+    }
 }
 pub fn home() -> Result<PathBuf> {
     let location = match env::var_os("AGENT_FIREFOX_HOME") {
@@ -31,18 +43,13 @@ pub fn home() -> Result<PathBuf> {
     if fs::symlink_metadata(&location).is_ok_and(|m| m.file_type().is_symlink()) {
         return Err(Error::new("unsafe_home", "Runtime must not be a symlink"));
     }
-    DirBuilder::new()
-        .recursive(true)
-        .mode(0o700)
-        .create(&location)?;
     // lstat: a symlink swapped in after the check above is refused, not followed.
-    let m = fs::symlink_metadata(&location)?;
-    if !m.is_dir() || !private(&m) {
-        return Err(Error::new(
+    private_directory(&location, || {
+        Error::new(
             "unsafe_home",
             "Runtime must be owned by this user and chmod 700",
-        ));
-    }
+        )
+    })?;
     Ok(fs::canonicalize(location)?)
 }
 pub fn user_home() -> Result<PathBuf> {
@@ -53,14 +60,12 @@ pub fn user_home() -> Result<PathBuf> {
 /// Private runtime subdirectory (0700), created on demand.
 pub fn private_dir(name: &str) -> Result<PathBuf> {
     let dir = home()?.join(name);
-    DirBuilder::new().recursive(true).mode(0o700).create(&dir)?;
-    let m = fs::symlink_metadata(&dir)?;
-    if !m.is_dir() || !private(&m) {
-        return Err(Error::new(
+    private_directory(&dir, || {
+        Error::new(
             "unsafe_home",
             format!("{name} must be a private directory owned by this user"),
-        ));
-    }
+        )
+    })?;
     Ok(dir)
 }
 /// Opens for appending, creating it 0600; an existing file must be private and regular (checked once opened).
@@ -68,11 +73,10 @@ pub fn append_private(path: &Path) -> Result<fs::File> {
     let file = OpenOptions::new()
         .create(true)
         .append(true)
-        .custom_flags(no_follow())
+        .custom_flags(NO_FOLLOW)
         .mode(0o600)
         .open(path)?;
-    let m = file.metadata()?;
-    if !m.is_file() || !private(&m) {
+    if !private_file(&file.metadata()?) {
         return Err(Error::new(
             "unsafe_home",
             "Runtime files must be private regular files owned by this user",
@@ -84,7 +88,7 @@ pub fn append_private(path: &Path) -> Result<fs::File> {
 fn read_private(path: &Path, refuse: fn() -> Error) -> Result<Option<String>> {
     let mut file = match OpenOptions::new()
         .read(true)
-        .custom_flags(no_follow())
+        .custom_flags(NO_FOLLOW)
         .open(path)
     {
         Ok(file) => file,
@@ -92,8 +96,7 @@ fn read_private(path: &Path, refuse: fn() -> Error) -> Result<Option<String>> {
         Err(e) if Errno::from_io_error(&e) == Some(Errno::LOOP) => return Err(refuse()),
         Err(e) => return Err(e.into()),
     };
-    let m = file.metadata()?;
-    if !m.is_file() || !private(&m) {
+    if !private_file(&file.metadata()?) {
         return Err(refuse());
     }
     let mut text = String::new();
@@ -127,17 +130,26 @@ pub fn valid_session(session: &str) -> bool {
             .chars()
             .all(|c| c.is_alphanumeric() || c == '_' || c == '-')
 }
+/// Session names become file names, so the CLI and the native host both check them first.
+pub fn check_session(session: &str) -> Result<()> {
+    if valid_session(session) {
+        Ok(())
+    } else {
+        Err(Error::new(
+            "invalid_session",
+            "Session names: letters/numbers/_/- only, max 64",
+        ))
+    }
+}
 /// The shape of a profile UUID; its content is the extension's business.
 pub fn uuid_like(s: &str) -> bool {
     s.len() == 36 && s.bytes().all(|b| b.is_ascii_hexdigit() || b == b'-')
 }
 
 // sessions/<name> holds the profile UUID; a bound session never moves, even while its profile is disconnected.
-fn binding_path(session: &str) -> Result<Option<PathBuf>> {
-    Ok(valid_session(session)
-        .then(|| private_dir("sessions"))
-        .transpose()?
-        .map(|d| d.join(session)))
+fn binding_path(session: &str) -> Result<PathBuf> {
+    check_session(session)?;
+    Ok(private_dir("sessions")?.join(session))
 }
 fn read_binding(path: &Path) -> Result<Option<String>> {
     let refuse = || Error::new("unsafe_binding", "Refusing unsafe session binding");
@@ -146,15 +158,10 @@ fn read_binding(path: &Path) -> Result<Option<String>> {
         .filter(|t| !t.is_empty()))
 }
 pub fn binding(session: &str) -> Result<Option<String>> {
-    match binding_path(session)? {
-        Some(path) => read_binding(&path),
-        None => Ok(None),
-    }
+    read_binding(&binding_path(session)?)
 }
 pub fn bind(session: &str, profile: &str) -> Result<()> {
-    if !valid_session(session) {
-        return Err(Error::new("invalid_session", "Invalid session name"));
-    }
+    check_session(session)?;
     let dir = private_dir("sessions")?;
     // Random 0600 O_EXCL name, removed on failure; the leading dot keeps it out of `bound_to`.
     let mut file = tempfile::Builder::new()
@@ -167,9 +174,8 @@ pub fn bind(session: &str, profile: &str) -> Result<()> {
 }
 /// Removes the binding only if it still names `profile`.
 pub fn unbind(session: &str, profile: &str) -> Result<()> {
-    if let Some(path) = binding_path(session)?
-        && read_binding(&path)?.as_deref() == Some(profile)
-    {
+    let path = binding_path(session)?;
+    if read_binding(&path)?.as_deref() == Some(profile) {
         fs::remove_file(path)?;
     }
     Ok(())

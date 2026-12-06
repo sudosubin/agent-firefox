@@ -227,17 +227,6 @@ fn domain_pattern(value: &str) -> Result<String> {
     )?;
     Ok(pattern)
 }
-/// Session names become CLI file names, so check them first, exactly as the native host does.
-pub(crate) fn session_name(session: &str) -> Result<()> {
-    if crate::runtime::valid_session(session) {
-        Ok(())
-    } else {
-        Err(Error::new(
-            "invalid_session",
-            "Session names: letters/numbers/_/- only, max 64",
-        ))
-    }
-}
 fn flags(global: &Global, env_value: Env) -> Result<Flags> {
     let allowed_domains = match &global.allowed_domains {
         Some(list) => {
@@ -256,7 +245,7 @@ fn flags(global: &Global, env_value: Env) -> Result<Flags> {
     let session = nonempty(global.session.clone())
         .or_else(|| env_value("AGENT_FIREFOX_SESSION"))
         .unwrap_or_else(|| DEFAULT_SESSION.into());
-    session_name(&session)?;
+    crate::runtime::check_session(&session)?;
     Ok(Flags {
         json: global.json,
         session,

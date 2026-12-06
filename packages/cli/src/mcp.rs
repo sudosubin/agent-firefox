@@ -150,7 +150,7 @@ fn call(name: &str, input: &JsonObject, defaults: &Flags) -> Result<CallToolResu
     )?;
     let mut flags = defaults.clone();
     if let Some(session) = input.get("session").and_then(Value::as_str) {
-        cli::session_name(session)?;
+        crate::runtime::check_session(session)?;
         flags.session = session.to_owned();
     }
     if let Some(tab) = input.get("tab").and_then(Value::as_str) {

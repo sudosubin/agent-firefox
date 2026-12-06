@@ -1,6 +1,9 @@
 //! One native host per profile, owned by a flock the kernel releases on death (even SIGKILL).
-use crate::{ipc, protocol::*, runtime::private};
-use rustix::fs::OFlags;
+use crate::{
+    ipc,
+    protocol::*,
+    runtime::{NO_FOLLOW, private, private_file},
+};
 use std::{
     fs::{self, OpenOptions, TryLockError},
     os::unix::fs::{FileTypeExt, MetadataExt, OpenOptionsExt, PermissionsExt},
@@ -23,10 +26,9 @@ impl Lease {
             .create(true)
             .truncate(false)
             .mode(0o600)
-            .custom_flags((OFlags::NOFOLLOW | OFlags::CLOEXEC).bits() as i32)
+            .custom_flags(NO_FOLLOW)
             .open(location.with_extension("lock"))?;
-        let metadata = guard.metadata()?;
-        if !metadata.is_file() || !private(&metadata) {
+        if !private_file(&guard.metadata()?) {
             return Err(Error::new("unsafe_lock", "Refusing unsafe profile lock"));
         }
         match guard.try_lock() {
