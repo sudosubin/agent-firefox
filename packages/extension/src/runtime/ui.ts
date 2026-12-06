@@ -1,30 +1,20 @@
 /** Messages from content scripts and the extension popup. */
 import type {Profile} from "@extension/protocol/index";
 import {ready} from "@extension/runtime/boot";
-import {
-  closeTask,
-  handBack,
-  hold,
-  invalidateTab,
-  repaint,
-  syncHooks,
-} from "@extension/runtime/lifecycle";
+import {closeTask, handBack, hold, holdTask, setPaused} from "@extension/runtime/lifecycle";
 import {reconnect} from "@extension/runtime/native";
 import type {PairingView} from "@extension/runtime/pairing";
 import type {HoldReason, Session} from "@extension/runtime/session";
 import {recordOf} from "@extension/runtime/session-tabs";
 import {
   type PersistedFlag,
-  content,
   dismiss,
   flags,
   host,
   logError,
   pairing,
-  save,
   sessions,
   setFlag,
-  transfers,
 } from "@extension/runtime/state";
 
 /** One task as the popup shows it. */
@@ -97,18 +87,6 @@ async function status(): Promise<PopupStatus> {
   };
 }
 
-/** A paused task waits for hand-back, as after human input. */
-async function holdTask(session: Session): Promise<void> {
-  session.held = true;
-  session.holdReason ??= "human_input";
-  for (const tab of session.tabs) {
-    invalidateTab(tab.nativeTabId);
-    await syncHooks(tab.nativeTabId);
-  }
-  await repaint(session);
-  await save();
-}
-
 async function showTask(session: Session): Promise<boolean> {
   const id = recordOf(session, session.selected)?.nativeTabId ?? session.tabs[0]?.nativeTabId;
   if (id === undefined) return false;
@@ -117,19 +95,6 @@ async function showTask(session: Session): Promise<boolean> {
   return true;
 }
 
-async function setPaused(paused: boolean): Promise<{paused: boolean}> {
-  await setFlag("paused", paused);
-  if (paused) {
-    content.clear();
-    transfers.discard();
-    for (const session of sessions.values())
-      for (const tab of session.tabs)
-        browser.tabs.sendMessage(tab.nativeTabId, {type: "af:pause"}).catch(() => {});
-  } else
-    for (const session of sessions.values())
-      for (const tab of session.tabs) await syncHooks(tab.nativeTabId);
-  return {paused};
-}
 const toggle =
   (name: PersistedFlag) =>
   async ({allowed}: {allowed: boolean}) => {

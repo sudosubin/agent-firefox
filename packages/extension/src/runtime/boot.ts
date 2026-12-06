@@ -10,6 +10,7 @@ import {
   save,
   sessions,
 } from "@extension/runtime/state";
+import {holdSession} from "@extension/runtime/session";
 import {restore} from "@extension/runtime/tab-keys";
 export const ready = (async () => {
   const local = await browser.storage.local.get([
@@ -33,8 +34,7 @@ export const ready = (async () => {
     for (const session of saved.sessions || []) sessions.set(session.name, session);
   for (const session of await restore(sessions.values())) {
     // Old native IDs may now name other tabs: the agent must re-list first.
-    session.held = true;
-    session.holdReason ??= "browser_restart";
+    holdSession(session, "browser_restart");
     session.groupId = undefined;
   }
   refs.next = saved.nextRef || 0;

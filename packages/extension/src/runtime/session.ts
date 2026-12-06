@@ -149,14 +149,26 @@ export async function containerId(value?: string): Promise<string> {
     );
   return matches[0].cookieStoreId;
 }
-/** Holds every session tracking the tab. A help request keeps its reason. */
+/** A later hold replaces the reason only if it asks at least as much of the agent. */
+const HOLD_RANK: Record<HoldReason, number> = {
+  human_input: 0,
+  human_navigation: 0,
+  browser_restart: 1,
+  help_requested: 2,
+};
+/** Stops SESSION accepting mutations until hand-back. */
+export function holdSession(session: Session, reason: HoldReason): void {
+  if (!session.held || HOLD_RANK[reason] >= HOLD_RANK[session.holdReason ?? "human_input"])
+    session.holdReason = reason;
+  session.held = true;
+}
+/** Holds every session tracking the tab. */
 export function holdTab(sessions: Iterable<Session>, id: number, reason: HoldReason): boolean {
   let affected = false;
   for (const session of sessions) {
     const tab = recordOf(session, id);
     if (!tab) continue;
-    if (session.holdReason !== "help_requested") session.holdReason = reason;
-    session.held = true;
+    holdSession(session, reason);
     tab.touched = true;
     affected = true;
   }

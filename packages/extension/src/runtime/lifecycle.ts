@@ -7,6 +7,7 @@ import {
   type Session,
   type TaskTab,
   containerId,
+  holdSession,
   holdTab,
   release,
   resolveSession,
@@ -37,6 +38,7 @@ import {
   save,
   sessionClosed,
   sessions,
+  setFlag,
   trackers,
   transfers,
 } from "@extension/runtime/state";
@@ -181,14 +183,38 @@ export async function hold(tabId: number, reason: HoldReason): Promise<void> {
   await repaint(...trackers(tabId));
   await save();
 }
+/** Re-sends hook state to the session's tabs, repaints its badges and saves. */
+export async function refresh(session: Session): Promise<void> {
+  for (const tab of session.tabs) await syncHooks(tab.nativeTabId);
+  await repaint(session);
+  await save();
+}
+/** The popup holds a task: it waits for hand-back, as after human input. */
+export async function holdTask(session: Session): Promise<void> {
+  holdSession(session, "human_input");
+  for (const tab of session.tabs) invalidateTab(tab.nativeTabId);
+  await refresh(session);
+}
 export async function handBack(session: Session): Promise<void> {
   release(session);
   content.clear(undefined, session.nonce);
   refs.clearSession(session.nonce);
-  for (const tab of session.tabs) await syncHooks(tab.nativeTabId);
-  await repaint(session);
   await dismiss("af-help:" + session.name);
-  await save();
+  await refresh(session);
+}
+/** The global pause: content commands stop at once and every task tab drops agent control. */
+export async function setPaused(paused: boolean): Promise<{paused: boolean}> {
+  await setFlag("paused", paused);
+  if (paused) {
+    content.clear();
+    transfers.discard();
+    for (const session of sessions.values())
+      for (const tab of session.tabs)
+        browser.tabs.sendMessage(tab.nativeTabId, {type: "af:pause"}).catch(() => {});
+  } else
+    for (const session of sessions.values())
+      for (const tab of session.tabs) await syncHooks(tab.nativeTabId);
+  return {paused};
 }
 /** Ends a session. Per-session state is dropped by the sessionClosed hooks. */
 export async function closeTask(session: Session): Promise<Record<string, unknown>> {

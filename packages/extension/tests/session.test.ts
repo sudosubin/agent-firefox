@@ -4,6 +4,7 @@ import {PROTOCOL, type Args, type Rpc} from "@extension/protocol/index";
 import {
   canAct,
   containerId,
+  holdSession,
   holdTab,
   release,
   resolveSession,
@@ -241,6 +242,11 @@ test("help requests hold until a human hands back; human holds keep their reason
   holdTab([current], 42, "human_navigation");
   throwsCode(() => canAct(current, false), "human_intervention");
   assert.equal(groupTitle(current), "agent · help · held");
+  // A restart keeps its "run tab list" reason over later human input.
+  release(current);
+  holdSession(current, "browser_restart");
+  holdTab([current], 42, "human_input");
+  assert.equal(current.holdReason, "browser_restart");
 });
 test("a created tab moved out of the session group by a human stays addressable and is kept", () => {
   const current = session("grouped");
