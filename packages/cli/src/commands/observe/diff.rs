@@ -169,23 +169,20 @@ fn differs(x: &[u8; 4], y: &[u8; 4], threshold: u8) -> bool {
 fn pixels(rgba: &[u8]) -> &[[u8; 4]] {
     rgba.as_chunks().0
 }
-/// Pixel difference of two RGBA buffers: mismatched count and a highlight image.
-fn pixel_diff(a: &[u8], b: &[u8], threshold: u8) -> (u64, Vec<u8>) {
+/// Turns A into the highlight image of its difference from B (red where they differ, faded
+/// gray elsewhere) and returns the mismatched count; no third full-size buffer is made.
+fn highlight(a: &mut [u8], b: &[u8], threshold: u8) -> u64 {
     let mut mismatched = 0;
-    let image: Vec<[u8; 4]> = pixels(a)
-        .iter()
-        .zip(pixels(b))
-        .map(|(x, y)| {
-            if differs(x, y, threshold) {
-                mismatched += 1;
-                [255, 0, 0, 255]
-            } else {
-                let gray = ((x[0] as u16 + x[1] as u16 + x[2] as u16) / 3 / 3 + 170) as u8;
-                [gray, gray, gray, 255]
-            }
-        })
-        .collect();
-    (mismatched, image.into_flattened())
+    for (x, y) in a.as_chunks_mut::<4>().0.iter_mut().zip(pixels(b)) {
+        *x = if differs(x, y, threshold) {
+            mismatched += 1;
+            [255, 0, 0, 255]
+        } else {
+            let gray = ((x[0] as u16 + x[1] as u16 + x[2] as u16) / 3 / 3 + 170) as u8;
+            [gray, gray, gray, 255]
+        };
+    }
+    mismatched
 }
 /// The mismatched count alone, without building the highlight image.
 fn mismatched_pixels(a: &[u8], b: &[u8], threshold: u8) -> u64 {
@@ -212,8 +209,10 @@ pub(crate) fn diff_screenshot(
             ..Args::default()
         },
     )?;
-    let current = decode_capture(shot["base64"].as_str())?;
-    let current = png_reader(std::io::Cursor::new(current.as_slice()))?;
+    let png = decode_capture(shot["base64"].as_str())?;
+    // The base64 reply is up to 12 MiB; only the decoded PNG is needed now.
+    drop(shot);
+    let current = png_reader(std::io::Cursor::new(png.as_slice()))?;
     let (w, h) = current.info().size();
     // Headers decide a size change; neither image's pixels are decoded for it.
     if (w, h) != (bw, bh) {
@@ -221,24 +220,22 @@ pub(crate) fn diff_screenshot(
             json!({"match": false, "reason": "size_changed", "baseline": [bw, bh], "current": [w, h]}),
         );
     }
-    let before = rgba(baseline)?;
+    let mut before = rgba(baseline)?;
     let after = rgba(current)?;
+    drop(png);
     let total = u64::from(w) * u64::from(h);
-    let (mismatched, image) = match output {
-        Some(_) => {
-            let (mismatched, image) = pixel_diff(&before, &after, threshold);
-            (mismatched, Some(image))
-        }
-        None => (mismatched_pixels(&before, &after, threshold), None),
+    let mismatched = match output {
+        Some(_) => highlight(&mut before, &after, threshold),
+        None => mismatched_pixels(&before, &after, threshold),
     };
-    drop((before, after));
+    drop(after);
     let mut result = json!({
         "match": mismatched == 0, "mismatched": mismatched, "total": total,
         "ratio": mismatched as f64 / total.max(1) as f64, "width": w, "height": h,
     });
-    if let (Some(output), Some(image)) = (output, image) {
+    if let Some(output) = output {
         let path = crate::files::absolute(output)?;
-        write_private(&path, &encode_png(w, h, &image)?)?;
+        write_private(&path, &encode_png(w, h, &before)?)?;
         result["output"] = json!(path);
     }
     Ok(result)
@@ -260,11 +257,11 @@ mod tests {
     }
     #[test]
     fn pixel_diff_counts_beyond_threshold() {
-        let a = [10, 10, 10, 255, 0, 0, 0, 255];
+        let mut a = [10, 10, 10, 255, 0, 0, 0, 255];
         let b = [12, 10, 10, 255, 200, 0, 0, 255];
-        let (mismatched, image) = pixel_diff(&a, &b, 16);
-        assert_eq!(mismatched, 1);
-        assert_eq!(&image[4..8], &[255, 0, 0, 255]);
+        assert_eq!(mismatched_pixels(&a, &b, 16), 1);
+        assert_eq!(highlight(&mut a, &b, 16), 1);
+        assert_eq!(a, [173, 173, 173, 255, 255, 0, 0, 255]);
     }
     #[test]
     fn png_round_trip() {
@@ -322,8 +319,9 @@ mod tests {
     }
     #[test]
     fn mismatch_count_matches_highlight_diff() {
-        let a = [10, 10, 10, 255, 0, 0, 0, 255, 5, 5, 5, 5];
+        let mut a = [10, 10, 10, 255, 0, 0, 0, 255, 5, 5, 5, 5];
         let b = [12, 10, 10, 255, 200, 0, 0, 255, 5, 5, 5, 99];
-        assert_eq!(mismatched_pixels(&a, &b, 16), pixel_diff(&a, &b, 16).0);
+        let count = mismatched_pixels(&a, &b, 16);
+        assert_eq!(count, highlight(&mut a, &b, 16));
     }
 }
