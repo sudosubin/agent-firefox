@@ -93,7 +93,9 @@ async fn client(reader: &mut BufReader<UnixStream>, context: &Rc<Context>) -> Re
     match dispatch {
         Dispatch::Immediate(value) => json_reply(reader.get_mut(), &value, context.limits).await,
         Dispatch::Wait(mut waiter) => {
-            if let Some(reply) = wait(reader, &mut waiter.receiver, waiter.timeout + 5000).await? {
+            if let Some(reply) =
+                wait(reader, &mut waiter.receiver, waiter.timeout + HOST_GRACE_MS).await?
+            {
                 context.router.borrow_mut().finish_close(&waiter, &reply);
                 // Reply owns its response permit through the complete write.
                 transport::write(reader.get_mut(), reply.bytes(), context.limits.write_ms).await?;

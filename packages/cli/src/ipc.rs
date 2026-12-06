@@ -8,7 +8,6 @@ use crate::{
         *,
     },
 };
-use serde::Serialize;
 use serde_json::{Value, json};
 use std::{
     fs,
@@ -71,31 +70,6 @@ fn connect(p: &Path) -> Result<UnixStream> {
         }
     })
 }
-/// One newline-terminated JSON line of at most `max` bytes, ready to write.
-fn encode(value: &impl Serialize, max: usize) -> Result<Vec<u8>> {
-    let mut data = serde_json::to_vec(value)?;
-    data.push(b'\n');
-    if data.len() > max {
-        return Err(Error::new("message_too_large", "RPC exceeds size limit"));
-    }
-    Ok(data)
-}
-/// Serialized size without materializing the bytes.
-fn encoded_len(value: &impl Serialize) -> Result<usize> {
-    struct Count(usize);
-    impl Write for Count {
-        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-            self.0 += bytes.len();
-            Ok(bytes.len())
-        }
-        fn flush(&mut self) -> std::io::Result<()> {
-            Ok(())
-        }
-    }
-    let mut count = Count(0);
-    serde_json::to_writer(&mut count, value)?;
-    Ok(count.0)
-}
 /// One newline-terminated JSON value of at most `max` bytes.
 pub fn read_json(reader: &mut impl BufRead, max: usize) -> Result<Value> {
     let mut data = Vec::with_capacity(4096.min(max));
@@ -115,7 +89,7 @@ pub fn read_json(reader: &mut impl BufRead, max: usize) -> Result<Value> {
     serde_json::from_slice(&data).map_err(|_| Error::new("invalid_protocol", "Invalid RPC"))
 }
 fn envelope(command: &str, args: Args, flags: &Flags) -> Result<Request> {
-    let value = Request {
+    Ok(Request {
         role: Client,
         protocol: SafeInteger(PROTOCOL),
         command: command.into(),
@@ -129,30 +103,22 @@ fn envelope(command: &str, args: Args, flags: &Flags) -> Result<Request> {
         confirm_actions: flags.confirm_actions.clone().into(),
         action_policy: flags.action_policy.clone().into(),
         timeout: SafeInteger(flags.timeout),
-        deadline: SafeInteger(now() + flags.timeout + 5000),
-    };
-    if encoded_len(&value)? + 1 > MAX_REQUEST {
-        return Err(too_large());
-    }
-    Ok(value)
-}
-fn too_large() -> Error {
-    Error::new("message_too_large", "Command exceeds 256 KiB")
+        deadline: SafeInteger(now() + flags.timeout + HOST_GRACE_MS),
+    })
 }
 /// The request line, size-checked before any socket is touched, so a refusal means nothing was sent.
 fn encode_request(value: &Request) -> Result<Vec<u8>> {
-    encode(value, MAX_REQUEST).map_err(|e| {
-        if e.code == "message_too_large" {
-            too_large()
-        } else {
-            e
-        }
-    })
+    let mut line = serde_json::to_vec(value)?;
+    line.push(b'\n');
+    if line.len() > MAX_REQUEST {
+        return Err(Error::new("message_too_large", "Command exceeds 256 KiB"));
+    }
+    Ok(line)
 }
 /// One request line, one reply envelope; no reconnect or replay once writing starts.
 fn send(socket: &Path, line: &[u8], timeout: u64) -> Result<Value> {
     let mut stream = connect(socket)?;
-    stream.set_read_timeout(Some(Duration::from_millis(timeout + 8000)))?;
+    stream.set_read_timeout(Some(Duration::from_millis(timeout + CLIENT_GRACE_MS)))?;
     stream.set_write_timeout(Some(Duration::from_secs(3)))?;
     stream.write_all(line).map_err(|_| {
         Error::unknown(
@@ -181,8 +147,9 @@ fn checked(mut reply: Value) -> Result<Value> {
 }
 /// Connected profiles, probed concurrently in socket order; dead hosts' sockets are skipped.
 fn profiles(flags: &Flags) -> Result<Vec<Value>> {
+    const PROBE_MS: u64 = 2000;
     let probe = Flags {
-        timeout: 2000,
+        timeout: PROBE_MS,
         profile: None,
         ..flags.clone()
     };
@@ -191,7 +158,7 @@ fn profiles(flags: &Flags) -> Result<Vec<Value>> {
     let replies: Vec<Option<Value>> = std::thread::scope(|scope| {
         let probes: Vec<_> = sockets
             .iter()
-            .map(|socket| scope.spawn(|| send(socket, &line, 2000).ok()))
+            .map(|socket| scope.spawn(|| send(socket, &line, PROBE_MS).ok()))
             .collect();
         probes
             .into_iter()
@@ -264,6 +231,8 @@ pub fn request(command: &str, args: Args, flags: &Flags) -> Result<Value> {
         return Ok(json!({ "profiles": profiles(flags)? }));
     }
     let mut value = envelope(command, args, flags)?;
+    // An oversized command fails before any profile is probed.
+    encode_request(&value)?;
     let profile = choose(flags)?;
     // The host refuses a request for another profile (e.g. a colliding socket key).
     value.profile = Some(profile.clone()).into();
