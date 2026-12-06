@@ -114,6 +114,19 @@ fn next_seq(path: &Path) -> u64 {
         None => fs::read_to_string(path).map_or(0, |t| t.lines().count() as u64) + 1,
     }
 }
+/// Batchable commands are recorded as steps, except those carrying secrets (HTTP credentials,
+/// headers that may hold Authorization, cookie values), which the step log would keep on disk.
+pub(crate) fn recordable(command: &str, args: &Args) -> bool {
+    let secret = match command {
+        name::SET => matches!(
+            args.field.get().map(String::as_str),
+            Some("credentials" | "headers")
+        ),
+        name::COOKIES => args.action.get().is_some_and(|a| a == "set"),
+        _ => false,
+    };
+    spec::batch_allowed(command) && !secret
+}
 /// After a successful command in a capturing session: a browser step is logged for "flow save".
 pub(crate) fn record_step(session: &str, command: &str, args: &Args) {
     if !capture_marker(session).is_ok_and(|m| m.exists()) {
@@ -287,6 +300,20 @@ pub(crate) fn list(p: &Parsed) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn secrets_are_never_recorded() {
+        let parsed = |argv: &[&str]| crate::cli::parse_command(argv).unwrap();
+        for argv in [
+            &["set", "credentials", "user", "pass"][..],
+            &["set", "headers", r#"{"Authorization":"Bearer x"}"#],
+            &["cookies", "set", "sid", "secret"],
+        ] {
+            let p = parsed(argv);
+            assert!(!recordable(p.command, &p.args), "{argv:?}");
+        }
+        let p = parsed(&["set", "offline", "on"]);
+        assert!(recordable(p.command, &p.args));
+    }
     #[test]
     fn flow_parameters_substitute_inside_strings() {
         let mut args = json!({"text": "hello {{name}}", "values": ["{{name}}!"]});

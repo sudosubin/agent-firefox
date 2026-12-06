@@ -92,7 +92,7 @@ pub fn execute(p: Parsed) -> Result<Value> {
         flow::start_capture(&session)?;
     }
     // Only flow-recordable commands need their arguments after dispatch consumes them.
-    let args = spec::batch_allowed(command).then(|| p.args.clone());
+    let args = flow::recordable(command, &p.args).then(|| p.args.clone());
     let result = dispatch(p);
     if result.is_ok() {
         if let Some(args) = &args {
