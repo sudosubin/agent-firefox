@@ -171,6 +171,10 @@ pub(crate) fn save(p: &Parsed, output: Option<&str>, overwrite: bool) -> Result<
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// The smallest JPEG `dimensions` accepts: SOI, a 12x6 SOF0 header, EOI.
+    const JPEG: [u8; 17] = [
+        0xff, 0xd8, 0xff, 0xc0, 0, 11, 8, 0, 6, 0, 12, 1, 1, 0x11, 0, 0xff, 0xd9,
+    ];
     #[test]
     fn png_dimensions() {
         let mut b = vec![0u8; 24];
@@ -183,14 +187,12 @@ mod tests {
     }
     #[test]
     fn jpeg_validation_rejects_truncated_invalid_and_oversized_dimensions() {
-        let jpeg = vec![
-            0xff, 0xd8, 0xff, 0xc0, 0, 11, 8, 0, 6, 0, 12, 1, 1, 0x11, 0, 0xff, 0xd9,
-        ];
+        let jpeg = JPEG.to_vec();
         assert_eq!(dimensions(&jpeg).unwrap(), ("jpeg", 12, 6));
         let mut oversized = jpeg.clone();
         oversized[7..9].copy_from_slice(&65535u16.to_be_bytes());
         oversized[9..11].copy_from_slice(&65535u16.to_be_bytes());
-        // imagesize ignores an over-long SOF length; the dimensions are still real bytes, so it passes.
+        // imagesize reads these dimensions fine; only the pixel cap rejects them.
         let mut zero = jpeg.clone();
         zero[7..9].copy_from_slice(&0u16.to_be_bytes());
         for bytes in [
@@ -209,9 +211,7 @@ mod tests {
     }
     #[test]
     fn image_format_mismatch_never_publishes_a_file() {
-        let jpeg = vec![
-            0xff, 0xd8, 0xff, 0xc0, 0, 11, 8, 0, 6, 0, 12, 1, 1, 0x11, 0, 0xff, 0xd9,
-        ];
+        let jpeg = JPEG.to_vec();
         assert_eq!(
             screenshot(
                 json!({"base64":STANDARD.encode(jpeg),"format":"png"}),
@@ -225,9 +225,7 @@ mod tests {
     }
     #[test]
     fn raster_pdf_has_a_valid_cross_reference_table() {
-        let jpeg = vec![
-            0xff, 0xd8, 0xff, 0xc0, 0, 11, 8, 0, 6, 0, 12, 1, 1, 0x11, 0, 0xff, 0xd9,
-        ];
+        let jpeg = JPEG.to_vec();
         let pdf = jpeg_pdf(&jpeg, 12, 6);
         let at = |needle: &[u8]| {
             pdf.windows(needle.len())

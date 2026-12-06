@@ -150,12 +150,6 @@ fn too_large() -> Error {
         format!("Images are limited to {SCREENSHOT_PIXELS} pixels"),
     )
 }
-#[cfg(test)]
-pub(crate) fn decode_png(bytes: &[u8]) -> Result<(u32, u32, Vec<u8>)> {
-    let reader = png_reader(std::io::Cursor::new(bytes))?;
-    let (width, height) = reader.info().size();
-    Ok((width, height, rgba(reader)?))
-}
 fn encode_png(width: u32, height: u32, rgba: &[u8]) -> Result<Vec<u8>> {
     let mut out = Vec::new();
     let mut encoder = png::Encoder::new(&mut out, width, height);
@@ -252,6 +246,11 @@ pub(crate) fn diff_screenshot(
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn decode_png(bytes: &[u8]) -> Result<(u32, u32, Vec<u8>)> {
+        let reader = png_reader(std::io::Cursor::new(bytes))?;
+        let (width, height) = reader.info().size();
+        Ok((width, height, rgba(reader)?))
+    }
     #[test]
     fn line_diff_reports_changes_only() {
         let a: Vec<String> = ["a", "b", "c"].map(String::from).to_vec();

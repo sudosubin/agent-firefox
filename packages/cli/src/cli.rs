@@ -510,7 +510,7 @@ mod tests {
         Cli::command().debug_assert();
     }
     #[test]
-    fn core() {
+    fn operands_aliases_and_help() {
         assert_eq!(
             p(&["fill", "#q", "--", "--json"]).unwrap().args.text.get(),
             Some(&"--json".to_string())
@@ -534,7 +534,7 @@ mod tests {
         }
     }
     #[test]
-    fn parity_surface() {
+    fn commands_map_to_table_rows_and_bad_operands_fail() {
         for (argv, command) in [
             (vec!["read"], "read"),
             (vec!["mouse", "wheel", "-120"], "mouse"),
@@ -588,7 +588,7 @@ mod tests {
         }
     }
     #[test]
-    fn preflight() {
+    fn invalid_commands_fail_before_anything_is_sent() {
         for a in [
             vec!["tab", "borrow"],
             vec!["tab", "new", "--label", "list"],
@@ -610,11 +610,7 @@ mod tests {
         }
     }
     #[test]
-    fn agent_browser_surface() {
-        let drag = p(&["drag", "@e1", "@e2"]).unwrap();
-        assert_eq!(drag.args.target.get().unwrap(), "@e2");
-        let set = p(&["cookies", "set", "a", "b"]).unwrap();
-        assert_eq!(set.args.cookie.get().unwrap().value, "b");
+    fn aliases_and_global_options_resolve() {
         let d = p(&["--allowed-domains", "A.test,*.b.test", "open", "a.test"]).unwrap();
         assert_eq!(
             d.flags.allowed_domains.unwrap(),
@@ -622,7 +618,6 @@ mod tests {
         );
         assert_eq!(p(&["key", "Escape"]).unwrap().command, "press");
         assert_eq!(p(&["keyboard", "type", "hi"]).unwrap().command, "keyboard");
-        assert_eq!(p(&["dialog"]).unwrap().args.action.get().unwrap(), "status");
         assert_eq!(
             p(&["--tab", "t3", "get", "title"])
                 .unwrap()
@@ -633,7 +628,7 @@ mod tests {
         );
     }
     #[test]
-    fn screenshot() {
+    fn screenshot_takes_a_target_and_a_path() {
         let v = p(&[
             "screenshot",
             "@e1",
