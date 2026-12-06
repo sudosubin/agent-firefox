@@ -59,12 +59,6 @@ pub fn upload(p: &Parsed) -> Result<Value> {
             m.ctime_nsec(),
         )
     }
-    if p.files.is_empty() || p.files.len() > 16 {
-        return Err(Error::new(
-            "invalid_files",
-            "Upload accepts 1..16 regular files",
-        ));
-    }
     let mut inputs = Vec::new();
     let mut total = 0;
     for path in &p.files {

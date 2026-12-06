@@ -166,6 +166,7 @@ pub enum Locator {
     Last(Indexed),
     /// Nth element (0-based) matching a selector
     Nth {
+        #[arg(value_parser = clap::value_parser!(u64).range(0..=1_000_000))]
         index: u64,
         #[command(flatten)]
         rest: Indexed,
@@ -314,10 +315,6 @@ pub(crate) fn find(locator: Locator) -> Result<Wire> {
         ),
     };
     require(!text.trim().is_empty(), "Find value cannot be empty")?;
-    require(
-        index.is_none_or(|i| i <= 1_000_000),
-        "Expected an integer in 0..1000000",
-    )?;
     let action = action.unwrap_or(FindAction::Click);
     find_values(action, &values)?;
     Ok(Wire::new(
