@@ -5,7 +5,7 @@ import type {Handlers} from "@extension/commands/registry";
 import {AgentError, LIMITS, type Args} from "@extension/protocol/index";
 import {atCommit, inPage, loadScript} from "@extension/runtime/page-world";
 import type {Session} from "@extension/runtime/session";
-import {commitHooks, flags, save} from "@extension/runtime/state";
+import {commitHooks, flags} from "@extension/runtime/state";
 /** Only after the human enabled it in the popup. */
 async function evaluate(tabId: number, code: string): Promise<Record<string, unknown>> {
   if (!flags.allowEval)
@@ -119,26 +119,20 @@ function initScript(session: Session, args: Args, allowEval: boolean) {
 export const handlers: Handlers = {
   eval: {tab: ({tabId, args}) => evaluate(tabId, args.text || "")},
   initscript: {
-    tab: async ({session, args}) => {
-      const result = initScript(session, args, flags.allowEval);
-      await save();
-      return result;
-    },
+    tab: ({session, args}) => initScript(session, args, flags.allowEval),
+    persist: (args) => args.action === "add" || args.action === "remove",
   },
   react: {
-    tab: async ({session, tabId, args}) => {
-      const result = await react(session, tabId, args);
-      await save();
-      return result;
-    },
+    tab: ({session, tabId, args}) => react(session, tabId, args),
+    persist: (args) => args.action === "hook" || args.action === "renders-start",
   },
   webmcp: {
     tab: async ({session, tabId, args, rpc}) => {
       if (args.action !== "enable") return webmcp(tabId, args, rpc.timeout);
       session.webmcp = true;
       await inPage(tabId, installWebMcp).catch(() => {});
-      await save();
       return {enabled: "webmcp", appliesTo: "documents loaded from now"};
     },
+    persist: (args) => args.action === "enable",
   },
 };

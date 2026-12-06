@@ -1,5 +1,5 @@
 /** Task tabs and session lifecycle: binding tabs, hooks, navigation, hold and close. */
-import {AgentError, type Rpc} from "@extension/protocol/index";
+import type {Rpc} from "@extension/protocol/index";
 import {navigate} from "@extension/runtime/navigation";
 import {networkFor, updatePolicyListener} from "@extension/runtime/requests";
 import {
@@ -21,7 +21,6 @@ import {
   resolveTabTarget,
   selected,
   shouldCleanup,
-  tabListing,
   trackTab,
   untrack,
 } from "@extension/runtime/session-tabs";
@@ -154,14 +153,6 @@ export async function agentNavigate(
   } finally {
     navigationEnded(tabId);
   }
-}
-export async function listTabs(rpc: Rpc): Promise<Record<string, unknown>> {
-  const session = sessions.get(rpc.session);
-  const container = rpc.container ? await containerId(rpc.container) : undefined;
-  if (session && container && container !== session.container)
-    throw new AgentError("container_mismatch", "Session is bound to a different container", "none");
-  const tabs = await browser.tabs.query(container ? {cookieStoreId: container} : {});
-  return tabListing(tabs, sessions.values(), session, rpc.args.filter);
 }
 export function invalidateTab(id: number, frame?: number): void {
   content.clear(id);

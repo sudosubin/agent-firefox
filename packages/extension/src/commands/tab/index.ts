@@ -5,14 +5,13 @@ import {
   attach,
   forgetTab,
   invalidateTab,
-  listTabs,
   newTab,
   selectTab,
   syncHooks,
 } from "@extension/runtime/lifecycle";
 import {normalizeUrl} from "@extension/runtime/navigation";
 import {assertAllowed} from "@extension/runtime/policy";
-import type {Session} from "@extension/runtime/session";
+import {type Session, containerId} from "@extension/runtime/session";
 import {
   assertTabContainer,
   leaseHolder,
@@ -20,8 +19,9 @@ import {
   recordOf,
   selected,
   tabHandle,
-  untrack,
   tabInfo,
+  tabListing,
+  untrack,
 } from "@extension/runtime/session-tabs";
 import {assertControl, badges, flags, logError, save, sessions} from "@extension/runtime/state";
 import {deadlineOf, sleep} from "@extension/runtime/time";
@@ -117,8 +117,16 @@ async function keepTab(tab: browser.tabs.Tab, mode: string): Promise<Record<stri
   }
   return {tab: tabHandle(tab.id!), keep: mode, discarded: mode === "frozen"};
 }
+async function listTabs(rpc: Rpc): Promise<Record<string, unknown>> {
+  const session = sessions.get(rpc.session);
+  const container = rpc.container ? await containerId(rpc.container) : undefined;
+  if (session && container && container !== session.container)
+    throw new AgentError("container_mismatch", "Session is bound to a different container", "none");
+  const tabs = await browser.tabs.query(container ? {cookieStoreId: container} : {});
+  return tabListing(tabs, sessions.values(), session, rpc.args.filter);
+}
 export const handlers: Handlers = {
-  "tab.list": {profile: (rpc) => listTabs(rpc)},
+  "tab.list": {profile: listTabs},
   "tab.new": {
     startsSession: true,
     prepare: ({args}) => {
@@ -126,8 +134,9 @@ export const handlers: Handlers = {
     },
     session: ({session, args, rpc}) => {
       assertControl(session);
-      if (args.url) assertAllowed(session, normalizeUrl(args.url));
-      return newTab(session, args.url ? normalizeUrl(args.url) : undefined, args.label, rpc);
+      const url = args.url ? normalizeUrl(args.url) : undefined;
+      if (url) assertAllowed(session, url);
+      return newTab(session, url, args.label, rpc);
     },
   },
   "tab.select": {

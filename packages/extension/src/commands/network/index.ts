@@ -1,57 +1,59 @@
 /** Network: requests, capture, routes, replay. */
-import type {Handler, Handlers} from "@extension/commands/registry";
-import {AgentError, type Args} from "@extension/protocol/index";
+import type {Handlers} from "@extension/commands/registry";
 import {updatePolicyListener} from "@extension/runtime/requests";
 import {assertAllowed} from "@extension/runtime/policy";
 import type {Session} from "@extension/runtime/session";
 import {networkFor} from "@extension/runtime/requests";
 import {assertControl, content, save} from "@extension/runtime/state";
 import {addRoute, removeRoute, resourceTypes} from "@extension/runtime/traffic";
-function networkCommand(session: Session, command: string, args: Args): Record<string, unknown> {
-  if (command === "network.route" || command === "network.unroute") {
-    assertControl(session);
-    const result =
-      command === "network.route"
-        ? {
-            routes: addRoute(session, {
-              url: args.url!,
-              action: args.action as "abort" | "fulfill",
-              ...(args.text === undefined ? {} : {body: args.text}),
-              ...(resourceTypes(args.values) ? {types: resourceTypes(args.values)} : {}),
-            }),
-          }
-        : {removed: removeRoute(session, args.url), routes: session.routes || []};
-    updatePolicyListener();
-    return {...result, scope: "this session's tabs", bodyReplacement: "request still sent"};
-  }
-  const log = networkFor(session);
-  if (command === "network.request") return log.entry(Number(args.index));
-  if (command === "network.har.start" || command === "network.har.stop") {
-    if (command === "network.har.start") assertControl(session);
-    log.bodies = command === "network.har.start";
-    updatePolicyListener();
-    return {capturing: log.bodies};
-  }
-  if (command !== "network.requests")
-    throw new AgentError("unsupported_capability", "Unknown network command");
-  const result = log.read(args.filter, args.full === true);
-  if (args.clear) log.clear();
-  return result;
+/** har start/stop: response bodies are kept only while capturing. */
+function capture(session: Session, on: boolean): Record<string, unknown> {
+  networkFor(session).bodies = on;
+  updatePolicyListener();
+  return {capturing: on};
 }
-const session: Handler = {
-  session: async ({session, rpc}) => {
-    const result = networkCommand(session, rpc.command, rpc.args);
-    if (rpc.command === "network.route" || rpc.command === "network.unroute") await save();
-    return result;
-  },
-};
+/** After a route change: request shaping follows the session's routes at once. */
+async function routed(result: Record<string, unknown>): Promise<Record<string, unknown>> {
+  updatePolicyListener();
+  await save();
+  return {...result, scope: "this session's tabs", bodyReplacement: "request still sent"};
+}
 export const handlers: Handlers = {
-  "network.requests": session,
-  "network.request": session,
-  "network.har.start": session,
-  "network.har.stop": session,
-  "network.route": session,
-  "network.unroute": session,
+  "network.requests": {
+    session: ({session, args}) => {
+      const log = networkFor(session);
+      const result = log.read(args.filter, args.full === true);
+      if (args.clear) log.clear();
+      return result;
+    },
+  },
+  "network.request": {session: ({session, args}) => networkFor(session).entry(Number(args.index))},
+  "network.har.start": {
+    session: ({session}) => {
+      assertControl(session);
+      return capture(session, true);
+    },
+  },
+  "network.har.stop": {session: ({session}) => capture(session, false)},
+  "network.route": {
+    session: ({session, args}) => {
+      assertControl(session);
+      const types = resourceTypes(args.values);
+      const route = {
+        url: args.url!,
+        action: args.action as "abort" | "fulfill",
+        ...(args.text === undefined ? {} : {body: args.text}),
+        ...(types ? {types} : {}),
+      };
+      return routed({routes: addRoute(session, route)});
+    },
+  },
+  "network.unroute": {
+    session: ({session, args}) => {
+      assertControl(session);
+      return routed({removed: removeRoute(session, args.url), routes: session.routes || []});
+    },
+  },
   "network.replay": {
     tab: ({session, rpc, tab, args}) => {
       const request = networkFor(session).replayable(Number(args.index));
