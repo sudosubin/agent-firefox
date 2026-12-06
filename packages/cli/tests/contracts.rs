@@ -294,17 +294,8 @@ fn real_cli_producer_requests_conform_to_the_dto_schemas_without_a_browser_or_mu
 
 #[test]
 fn generating_the_contract_twice_yields_identical_files_equal_to_the_committed_ones() {
-    let (first, second) = (temp_dir(), temp_dir());
     let files = contracts::contract();
-    contracts::publish(first.path(), false, &files);
-    contracts::publish(second.path(), false, &contracts::contract());
-    for (relative, _) in &files {
-        assert_eq!(
-            fs::read(first.path().join(relative)).unwrap(),
-            fs::read(second.path().join(relative)).unwrap(),
-            "{relative}"
-        );
-    }
+    assert_eq!(files, contracts::contract());
     let stale = contracts::publish(&root(), true, &files);
     assert!(
         stale.is_empty(),

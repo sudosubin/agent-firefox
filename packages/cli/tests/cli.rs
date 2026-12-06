@@ -88,14 +88,20 @@ fn installer_updates_a_matching_identity_atomically_and_refuses_conflicting_or_s
     assert_eq!(fs::read_to_string(&foreign).unwrap(), "untouched");
 }
 
+/// One JSON-RPC message; the client numbers requests itself.
+enum Message<'a> {
+    Request(&'a str, Option<Value>),
+    Notify(&'a str, Option<Value>),
+}
+use Message::{Notify, Request};
 /// Sends each message to a fresh `agent-firefox mcp`; returns the responses in order.
-fn mcp(messages: &[(Option<u64>, &str, Option<Value>)], home: &Path) -> Vec<Value> {
+fn mcp(messages: &[Message], home: &Path) -> Vec<Value> {
     let mut client = Mcp::spawn(&[], home);
     let mut responses = Vec::new();
-    for (id, method, params) in messages {
-        match id {
-            None => client.notify(method, params.clone()),
-            Some(_) => responses.push(client.request(method, params.clone())),
+    for message in messages {
+        match message {
+            Notify(method, params) => client.notify(method, params.clone()),
+            Request(method, params) => responses.push(client.request(method, params.clone())),
         }
     }
     responses
@@ -106,8 +112,7 @@ fn mcp_serves_both_2025_11_25_initialize_and_2026_07_28_stateless_clients() {
     let home = temp_dir();
     let legacy = mcp(
         &[
-            (
-                Some(1),
+            Request(
                 "initialize",
                 Some(json!({
                     "protocolVersion": "2025-11-25",
@@ -115,13 +120,9 @@ fn mcp_serves_both_2025_11_25_initialize_and_2026_07_28_stateless_clients() {
                     "clientInfo": {"name": "t", "version": "1"},
                 })),
             ),
-            (None, "notifications/initialized", None),
-            (Some(2), "tools/list", None),
-            (
-                Some(3),
-                "tools/call",
-                Some(json!({"name": "nope", "arguments": {}})),
-            ),
+            Notify("notifications/initialized", None),
+            Request("tools/list", None),
+            Request("tools/call", Some(json!({"name": "nope", "arguments": {}}))),
         ],
         home.path(),
     );
@@ -140,14 +141,13 @@ fn mcp_serves_both_2025_11_25_initialize_and_2026_07_28_stateless_clients() {
     future["io.modelcontextprotocol/protocolVersion"] = json!("2099-01-01");
     let modern = mcp(
         &[
-            (Some(1), "server/discover", Some(json!({"_meta": meta}))),
-            (Some(2), "tools/list", Some(json!({"_meta": meta}))),
-            (
-                Some(3),
+            Request("server/discover", Some(json!({"_meta": meta}))),
+            Request("tools/list", Some(json!({"_meta": meta}))),
+            Request(
                 "tools/call",
                 Some(json!({"name": "nope", "arguments": {}, "_meta": meta})),
             ),
-            (Some(4), "tools/list", Some(json!({"_meta": future}))),
+            Request("tools/list", Some(json!({"_meta": future}))),
         ],
         home.path(),
     );
