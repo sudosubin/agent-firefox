@@ -4,7 +4,15 @@ import {AgentError, type Args, type Rpc} from "@extension/protocol/index";
 import {syncHooks} from "@extension/runtime/lifecycle";
 import {updatePolicyListener} from "@extension/runtime/requests";
 import type {Session} from "@extension/runtime/session";
-import {assertControl, bridge, perSession, save, trackers} from "@extension/runtime/state";
+import {
+  assertControl,
+  bridge,
+  logError,
+  perSession,
+  save,
+  sessionClosed,
+  trackers,
+} from "@extension/runtime/state";
 import {sleep} from "@extension/runtime/time";
 const MOBILE_SAFARI =
   "AppleWebKit/605.1.15 (KHTML, like Gecko) FxiOS/140.0 Mobile/15E148 Safari/605.1.15";
@@ -68,6 +76,10 @@ class Credentials {
   }
 }
 const credentials = new Credentials();
+// The colour-scheme override is profile-wide, so it ends with the session that set it.
+sessionClosed.push((session) => {
+  if (session.media) browser.browserSettings.overrideContentColorScheme.clear({}).catch(logError);
+});
 /** Session-wide emulation that needs no tab: headers, offline, media, geolocation. */
 async function emulate(session: Session, args: Args): Promise<Record<string, unknown>> {
   assertControl(session);

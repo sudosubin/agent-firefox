@@ -230,8 +230,6 @@ export async function closeTask(session: Session): Promise<Record<string, unknow
     );
     if (grouped.length) await browser.tabs.ungroup(grouped).catch(logError);
   }
-  if (session.media)
-    await browser.browserSettings.overrideContentColorScheme.clear({}).catch(logError);
   sessions.delete(session.name);
   updatePolicyListener();
   for (const id of preserved) {
