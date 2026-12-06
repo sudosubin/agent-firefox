@@ -18,6 +18,8 @@ export async function verify(context: Context): Promise<void> {
   assert.match(snapshot.snapshot, /Query/);
   assert.match(snapshot.snapshot, /Frame value/);
   assert.match(snapshot.snapshot, /Closed shadow value/);
+  assert.match(snapshot.snapshot, /Slotted action/);
+  assert.match(snapshot.snapshot, /Contents action/);
   assert.equal(snapshot.coverage.complete, true);
   assert.match((await task(["snapshot", "-s", "body"])).snapshot, /Long page/);
   assert.equal((await task(["get", "count", ".duplicate"])).value, 2);

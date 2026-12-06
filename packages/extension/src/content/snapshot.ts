@@ -42,11 +42,16 @@ export function snapshotDocument(args: Args, refs: DocumentRefs): DocumentSnapsh
     truncated = false;
   const root = refs.resolve({selector: args.selector});
   const maxDepth = args.depth ?? 16;
-  // The walk stops at hidden elements, so only the root needs its ancestors checked.
-  const shown = (element: HTMLElement) =>
-    element === root
-      ? semanticVisible(element)
-      : element.getAttribute("aria-hidden") !== "true" && visible(element);
+  // The walk stops at hidden subtrees, so only the root needs its ancestors checked.
+  // Boxless wrappers (display: contents, slots) and visibility: hidden elements are skipped
+  // themselves, but their descendants can still render.
+  const shown = (element: HTMLElement): boolean | "descend" => {
+    if (element === root) return semanticVisible(element);
+    if (element.getAttribute("aria-hidden") === "true") return false;
+    if (visible(element)) return true;
+    const style = getComputedStyle(element);
+    return style.display === "contents" || style.visibility === "hidden" ? "descend" : false;
+  };
   function walk(element: HTMLElement, depth: number): void {
     if (seen.has(element)) return;
     seen.add(element);
@@ -54,8 +59,9 @@ export function snapshotDocument(args: Args, refs: DocumentRefs): DocumentSnapsh
       truncated = true;
       return;
     }
-    if (UNRENDERED.has(element.localName) || !shown(element)) return;
-    const elementRole = role(element),
+    const state = !UNRENDERED.has(element.localName) && shown(element);
+    if (!state) return;
+    const elementRole = state === true && role(element),
       include = elementRole && (!args.interactive || interactiveRoles.has(elementRole));
     if (include && depth <= maxDepth) {
       const label = name(element, elementRole);

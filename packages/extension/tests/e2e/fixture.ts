@@ -90,13 +90,13 @@ const automationPage = (
      <a id="download" href="/file">Download bytes</a><a id="cross-download" href="${crossOrigin(origin)}/file">Cross origin bytes</a>
      <button id="request" onclick="fetch('/api?token=network-secret&plain=ok&seq='+Date.now()).then(r=>r.json()).then(()=>document.querySelector('#network-result').textContent='Network OK')">Request API</button><p id="network-result"></p>
      <table id="data"><thead><tr><th>Name</th><th>Value</th></tr></thead><tbody><tr><td>Alpha</td><td>1</td></tr><tr><td>Beta</td><td>=2+2</td></tr></tbody></table><ul id="items"><li>First</li><li>Second</li></ul>
-     <a id="next" href="/next">Next</a><div id="shadow-host"></div><iframe title="Cross origin" src="${crossOrigin(origin)}/frame" style="width:500px;height:100px"></iframe>
+     <a id="next" href="/next">Next</a><div id="shadow-host"></div><div id="slot-host"><button>Slotted action</button></div><div style="display:contents"><button>Contents action</button></div><iframe title="Cross origin" src="${crossOrigin(origin)}/frame" style="width:500px;height:100px"></iframe>
      <div style="height:1600px">Long page</div><p>Bottom marker</p>
      <script>document.querySelector('#form').onsubmit=e=>{e.preventDefault();document.querySelector('#result').textContent='Submitted: '+document.querySelector('#query').value};
      document.querySelector('#query').addEventListener('input',e=>document.body.setAttribute('data-last-input-trusted',String(e.isTrusted)));
      document.querySelector('#query').addEventListener('blur',()=>document.body.setAttribute('data-blurred','yes'));
      document.querySelector('#upload').addEventListener('change',async e=>{const files=await Promise.all([...e.target.files].map(async f=>({name:f.name,size:f.size,sha:[...new Uint8Array(await crypto.subtle.digest('SHA-256',await f.arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('')})));document.querySelector('#upload-result').textContent=JSON.stringify(files)});
-     const shadow=document.querySelector('#shadow-host').attachShadow({mode:'closed'});shadow.innerHTML='<label>Closed shadow value <input></label><button>Shadow action</button>';shadow.querySelector('button').onclick=function(){this.textContent='Shadow clicked'};
+     const shadow=document.querySelector('#shadow-host').attachShadow({mode:'closed'});shadow.innerHTML='<label>Closed shadow value <input></label><button>Shadow action</button>';shadow.querySelector('button').onclick=function(){this.textContent='Shadow clicked'};document.querySelector('#slot-host').attachShadow({mode:'open'}).innerHTML='<slot></slot>';
      setTimeout(()=>{const p=document.createElement('p');p.id='delayed';p.textContent='Delayed ready';document.body.append(p)},300);</script>`;
 
 /** The HTML body for `url`: exact routes first, then prefix routes, else the automation page. */
