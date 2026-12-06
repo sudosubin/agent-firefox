@@ -191,15 +191,15 @@ async function paste(ctx: ContentContext, text: string): Promise<object> {
   const generation = ctx.control.capture();
   if (!textControl(element) && !element.isContentEditable)
     throw new AgentError("unsupported_target", "Focus a text input or editable element first");
-  element.dispatchEvent(
-    new ClipboardEvent("paste", {
-      bubbles: true,
-      cancelable: true,
-      clipboardData: new DataTransfer(),
-    }),
+  const clipboardData = new DataTransfer();
+  clipboardData.setData("text/plain", text);
+  // An editor that handles paste itself reads clipboardData and cancels the default.
+  const inserted = element.dispatchEvent(
+    new ClipboardEvent("paste", {bubbles: true, cancelable: true, clipboardData}),
   );
-  await edit(element, text, true, () => ctx.control.assert(generation), "insertFromPaste");
-  return {pasted: true, characters: text.length, ...SYNTHETIC};
+  if (inserted)
+    await edit(element, text, true, () => ctx.control.assert(generation), "insertFromPaste");
+  return {pasted: true, handledByPage: !inserted, characters: text.length, ...SYNTHETIC};
 }
 
 export const handlers: ContentHandlers = {
