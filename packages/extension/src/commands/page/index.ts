@@ -22,21 +22,25 @@ async function evaluate(tabId: number, code: string): Promise<Record<string, unk
       args: [code],
       func: async (source: string) => {
         try {
-          // oxlint-disable-next-line no-eval -- the human-enabled eval command, in the page's world.
-          const run = (code: string): unknown => (0, eval)(code);
-          let value: unknown;
-          try {
-            value = await run(source);
-          } catch (cause) {
-            // Top-level await: retry as an async expression, then as a block.
-            if (!(cause instanceof SyntaxError) || !/await/.test(cause.message)) throw cause;
+          // Compiled without running, so the source runs exactly once in the form chosen.
+          const compileError = (compile: () => unknown): SyntaxError | undefined => {
             try {
-              value = await run("(async () => (" + source + "\n))()");
-            } catch (inner) {
-              if (!(inner instanceof SyntaxError)) throw inner;
-              value = await run("(async () => {" + source + "\n})()");
+              compile();
+            } catch (cause) {
+              if (cause instanceof SyntaxError) return cause;
+              throw cause;
             }
-          }
+          };
+          const AsyncFunction = (async () => {}).constructor as FunctionConstructor;
+          let code = source;
+          // Top-level await: an async expression, else an async block.
+          // oxlint-disable-next-line no-implied-eval -- compiled to check syntax, never called.
+          if (/await/.test(compileError(() => new Function(source))?.message ?? ""))
+            code = compileError(() => new AsyncFunction("return (" + source + "\n)"))
+              ? "(async () => {" + source + "\n})()"
+              : "(async () => (" + source + "\n))()";
+          // oxlint-disable-next-line no-eval -- the human-enabled eval command, in the page's world.
+          const value: unknown = await (0, eval)(code);
           const json = JSON.stringify(value) as string | undefined;
           return {ok: true, json: json ?? null, type: typeof value};
         } catch (cause) {
