@@ -52,9 +52,12 @@ browser.tabGroups.onRemoved.addListener((group) => {
   });
 });
 browser.webNavigation.onCommitted.addListener((details) => {
-  invalidateTab(details.tabId, details.frameId === 0 ? undefined : details.frameId);
-  // Injections run now, synchronously, so they come before most page scripts.
   const owners = trackers(details.tabId);
+  // Only task tabs hold refs, snapshot baselines and staged transfers; another tab's
+  // navigation must not invalidate a snapshot in flight.
+  if (owners.length)
+    invalidateTab(details.tabId, details.frameId === 0 ? undefined : details.frameId);
+  // Injections run now, synchronously, so they come before most page scripts.
   if (owners.length) for (const inject of commitHooks) inject(details, owners);
   // Classify at event time: a later agent command must not reclassify it.
   const agent = agentUntil(details.tabId);
