@@ -1,10 +1,10 @@
+/** The snapshot command: a depth-annotated role/name tree of the rendered document. */
 import {
   LIMITS,
   type Args,
   type DocumentSnapshot,
   type SnapshotEntry,
 } from "@extension/protocol/index";
-/** The snapshot command: a depth-annotated role/name tree of the rendered document. */
 import {
   UNRENDERED,
   children,
@@ -40,14 +40,15 @@ export function snapshotDocument(args: Args, refs: DocumentRefs): DocumentSnapsh
     seen = new Set<Element>();
   let visited = 0,
     truncated = false;
-  const root = refs.resolve({selector: args.selector || "body"});
+  const root = refs.resolve({selector: args.selector});
+  const maxDepth = args.depth ?? 16;
   // The walk stops at hidden elements, so only the root needs its ancestors checked.
   const shown = (element: HTMLElement) =>
     element === root
       ? semanticVisible(element)
       : element.getAttribute("aria-hidden") !== "true" && visible(element);
   function walk(element: HTMLElement, depth: number): void {
-    if (!element || seen.has(element)) return;
+    if (seen.has(element)) return;
     seen.add(element);
     if (++visited > LIMITS.domNodes || entries.length >= LIMITS.snapshotEntries) {
       truncated = true;
@@ -56,7 +57,7 @@ export function snapshotDocument(args: Args, refs: DocumentRefs): DocumentSnapsh
     if (UNRENDERED.has(element.localName) || !shown(element)) return;
     const elementRole = role(element),
       include = elementRole && (!args.interactive || interactiveRoles.has(elementRole));
-    if (include && depth <= (args.depth ?? 16)) {
+    if (include && depth <= maxDepth) {
       const label = name(element, elementRole);
       if (label || interactiveRoles.has(elementRole) || !args.compact) {
         const input = element as HTMLInputElement,
@@ -92,7 +93,7 @@ export function snapshotDocument(args: Args, refs: DocumentRefs): DocumentSnapsh
         });
       }
     }
-    if (depth > (args.depth ?? 16)) return;
+    if (depth > maxDepth) return;
     for (const child of children(element)) walk(child, depth + (include ? 1 : 0));
   }
   walk(root, 0);

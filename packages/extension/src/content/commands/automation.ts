@@ -45,11 +45,8 @@ async function fillLogin(ctx: ContentContext, args: Args): Promise<object> {
   }
   password.focus();
   await edit(password, args.text || "", false, assert);
-  let submitted = false;
-  if (password.form) {
-    password.form.requestSubmit();
-    submitted = true;
-  }
+  const submitted = Boolean(password.form);
+  password.form?.requestSubmit();
   return {filled: {username: Boolean(username && args.name), password: true}, submitted};
 }
 

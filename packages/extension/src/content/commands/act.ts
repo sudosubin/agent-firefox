@@ -88,8 +88,8 @@ const mouse = {
   over: null as Element | null,
   pressed: null as Element | null,
 };
+/** Control was captured by the dispatcher, and nothing here awaits before dispatching. */
 function mouseInput(ctx: ContentContext, args: Args): object {
-  const generation = ctx.control.capture();
   const values = args.values || [];
   const at = () => document.elementFromPoint(mouse.position.x, mouse.position.y) || document.body;
   if (args.action === "move") {
@@ -110,7 +110,6 @@ function mouseInput(ctx: ContentContext, args: Args): object {
   }
   const button = BUTTONS[values[0] || "left"] ?? 0;
   const target = at();
-  ctx.control.assert(generation);
   if (args.action === "down") {
     pointer(target, "pointerdown", mouse.position, {
       button,
@@ -161,18 +160,14 @@ function mouseInput(ctx: ContentContext, args: Args): object {
 }
 
 /** tap TARGET: touch pointer events, then a click. */
-async function tap(ctx: ContentContext, element: HTMLElement): Promise<object> {
-  const generation = ctx.control.capture();
-  const point = await actionable(element);
-  ctx.control.assert(generation);
+const tap = actionableThen(({ctx, element, point}) => {
   for (const type of ["pointerdown", "pointerup"])
     pointer(element, type, point, {pointerType: "touch", pointerId: 2});
   ctx.control.click(element);
   return {applied: true, ...SYNTHETIC, pointerType: "touch"};
-}
+});
 
-function swipe(ctx: ContentContext, args: Args): object {
-  ctx.control.capture();
+function swipe(_ctx: ContentContext, args: Args): object {
   const distance = args.pixels ?? 600;
   // Swiping up moves content up, i.e. scrolls down.
   const delta = {
@@ -256,7 +251,7 @@ export const handlers: ContentHandlers = {
     typeText(element, args.text!, ctx.control, args.action === "type"),
   ),
   mouse: mouseInput,
-  tap: onElement((ctx, _args, element) => tap(ctx, element)),
+  tap,
   swipe,
   clipboard: (ctx, args) => (args.action === "copy" ? copy(ctx) : paste(ctx, args.text || "")),
 };

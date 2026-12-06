@@ -40,6 +40,12 @@ export function checkedState(element: HTMLElement): boolean | "mixed" | undefine
   const value = target.getAttribute("aria-checked");
   return value === "mixed" ? "mixed" : value === "true";
 }
+/** Valid ARIA role tokens. */
+const roles = new Set(
+  "alert alertdialog application article banner blockquote button caption cell checkbox code columnheader combobox complementary contentinfo definition deletion dialog directory document emphasis feed figure form generic grid gridcell group heading img insertion link list listbox listitem log main marquee math menu menubar menuitem menuitemcheckbox menuitemradio meter navigation none note option paragraph presentation progressbar radio radiogroup region row rowgroup rowheader scrollbar search searchbox separator slider spinbutton status strong subscript suggestion superscript switch tab table tablist tabpanel term textbox time timer toolbar tooltip tree treegrid treeitem".split(
+    " ",
+  ),
+);
 /**
  * First valid ARIA token, else the HTML-AAM implicit role, else pseudo-roles for editable,
  * clickable and text-bearing elements so their content stays observable.
@@ -82,11 +88,6 @@ export function role(element: HTMLElement): string | null {
     ? "text"
     : null;
 }
-const roles = new Set(
-  "alert alertdialog application article banner blockquote button caption cell checkbox code columnheader combobox complementary contentinfo definition deletion dialog directory document emphasis feed figure form generic grid gridcell group heading img insertion link list listbox listitem log main marquee math menu menubar menuitem menuitemcheckbox menuitemradio meter navigation none note option paragraph presentation progressbar radio radiogroup region row rowgroup rowheader scrollbar search searchbox separator slider spinbutton status strong subscript suggestion superscript switch tab table tablist tabpanel term textbox time timer toolbar tooltip tree treegrid treeitem".split(
-    " ",
-  ),
-);
 export function labelName(element: HTMLElement): string {
   return explicitName(element, new Set());
 }

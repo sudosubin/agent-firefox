@@ -11,8 +11,7 @@ import {
 /** wait TEXT|--load|selector state, polled in this document. */
 async function waitFor(ctx: ContentContext, args: Args): Promise<object> {
   const satisfied = () => {
-    if (args.text !== undefined && args.text !== null)
-      return (document.body?.innerText || "").includes(args.text);
+    if (args.text !== undefined) return (document.body?.innerText || "").includes(args.text);
     if (args.load)
       return args.load === "load"
         ? document.readyState === "complete"

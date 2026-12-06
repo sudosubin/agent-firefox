@@ -133,7 +133,10 @@ export class DomTransfers {
       ) ||
       specs.reduce((sum, file) => sum + file.size, 0) > MAX_TRANSFER
     )
-      throw new AgentError("invalid_files", "Invalid file metadata or more than 16 MiB / 16 files");
+      throw new AgentError(
+        "invalid_files",
+        `Invalid file metadata or more than ${MAX_TRANSFER / 1024 / 1024} MiB / ${LIMITS.transferFiles} files`,
+      );
     if (!element.multiple && specs.length !== 1)
       throw new AgentError("unsupported_target", "File input does not allow multiple files");
     return {
@@ -179,7 +182,10 @@ export class DomTransfers {
       if (!response.ok)
         throw new AgentError("download_failed", "Download HTTP status " + response.status);
       if (Number(response.headers.get("content-length")) > MAX_TRANSFER)
-        throw new AgentError("file_too_large", "Download exceeds 16 MiB");
+        throw new AgentError(
+          "file_too_large",
+          `Download exceeds ${MAX_TRANSFER / 1024 / 1024} MiB`,
+        );
       type = (response.headers.get("content-type") || "application/octet-stream").slice(0, 256);
       // Fetched bytes never live in a SharedArrayBuffer.
       const chunks: BlobPart[] = [];
@@ -194,7 +200,10 @@ export class DomTransfers {
               throw new AgentError("stale_transfer", "Control or document changed during download");
             size += value.length;
             if (size > MAX_TRANSFER)
-              throw new AgentError("file_too_large", "Download exceeds 16 MiB");
+              throw new AgentError(
+                "file_too_large",
+                `Download exceeds ${MAX_TRANSFER / 1024 / 1024} MiB`,
+              );
             chunks.push(value as BlobPart);
           }
         } finally {

@@ -33,7 +33,7 @@ export async function actionable(
   const point = center(element);
   const root = element.getRootNode() as Document | ShadowRoot;
   const hit =
-    root.elementFromPoint?.(point.x, point.y) || document.elementFromPoint(point.x, point.y);
+    root.elementFromPoint(point.x, point.y) || document.elementFromPoint(point.x, point.y);
   if (!hit || (hit !== element && !element.contains(hit) && hit !== (root as ShadowRoot).host))
     throw new AgentError("target_covered", "Another element covers the target's action point");
   return point;

@@ -40,8 +40,7 @@ export class MediaEmulation {
       this.rewriteAll();
     }, 0);
   }
-  private rewrite(list: MediaList | null | undefined): void {
-    if (!list) return;
+  private rewrite(list: MediaList): void {
     if (!this.original.has(list)) this.original.set(list, list.mediaText);
     const next = rewriteQuery(this.original.get(list)!, this.features);
     if (list.mediaText !== next) list.mediaText = next;
@@ -69,7 +68,7 @@ export class MediaEmulation {
   }
   private rewriteAll(): void {
     this.report = {lists: 0, skipped: 0};
-    const sheets = [...this.target.styleSheets, ...(this.target.adoptedStyleSheets || [])];
-    for (const sheet of sheets) this.sheet(sheet as CSSStyleSheet);
+    for (const sheet of [...this.target.styleSheets, ...this.target.adoptedStyleSheets])
+      this.sheet(sheet);
   }
 }

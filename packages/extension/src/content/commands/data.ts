@@ -11,7 +11,7 @@ function extract(element: HTMLElement, kind: string): object {
     const all = [...element.rows],
       selected = all.slice(0, LIMITS.extractRows);
     if (selected.some((row) => row.cells.length > LIMITS.extractColumns))
-      throw new AgentError("result_too_large", "Table exceeds 50 columns");
+      throw new AgentError("result_too_large", `Table exceeds ${LIMITS.extractColumns} columns`);
     const rows = selected.map((row) => [...row.cells].map((cell) => normalize(cell.textContent)));
     const header = selected[0] && [...selected[0].cells].every((cell) => cell.localName === "th");
     result = {
@@ -42,7 +42,7 @@ function extract(element: HTMLElement, kind: string): object {
   if (encodedSize(result) > LIMITS.readBytes)
     throw new AgentError(
       "result_too_large",
-      "Extraction exceeds 256 KiB; choose a smaller table/list",
+      `Extraction exceeds ${LIMITS.readBytes / 1024} KiB; choose a smaller table/list`,
     );
   return result;
 }
@@ -66,8 +66,11 @@ function storage(args: Args): object {
             store.getItem(key),
           ]),
         );
-  if (encodedSize(JSON.stringify(value)) > LIMITS.readBytes)
-    throw new AgentError("result_too_large", "Storage read exceeds 256 KiB; specify a key");
+  if (encodedSize(value) > LIMITS.readBytes)
+    throw new AgentError(
+      "result_too_large",
+      `Storage read exceeds ${LIMITS.readBytes / 1024} KiB; specify a key`,
+    );
   return {value};
 }
 export const handlers: ContentHandlers = {

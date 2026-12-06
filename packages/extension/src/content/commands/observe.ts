@@ -107,7 +107,7 @@ function findElements(args: Args): HTMLElement[] {
   if (["first", "last", "nth"].includes(args.locator!)) {
     const nodes = query(args.text!);
     if (nodes.length > LIMITS.domNodes)
-      throw new AgentError("lookup_too_large", "Find exceeds 20,000 DOM nodes");
+      throw new AgentError("lookup_too_large", `Find exceeds ${LIMITS.domNodes} DOM nodes`);
     const node =
       nodes[args.locator === "last" ? nodes.length - 1 : args.locator === "nth" ? args.index! : 0];
     return node ? [node] : [];
@@ -116,7 +116,7 @@ function findElements(args: Args): HTMLElement[] {
   if (nodes.length >= LIMITS.domNodes)
     throw new AgentError(
       "lookup_too_large",
-      "Find exceeds 20,000 DOM nodes; use a scoped CSS selector",
+      `Find exceeds ${LIMITS.domNodes} DOM nodes; use a scoped CSS selector`,
     );
   const text = (element: HTMLElement) => element.innerText ?? element.textContent;
   return nodes.filter((element) => {
@@ -192,7 +192,10 @@ function read(element: HTMLElement, args: Args): object {
   };
   const value = readers[args.field!]();
   if (encodedSize(value) > LIMITS.readBytes)
-    throw new AgentError("result_too_large", "Read exceeds 256 KiB; choose a narrower selector");
+    throw new AgentError(
+      "result_too_large",
+      `Read exceeds ${LIMITS.readBytes / 1024} KiB; choose a narrower selector`,
+    );
   if (args.field === "box") {
     const box = value as Record<string, number>;
     return {value, x: box.x, y: box.y, width: box.width, height: box.height};
@@ -223,6 +226,6 @@ export const handlers: ContentHandlers = {
     const value = STATES[args.state!](element);
     return {value, [args.state!]: value};
   }),
-  read: () => readPage(),
+  read: readPage,
   highlight: onElement((_ctx, _args, element) => highlight(element)),
 };
