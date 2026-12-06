@@ -70,7 +70,7 @@ pub(crate) fn snapshot_lines(p: &Parsed, url: &str) -> Result<Vec<String>> {
         Args {
             interactive: some(false),
             compact: some(true),
-            depth: some(SafeInteger(16)),
+            depth: some(SafeInteger(super::SNAPSHOT_DEPTH)),
             ..Args::default()
         },
     )?;

@@ -11,6 +11,9 @@ use crate::{
 };
 use clap::{Args as Options, Subcommand, ValueEnum};
 
+/// The snapshot depth when --depth is not given.
+pub(crate) const SNAPSHOT_DEPTH: u64 = 16;
+
 #[derive(Subcommand, Debug)]
 pub enum Cmd {
     /// DOM/ARIA snapshot with @eN refs
@@ -210,7 +213,7 @@ pub fn wire(command: Cmd) -> Result<Wire> {
             Args {
                 interactive: some(o.interactive),
                 compact: some(o.compact),
-                depth: some(SafeInteger(o.depth.unwrap_or(16))),
+                depth: some(SafeInteger(o.depth.unwrap_or(SNAPSHOT_DEPTH))),
                 selector: o.selector.into(),
                 delta: o.delta.then_some(true).into(),
                 ..Args::default()
@@ -258,7 +261,7 @@ pub fn wire(command: Cmd) -> Result<Wire> {
                 args(|a| {
                     a.interactive = some(false);
                     a.compact = some(false);
-                    a.depth = some(SafeInteger(16));
+                    a.depth = some(SafeInteger(SNAPSHOT_DEPTH));
                     a.delta = some(true);
                 }),
             ),

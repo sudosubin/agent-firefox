@@ -33,6 +33,9 @@ pub struct Key {
     pub selector: Option<String>,
 }
 
+/// How far scroll and swipe move when no distance is given.
+const PIXELS: u64 = 600;
+
 #[derive(Subcommand, Debug)]
 pub enum Cmd {
     /// Click an element
@@ -246,7 +249,7 @@ pub fn wire(command: Cmd) -> Result<Wire> {
             name::SCROLL,
             Args {
                 direction: some(name_of(direction)),
-                pixels: some(pixels.unwrap_or(600) as f64),
+                pixels: some(pixels.unwrap_or(PIXELS) as f64),
                 selector: selector.into(),
                 ..Args::default()
             },
@@ -273,7 +276,7 @@ pub fn wire(command: Cmd) -> Result<Wire> {
             name::SWIPE,
             args(|a| {
                 a.direction = some(name_of(direction));
-                a.pixels = some(pixels.unwrap_or(600) as f64);
+                a.pixels = some(pixels.unwrap_or(PIXELS) as f64);
             }),
         ),
         Cmd::Clipboard { op } => {
