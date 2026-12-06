@@ -36,14 +36,13 @@ export class DocumentCommands {
     this.control.grant();
     this.hook.arm(this.wanted);
   }
-  /** Background hook state for this document; returns whether the page hook is attached. */
-  configure({armed, geo, media}: Extract<ContentMessage, {type: "af:hooks"}>): boolean {
+  /** Background hook state for this document. */
+  configure({armed, geo, media}: Extract<ContentMessage, {type: "af:hooks"}>): void {
     this.wanted = armed;
     this.hook.geolocation(geo);
     this.media.apply(media);
     this.hook.media(media);
     this.hook.arm(armed && !this.control.revoked);
-    return this.hook.hooked;
   }
   /** Looks the command up in content/commands; element commands get their target resolved first. */
   async execute(command: string, args: Args): Promise<object> {

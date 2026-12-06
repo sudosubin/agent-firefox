@@ -12,8 +12,10 @@ if (!runtime.__agentFirefoxRuntime) {
       commands.pause();
       return Promise.resolve({ok: true});
     }
-    if (message.type === "af:hooks")
-      return Promise.resolve({ok: true, hooked: commands.configure(message)});
+    if (message.type === "af:hooks") {
+      commands.configure(message);
+      return Promise.resolve({ok: true});
+    }
     if (message.type === "af:grant") {
       commands.grant();
       return Promise.resolve({ok: true});

@@ -21,10 +21,10 @@ export class AgentError extends Error implements Failure {
     };
   }
 }
-export function failure(cause: unknown, fallback = "internal_error"): Result<never> {
+export function failure(cause: unknown): Result<never> {
   return (
     cause instanceof AgentError
       ? cause
-      : new AgentError(fallback, cause instanceof Error ? cause.message : String(cause))
+      : new AgentError("internal_error", cause instanceof Error ? cause.message : String(cause))
   ).response();
 }
