@@ -1,5 +1,5 @@
 /** Task tabs and session lifecycle: binding tabs, hooks, navigation, hold and close. */
-import type {Rpc} from "@extension/protocol/index";
+import type {ContentMessage, Rpc} from "@extension/protocol/index";
 import {navigate} from "@extension/runtime/navigation";
 import {networkFor, updatePolicyListener} from "@extension/runtime/network/requests";
 import {
@@ -50,7 +50,7 @@ export async function syncHooks(tabId: number, frameId?: number): Promise<void> 
   const active = trackers(tabId).filter((session) => !session.held);
   const geo = active.find((session) => session.geo)?.geo ?? null;
   const media = Object.assign({}, ...active.map((session) => session.mediaFeatures || {}));
-  const message = {type: "af:hooks", armed: armed(tabId), geo, media};
+  const message: ContentMessage = {type: "af:hooks", armed: armed(tabId), geo, media};
   const frames =
     frameId === undefined
       ? (await framesOf(tabId).catch(() => [])).map((frame) => frame.frameId)
@@ -203,7 +203,9 @@ export async function setPaused(paused: boolean): Promise<{paused: boolean}> {
     transfers.discard();
     for (const session of sessions.values())
       for (const tab of session.tabs)
-        browser.tabs.sendMessage(tab.nativeTabId, {type: "af:pause"}).catch(() => {});
+        browser.tabs
+          .sendMessage(tab.nativeTabId, {type: "af:pause"} satisfies ContentMessage)
+          .catch(() => {});
   } else
     for (const session of sessions.values())
       for (const tab of session.tabs) await syncHooks(tab.nativeTabId);

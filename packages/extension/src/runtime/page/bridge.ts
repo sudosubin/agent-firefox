@@ -1,4 +1,10 @@
-import {AgentError, type Args, type ContentResponse, type Rpc} from "@extension/protocol/index";
+import {
+  AgentError,
+  type Args,
+  type ContentMessage,
+  type ContentResponse,
+  type Rpc,
+} from "@extension/protocol/index";
 
 /** Every frame of the tab, as Firefox lists them. */
 export async function framesOf(
@@ -19,7 +25,7 @@ export class ContentBridge {
     try {
       const result = await browser.tabs.sendMessage(
         tab,
-        {type: "af:command", command: "ping", deadline: rpc.deadline},
+        {type: "af:command", command: "ping", deadline: rpc.deadline} satisfies ContentMessage,
         {frameId: frame},
       );
       if (result.ok) return;
@@ -40,7 +46,9 @@ export class ContentBridge {
   async grant(tab: number, frame: number, rpc: Rpc, canAct: () => void): Promise<void> {
     await this.ensure(tab, frame, rpc);
     canAct();
-    await browser.tabs.sendMessage(tab, {type: "af:grant"}, {frameId: frame});
+    await browser.tabs.sendMessage(tab, {type: "af:grant"} satisfies ContentMessage, {
+      frameId: frame,
+    });
   }
   async send<T = Record<string, unknown>>(
     tab: number,
@@ -55,7 +63,7 @@ export class ContentBridge {
         throw new AgentError("deadline_expired", "Expired before content dispatch", "none");
       const response: ContentResponse<T> = await browser.tabs.sendMessage(
         tab,
-        {type: "af:command", command, args, deadline: rpc.deadline},
+        {type: "af:command", command, args, deadline: rpc.deadline} satisfies ContentMessage,
         {frameId: frame},
       );
       if (!response.ok)

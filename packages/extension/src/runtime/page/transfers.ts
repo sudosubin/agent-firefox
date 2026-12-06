@@ -1,4 +1,4 @@
-import {AgentError, LIMITS, type Rpc} from "@extension/protocol/index";
+import {AgentError, LIMITS, type Rpc, type ContentMessage} from "@extension/protocol/index";
 import type {Session} from "@extension/runtime/session/index";
 import type {ContentBridge} from "@extension/runtime/page/bridge";
 import type {References} from "@extension/runtime/page/references";
@@ -46,7 +46,7 @@ export class TransferRouter {
           command: ticket.kind + ".abort",
           args: {token},
           deadline: Date.now() + 1000,
-        },
+        } satisfies ContentMessage,
         {frameId: ticket.frame},
       )
       .catch(() => {});

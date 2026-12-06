@@ -1,4 +1,4 @@
-import {AgentError, isReadOnly, type Args} from "@extension/protocol/index";
+import {AgentError, isReadOnly, type Args, type ContentMessage} from "@extension/protocol/index";
 import {DomControl} from "@extension/content/control";
 import {DocumentRefs} from "@extension/content/dom";
 import {HookBridge} from "@extension/content/hook-bridge";
@@ -25,6 +25,26 @@ export class DocumentCommands {
     execute: (command, args) => this.execute(command, args),
   };
 
+  /** Whether the background wants the page hook armed; human input or pause overrides it here. */
+  private wanted = false;
+  /** Pause or human input: agent control and non-blocking dialogs end at once. */
+  pause(): void {
+    this.control.revoke();
+    this.hook.arm(false);
+  }
+  grant(): void {
+    this.control.grant();
+    this.hook.arm(this.wanted);
+  }
+  /** Background hook state for this document; returns whether the page hook is attached. */
+  configure({armed, geo, media}: Extract<ContentMessage, {type: "af:hooks"}>): boolean {
+    this.wanted = armed;
+    this.hook.geolocation(geo);
+    this.media.apply(media);
+    this.hook.media(media);
+    this.hook.arm(armed && !this.control.revoked);
+    return this.hook.hooked;
+  }
   /** Looks the command up in content/commands; element commands get their target resolved first. */
   async execute(command: string, args: Args): Promise<object> {
     if (!isReadOnly(command, args)) this.control.capture();
