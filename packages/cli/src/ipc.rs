@@ -178,9 +178,8 @@ fn profiles(flags: &Flags) -> Result<Vec<Value>> {
         .collect())
 }
 /// --profile (UUID or unique name), else the session's binding, else the only connected profile; never a fallback.
-fn choose(flags: &Flags) -> Result<String> {
-    let bound = runtime::binding(&flags.session)?;
-    if let Some(selector) = flags.profile.as_deref().filter(|s| !s.is_empty()) {
+fn choose(flags: &Flags, bound: Option<&str>) -> Result<String> {
+    if let Some(selector) = flags.profile.as_deref() {
         let infos = profiles(flags)?;
         let mut matches = infos
             .iter()
@@ -201,7 +200,7 @@ fn choose(flags: &Flags) -> Result<String> {
                 )
             })?
             .to_owned();
-        if bound.as_ref().is_some_and(|b| *b != id) {
+        if bound.is_some_and(|b| b != id) {
             return Err(Error::new(
                 "profile_mismatch",
                 "Session is bound to another profile",
@@ -210,7 +209,7 @@ fn choose(flags: &Flags) -> Result<String> {
         return Ok(id);
     }
     if let Some(id) = bound {
-        return Ok(id);
+        return Ok(id.to_owned());
     }
     let infos = profiles(flags)?;
     match infos.as_slice() {
@@ -233,15 +232,14 @@ pub fn request(command: &str, args: Args, flags: &Flags) -> Result<Value> {
     let mut value = envelope(command, args, flags)?;
     // An oversized command fails before any profile is probed.
     encode_request(&value)?;
-    let profile = choose(flags)?;
+    let bound = runtime::binding(&flags.session)?;
+    let profile = choose(flags, bound.as_deref())?;
     // The host refuses a request for another profile (e.g. a colliding socket key).
     value.profile = Some(profile.clone()).into();
     // Re-checked with the chosen profile: past the limit is "too large", never a send failure.
     let line = encode_request(&value)?;
     let reply = send(&profile_socket(&profile)?, &line, flags.timeout).map_err(|e| {
-        if e.code == "profile_not_connected"
-            && runtime::binding(&flags.session).ok().flatten().is_some()
-        {
+        if e.code == "profile_not_connected" && bound.is_some() {
             Error::new(
                 "profile_not_connected",
                 "Original profile disconnected; no fallback",
