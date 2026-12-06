@@ -77,12 +77,16 @@ export function resolveTabTarget(session: Session | undefined, target: string): 
     throw new AgentError("tab_not_found", `No tab labelled "${target}" in this session`, "none");
   return record.nativeTabId;
 }
-export function assignLabel(session: Session, record: TaskTab, label: string): void {
+/** Throws unless LABEL can name RECORD (or a tab not opened yet). */
+export function checkLabel(session: Session, label: string, record?: TaskTab): void {
   if (TAB_ID.test(label))
     throw new AgentError("invalid_arguments", `Label "${label}" looks like a tab ID`, "none");
   const owner = session.tabs.find((tab) => tab.label === label);
   if (owner && owner !== record)
     throw new AgentError("label_in_use", `Label "${label}" already names another tab`, "none");
+}
+export function assignLabel(session: Session, record: TaskTab, label: string): void {
+  checkLabel(session, label, record);
   record.label = label;
 }
 export function leaseHolder(sessions: Iterable<Session>, id: number): Session | undefined {

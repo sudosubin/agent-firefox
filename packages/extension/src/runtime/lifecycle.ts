@@ -16,6 +16,7 @@ import {
   acquireLease,
   assertTabContainer,
   assignLabel,
+  checkLabel,
   getTab,
   recordOf,
   resolveTabTarget,
@@ -129,6 +130,8 @@ export async function newTab(
   label: string | undefined,
   rpc: Rpc,
 ): Promise<Record<string, unknown>> {
+  // Refused before a tab opens, so a bad label leaves nothing behind.
+  if (label) checkLabel(session, label);
   const {tab, grouped} = await badges.openTab(session, rpc.args.window === true);
   const record = await attach(session, tab, true);
   if (label) assignLabel(session, record, label);

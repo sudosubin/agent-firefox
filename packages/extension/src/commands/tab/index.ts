@@ -112,18 +112,14 @@ async function returnTab(
   return {returned: tabHandle(tab.id!), nativeTabId: tab.id, closed: false};
 }
 async function keepTab(tab: browser.tabs.Tab, mode: string): Promise<Record<string, unknown>> {
+  if (mode === "frozen" && tab.active)
+    throw new AgentError("tab_active", "The visible tab cannot be frozen; select another", "none");
   try {
     await browser.tabs.update(tab.id!, {autoDiscardable: mode !== "live"});
   } catch (cause) {
     throw new AgentError("unsupported_capability", "autoDiscardable: " + String(cause), "none");
   }
   if (mode === "frozen") {
-    if (tab.active)
-      throw new AgentError(
-        "tab_active",
-        "The visible tab cannot be frozen; select another",
-        "none",
-      );
     await browser.tabs.discard(tab.id!);
     invalidateTab(tab.id!);
   }
