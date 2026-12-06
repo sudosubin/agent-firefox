@@ -76,7 +76,6 @@ button {
   outline-offset: 2px;
 }
 hr {
-  display: block;
   margin: 0;
   border: 0;
   border-top: 1px solid var(--separator);
@@ -374,7 +373,6 @@ button.menu-item:active {
   gap: 12px;
   min-height: 44px;
   padding: 4px 8px;
-  border-radius: 4px;
   cursor: pointer;
 }
 .switch-text {
