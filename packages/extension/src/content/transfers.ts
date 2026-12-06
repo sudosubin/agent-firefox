@@ -189,7 +189,7 @@ export class DomTransfers {
         );
       type = (response.headers.get("content-type") || "application/octet-stream").slice(0, 256);
       // Fetched bytes never live in a SharedArrayBuffer.
-      const chunks: BlobPart[] = [];
+      const chunks: Uint8Array[] = [];
       let size = 0;
       const reader = response.body?.getReader();
       if (reader)
@@ -205,15 +205,22 @@ export class DomTransfers {
                 "file_too_large",
                 `Download exceeds ${MAX_TRANSFER / 1024 / 1024} MiB`,
               );
-            chunks.push(value as BlobPart);
+            chunks.push(value);
           }
         } finally {
           await reader.cancel().catch(() => {});
           reader.releaseLock();
         }
-      bytes = await new Blob(chunks).bytes();
+      bytes = new Uint8Array(size);
+      let at = 0;
+      for (const chunk of chunks) {
+        bytes.set(chunk, at);
+        at += chunk.length;
+      }
     } finally {
       clearTimeout(timer);
+      // An early refusal (Content-Length) must not leave the body downloading.
+      controller.abort();
     }
     if (this.generation() !== binding.generation || !element.isConnected)
       throw new AgentError("stale_transfer", "Control or document changed during download");

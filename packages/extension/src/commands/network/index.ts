@@ -4,6 +4,7 @@ import {updatePolicyListener} from "@extension/runtime/network/requests";
 import {assertAllowed} from "@extension/runtime/session/policy";
 import type {Session} from "@extension/runtime/session/index";
 import {networkFor} from "@extension/runtime/network/requests";
+import {safeUrl} from "@extension/runtime/network/log";
 import {assertControl, content, save} from "@extension/runtime/state";
 import {addRoute, removeRoute, resourceTypes} from "@extension/runtime/network/traffic";
 /** har start/stop: response bodies are kept only while capturing. */
@@ -55,14 +56,16 @@ export const handlers: Handlers = {
     },
   },
   "network.replay": {
-    tab: ({session, rpc, tab, args}) => {
+    tab: async ({session, rpc, tab, args}) => {
       const request = networkFor(session).replayable(Number(args.index));
       assertAllowed(session, request.url);
-      return content.execute(
+      const result = await content.execute(
         session,
         {...rpc, args: {url: request.url, action: request.method}},
         tab,
       );
+      // Redacted like the log: the raw URL is only for sending the request again.
+      return {...result, url: safeUrl(String(result.url))};
     },
   },
 };
