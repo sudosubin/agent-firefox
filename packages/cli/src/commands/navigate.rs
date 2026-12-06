@@ -101,7 +101,7 @@ pub fn wire(command: Cmd) -> Result<Wire> {
     })
 }
 
-pub(crate) fn wait(o: WaitOptions) -> Result<Wire> {
+fn wait(o: WaitOptions) -> Result<Wire> {
     let conditions = [
         o.target.is_some(),
         o.text.is_some(),

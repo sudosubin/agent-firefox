@@ -14,13 +14,13 @@ use rustix::fs::OFlags;
 use serde_json::{Value, json};
 use std::fs::{File, OpenOptions};
 use std::{
-    fs::{self},
+    fs,
     io::Read,
     os::unix::fs::{MetadataExt, OpenOptionsExt},
     path::Path,
 };
 
-pub(crate) fn transfer(
+fn transfer(
     p: &Parsed,
     begin_command: &str,
     abort_command: &str,
@@ -36,7 +36,7 @@ pub(crate) fn transfer(
     let _ = p.request(abort_command, token(id));
     result
 }
-pub(crate) fn mime(p: &str) -> String {
+fn mime(p: &str) -> String {
     mime_guess::from_path(p)
         .first_raw()
         .unwrap_or("application/octet-stream")
@@ -46,16 +46,21 @@ pub fn upload(p: &Parsed, files: &[String]) -> Result<Value> {
     struct Input {
         file: File,
         spec: FileSpec,
-        stamp: (u64, i64, i64, i64, i64),
+        stamp: Stamp,
     }
-    pub(crate) fn stamp(m: &fs::Metadata) -> (u64, i64, i64, i64, i64) {
-        (
-            m.len(),
-            m.mtime(),
-            m.mtime_nsec(),
-            m.ctime(),
-            m.ctime_nsec(),
-        )
+    /// Size and change times: any difference means the file changed while it was sent.
+    #[derive(PartialEq)]
+    struct Stamp {
+        size: u64,
+        modified: (i64, i64),
+        changed: (i64, i64),
+    }
+    fn stamp(m: &fs::Metadata) -> Stamp {
+        Stamp {
+            size: m.len(),
+            modified: (m.mtime(), m.mtime_nsec()),
+            changed: (m.ctime(), m.ctime_nsec()),
+        }
     }
     let mut inputs = Vec::new();
     let mut total = 0;
@@ -101,9 +106,9 @@ pub fn upload(p: &Parsed, files: &[String]) -> Result<Value> {
         let mut buffer = vec![0u8; CHUNK];
         for (index, file) in inputs.iter_mut().enumerate() {
             let mut offset = 0;
-            while offset < file.stamp.0 {
+            while offset < file.stamp.size {
                 // At most CHUNK, so the narrowing cast cannot truncate.
-                let b = &mut buffer[..(file.stamp.0 - offset).min(CHUNK as u64) as usize];
+                let b = &mut buffer[..(file.stamp.size - offset).min(CHUNK as u64) as usize];
                 file.file
                     .read_exact(b)
                     .map_err(|_| Error::new("file_changed", "Local file shrank during upload"))?;

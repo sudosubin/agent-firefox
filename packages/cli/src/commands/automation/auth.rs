@@ -12,7 +12,7 @@ use crate::{files::AtomicFile, runtime};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
 use std::{
-    fs::{self},
+    fs,
     io::{BufRead, Read},
     path::{Path, PathBuf},
 };

@@ -71,7 +71,7 @@ fn connect(p: &Path) -> Result<UnixStream> {
     })
 }
 /// One newline-terminated JSON value of at most `max` bytes.
-pub fn read_json(reader: &mut impl BufRead, max: usize) -> Result<Value> {
+fn read_json(reader: &mut impl BufRead, max: usize) -> Result<Value> {
     let mut data = Vec::with_capacity(4096.min(max));
     reader
         .take(u64::try_from(max).unwrap_or(u64::MAX))

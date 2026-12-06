@@ -7,7 +7,7 @@ use crate::{
     runtime,
 };
 use serde_json::{Value, json};
-use std::fs::{self};
+use std::fs;
 
 /// doctor --fix: removes leftovers no live process owns (the next host reclaims crashed sockets).
 pub(crate) fn doctor_fix(p: &Parsed) -> Result<Value> {

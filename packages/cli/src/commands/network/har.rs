@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use std::io::{self, BufWriter, Write};
 
 /// RFC 3339 UTC timestamp for epoch milliseconds (proleptic Gregorian).
-pub(crate) fn iso8601(ms: f64) -> String {
+fn iso8601(ms: f64) -> String {
     // Saturating cast; NaN and negatives clamp to the epoch.
     let total = ms.max(0.0) as i64;
     let (days, rem) = (total.div_euclid(86_400_000), total.rem_euclid(86_400_000));

@@ -231,7 +231,7 @@ pub fn wire(command: Cmd) -> Result<Wire> {
     })
 }
 
-pub fn validate_cookie(cookie: &CookieInput) -> Result<()> {
+fn validate_cookie(cookie: &CookieInput) -> Result<()> {
     require(
         !cookie.name.is_empty()
             && cookie.name.len() + cookie.value.len() <= 4096

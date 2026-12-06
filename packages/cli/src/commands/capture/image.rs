@@ -11,7 +11,7 @@ use crate::{
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
 
-pub fn dimensions(b: &[u8]) -> Result<(&'static str, u32, u32)> {
+fn dimensions(b: &[u8]) -> Result<(&'static str, u32, u32)> {
     let unsupported = || {
         Error::new(
             "invalid_image",
@@ -72,7 +72,7 @@ pub fn screenshot(mut data: Value, output: Option<&str>, overwrite: bool) -> Res
     Ok(data)
 }
 /// One-page raster PDF wrapping a JPEG (DCTDecode) at 96 dpi, capped to the 14400 pt page limit.
-pub fn jpeg_pdf(jpeg: &[u8], width: u32, height: u32) -> Vec<u8> {
+fn jpeg_pdf(jpeg: &[u8], width: u32, height: u32) -> Vec<u8> {
     let scale = (14_400.0 / (height.max(width) as f64 * 0.75)).min(1.0) * 0.75;
     let (w, h) = (width as f64 * scale, height as f64 * scale);
     let content = format!("q {w:.2} 0 0 {h:.2} 0 0 cm /Im0 Do Q\n");

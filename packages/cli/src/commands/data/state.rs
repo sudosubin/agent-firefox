@@ -12,7 +12,7 @@ use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use std::path::PathBuf;
 
-pub(crate) fn state_path(name: &str) -> Result<PathBuf> {
+fn state_path(name: &str) -> Result<PathBuf> {
     if name.contains('/') || name.ends_with(".json") {
         return crate::files::absolute(name);
     }

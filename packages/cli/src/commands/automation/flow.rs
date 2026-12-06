@@ -59,7 +59,7 @@ fn recorded(session: &str) -> Result<Vec<Value>> {
         .collect())
 }
 /// The last `n` lines of a JSONL file, read backwards in chunks; empty if missing or unreadable.
-pub(crate) fn tail_lines(path: &Path, n: usize) -> Vec<String> {
+fn tail_lines(path: &Path, n: usize) -> Vec<String> {
     const CHUNK: u64 = 8 * 1024;
     const MAX: usize = 4 * 1024 * 1024;
     let Ok(mut file) = fs::File::open(path) else {
@@ -193,7 +193,7 @@ fn pairs(p: &Parsed) -> Vec<(String, String)> {
         .collect()
 }
 /// Replaces each pattern with its replacement in every string.
-pub(crate) fn substitute(value: &mut Value, params: &[(String, String)]) {
+fn substitute(value: &mut Value, params: &[(String, String)]) {
     match value {
         Value::String(text) => {
             for (pattern, replacement) in params {

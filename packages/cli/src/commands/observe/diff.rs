@@ -16,7 +16,7 @@ use std::{
 };
 
 /// Line diff by longest common subsequence (bounded inputs).
-pub(crate) fn line_diff<'a>(a: &'a [String], b: &'a [String]) -> Vec<String> {
+fn line_diff<'a>(a: &'a [String], b: &'a [String]) -> Vec<String> {
     // Equal heads are always matched first, so a common prefix cannot change the result.
     let prefix = a.iter().zip(b).take_while(|(x, y)| x == y).count();
     let (a, b) = (&a[prefix..], &b[prefix..]);
@@ -57,7 +57,7 @@ pub(crate) fn line_diff<'a>(a: &'a [String], b: &'a [String]) -> Vec<String> {
     }
     out
 }
-pub(crate) fn snapshot_lines(p: &Parsed, url: &str) -> Result<Vec<String>> {
+fn snapshot_lines(p: &Parsed, url: &str) -> Result<Vec<String>> {
     p.request(
         name::OPEN,
         Args {
@@ -156,7 +156,7 @@ pub(crate) fn decode_png(bytes: &[u8]) -> Result<(u32, u32, Vec<u8>)> {
     let (width, height) = reader.info().size();
     Ok((width, height, rgba(reader)?))
 }
-pub(crate) fn encode_png(width: u32, height: u32, rgba: &[u8]) -> Result<Vec<u8>> {
+fn encode_png(width: u32, height: u32, rgba: &[u8]) -> Result<Vec<u8>> {
     let mut out = Vec::new();
     let mut encoder = png::Encoder::new(&mut out, width, height);
     encoder.set_color(png::ColorType::Rgba);
@@ -176,7 +176,7 @@ fn pixels(rgba: &[u8]) -> &[[u8; 4]] {
     rgba.as_chunks().0
 }
 /// Pixel difference of two RGBA buffers: mismatched count and a highlight image.
-pub fn pixel_diff(a: &[u8], b: &[u8], threshold: u8) -> (u64, Vec<u8>) {
+fn pixel_diff(a: &[u8], b: &[u8], threshold: u8) -> (u64, Vec<u8>) {
     let mut mismatched = 0;
     let image: Vec<[u8; 4]> = pixels(a)
         .iter()

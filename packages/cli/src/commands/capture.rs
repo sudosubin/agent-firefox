@@ -138,7 +138,7 @@ pub fn wire(command: Cmd) -> Result<Wire> {
     })
 }
 
-pub(crate) fn screenshot(mut o: ScreenshotOptions) -> Result<Wire> {
+fn screenshot(mut o: ScreenshotOptions) -> Result<Wire> {
     require(
         !(o.positional.len() == 2 && o.selector.is_some()),
         "Choose one screenshot target",
