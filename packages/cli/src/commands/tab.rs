@@ -71,8 +71,8 @@ pub enum TabOp {
 #[derive(ValueEnum, Clone, Copy, Debug, PartialEq)]
 pub enum Keep {
     Live,
+    #[value(alias = "throttled")]
     Default,
-    Throttled,
     Frozen,
 }
 
@@ -97,11 +97,6 @@ pub fn wire(command: Cmd) -> Result<Wire> {
         (Some(TabOp::Close { target: t }), _) => optional(name::TAB_CLOSE, t)?,
         (Some(TabOp::Keep { mode, target: t }), _) => {
             let mut w = optional(name::TAB_KEEP, t)?;
-            let mode = if mode == Keep::Throttled {
-                Keep::Default
-            } else {
-                mode
-            };
             w.args.action = some(name_of(mode));
             w
         }
