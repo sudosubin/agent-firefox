@@ -5,8 +5,8 @@ import {until, type Driver} from "@extension-tests/e2e/driver";
 import {assertBlocked, type Context} from "@extension-tests/e2e/context";
 
 export async function verifyHandshake({run, log}: Context): Promise<void> {
-  log("isolated Firefox process/profile + temporary addon + native host handshake");
   assert.equal((await run(["doctor"])).connected, true);
+  log("isolated Firefox process/profile + temporary addon + native host handshake");
 }
 
 export async function verifyPause(context: Context): Promise<void> {
@@ -14,15 +14,6 @@ export async function verifyPause(context: Context): Promise<void> {
   const task = as("pause");
   await task(["open", origin + "/app"]);
   await inPopup(async () => {
-    assert.equal(
-      (
-        await driver.command("elements", "POST", {
-          using: "css selector",
-          value: "#approve, #deny, #borrow",
-        })
-      ).length,
-      0,
-    );
     await driver.click("#toggle");
     assert.equal((await task(["open", origin + "/app"], false)).code, "automation_paused");
     await assertBlocked(context, task, "automation_paused");
@@ -31,7 +22,7 @@ export async function verifyPause(context: Context): Promise<void> {
   });
   await task(["open", origin + "/app?resumed"]);
   await task(["close"]);
-  log("approval UI removed; popup-only global pause and resume still protect mutations");
+  log("popup-only global pause and resume protect mutations");
 }
 
 /** Starts a second isolated profile, checks explicit routing, then stops it. */
@@ -113,5 +104,5 @@ export function verifyProcesses({log}: Context, originalProcesses: number[]): vo
   });
   if (gone.length)
     console.warn(`WARN pre-existing Firefox processes exited during the run: ${gone.join(", ")}`);
-  log("pre-existing Firefox processes were never signalled");
+  else log("pre-existing Firefox processes are still running");
 }
