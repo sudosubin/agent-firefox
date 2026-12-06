@@ -23,7 +23,7 @@ import {
 import {humanNavigation, normalizeUrl} from "@extension/runtime/navigation";
 import {hostAllowed} from "@extension/runtime/session/policy";
 import {TabBadges, groupTitle} from "@extension/runtime/tab-badges";
-import {parseChord} from "@extension/content/dom-keys";
+import {parseChord} from "@extension/content/keyboard";
 import {ContentCommands} from "@extension/runtime/page/commands";
 import {ContentBridge} from "@extension/runtime/page/bridge";
 import {References} from "@extension/runtime/page/references";

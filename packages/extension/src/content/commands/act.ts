@@ -6,11 +6,10 @@ import {
   actionable,
   drag,
   pointer,
-  press,
   select,
-  typeText,
   type Point,
 } from "@extension/content/dom-input";
+import {press, typeText} from "@extension/content/keyboard";
 import {edit, textControl} from "@extension/content/dom-edit";
 import {
   onElement,
