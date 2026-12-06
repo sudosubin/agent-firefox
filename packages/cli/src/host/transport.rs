@@ -13,17 +13,15 @@ pub(super) struct Frame {
 pub(super) struct Reply {
     bytes: Vec<u8>,
     range: Range<usize>,
-    pub success: bool,
     _slot: Option<OwnedSemaphorePermit>,
 }
 impl Reply {
-    pub fn new(mut frame: Frame, start: usize, end: usize, success: bool) -> Self {
+    pub fn new(mut frame: Frame, start: usize, end: usize) -> Self {
         // The envelope's closing-brace slot after RawValue becomes the newline.
         frame.bytes[end] = b'\n';
         Self {
             bytes: frame.bytes,
             range: start..end + 1,
-            success,
             _slot: frame.slot,
         }
     }

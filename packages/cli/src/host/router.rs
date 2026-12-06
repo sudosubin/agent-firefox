@@ -17,12 +17,13 @@ use tokio::sync::{mpsc, oneshot};
 
 struct Pending {
     session: Option<String>,
+    /// A `close` of this session: its binding ends with a successful result.
+    close: bool,
     reply: oneshot::Sender<Reply>,
 }
 pub(super) struct Waiter {
     pub receiver: oneshot::Receiver<Reply>,
     pub timeout: u64,
-    pub close: Option<String>,
 }
 pub(super) enum Dispatch {
     Immediate(Value),
@@ -32,6 +33,8 @@ pub(super) enum Dispatch {
 pub(super) trait Bindings {
     fn get(&self, session: &str) -> Option<String>;
     fn set(&mut self, session: &str, profile: &str) -> Result<()>;
+    /// Like `set`, but refuses a session another profile holds.
+    fn claim(&mut self, session: &str, profile: &str) -> Result<()>;
     fn remove(&mut self, session: &str, profile: &str);
     fn owned(&self, profile: &str) -> Vec<String>;
 }
@@ -42,6 +45,9 @@ impl Bindings for Files {
     }
     fn set(&mut self, session: &str, profile: &str) -> Result<()> {
         runtime::bind(session, profile)
+    }
+    fn claim(&mut self, session: &str, profile: &str) -> Result<()> {
+        runtime::claim(session, profile)
     }
     fn remove(&mut self, session: &str, profile: &str) {
         let _ = runtime::unbind(session, profile);
@@ -223,31 +229,32 @@ impl<B: Bindings> Router<B> {
                 "Session binding budget is occupied",
             ));
         }
-        let is_close = command == name::CLOSE;
+        let close = command == name::CLOSE;
         let rpc = Rpc::from_request(request, self.rpc_id()?);
         let bytes = native::frame(&rpc)?;
         let Rpc { id, session, .. } = rpc;
-        match self.writer.try_send(bytes) {
-            Ok(()) => {}
-            Err(mpsc::error::TrySendError::Full(_)) => {
-                return Err(Error::new(
+        // Claimed before dispatch: another profile's host may be claiming it right now.
+        if new_binding {
+            self.bindings.claim(&session, &self.info.id)?;
+        }
+        if let Err(e) = self.writer.try_send(bytes) {
+            if new_binding {
+                self.bindings.remove(&session, &self.info.id);
+            }
+            return Err(match e {
+                mpsc::error::TrySendError::Full(_) => Error::new(
                     "profile_busy",
                     "Outbound queue is occupied; nothing was dispatched",
-                ));
-            }
-            Err(mpsc::error::TrySendError::Closed(_)) => {
-                return Err(Error::new(
+                ),
+                mpsc::error::TrySendError::Closed(_) => Error::new(
                     "profile_not_connected",
                     "Extension disconnected before dispatch",
-                ));
-            }
+                ),
+            });
         }
-        let close = is_close.then(|| session.clone());
         if bind {
             self.busy.insert(session.clone());
             if new_binding {
-                // Already dispatched; a failed write only means the CLI needs --profile next time.
-                let _ = self.bindings.set(&session, &self.info.id);
                 self.owned.insert(session.clone());
             }
         }
@@ -256,26 +263,15 @@ impl<B: Bindings> Router<B> {
             id,
             Pending {
                 session: bind.then_some(session),
+                close,
                 reply,
             },
         );
-        Ok(Dispatch::Wait(Waiter {
-            receiver,
-            timeout,
-            close,
-        }))
-    }
-    pub fn finish_close(&mut self, waiter: &Waiter, reply: &Reply) {
-        if reply.success
-            && let Some(session) = &waiter.close
-            && self.owned.remove(session)
-        {
-            self.bindings.remove(session, &self.info.id);
-        }
+        Ok(Dispatch::Wait(Waiter { receiver, timeout }))
     }
     pub fn complete(&mut self, frame: Frame) -> Result<()> {
         // A malformed result ends the host, so taking the pending entry before validating is unobservable.
-        let (pending, start, end, success) = {
+        let (pending, start, end) = {
             let envelope: Envelope<'_> = serde_json::from_slice(&frame.bytes)
                 .map_err(|_| Error::new("invalid_protocol", "Invalid extension result envelope"))?;
             if envelope.kind != "result" {
@@ -301,10 +297,14 @@ impl<B: Bindings> Router<B> {
             let end = start + raw.len();
             if let Some(session) = &pending.session {
                 self.busy.remove(session);
+                // Even when its caller stopped waiting, a closed session is unbound.
+                if pending.close && status.success && self.owned.remove(session) {
+                    self.bindings.remove(session, &self.info.id);
+                }
             }
-            (pending, start, end, status.success)
+            (pending, start, end)
         };
-        let _ = pending.reply.send(Reply::new(frame, start, end, success));
+        let _ = pending.reply.send(Reply::new(frame, start, end));
         Ok(())
     }
 }
@@ -324,6 +324,12 @@ mod tests {
         fn set(&mut self, session: &str, profile: &str) -> Result<()> {
             self.0.insert(session.into(), profile.into());
             Ok(())
+        }
+        fn claim(&mut self, session: &str, profile: &str) -> Result<()> {
+            match self.0.get(session) {
+                Some(owner) if owner != profile => Err(Error::new("profile_mismatch", "taken")),
+                _ => self.set(session, profile),
+            }
         }
         fn remove(&mut self, session: &str, profile: &str) {
             if self.0.get(session).is_some_and(|p| p == profile) {
@@ -472,7 +478,6 @@ mod tests {
             "{ \"success\": true, \"data\": {\"value\":\"한글\"} }\n".as_bytes()
         );
         assert!(reply.bytes().as_ptr() >= pointer);
-        assert!(reply.success);
     }
     #[test]
     fn sessions_run_in_parallel_but_one_session_never_queues_two_operations() {
@@ -571,14 +576,12 @@ mod tests {
         assert!(r.pending.is_empty() && r.bindings.0.is_empty());
         assert!(rx.try_recv().is_err());
     }
-    #[tokio::test(flavor = "current_thread")]
-    async fn successful_close_unbinds_only_after_a_received_result() {
+    #[test]
+    fn a_successful_close_unbinds_even_without_its_caller() {
         let (mut r, mut rx) = setup(Limits::default());
-        let mut w = waiting(r.prepare(request("close", "a")).unwrap());
-        r.complete(frame(&rpc_id(&mut rx))).unwrap();
-        let reply = (&mut w.receiver).await.unwrap();
+        drop(waiting(r.prepare(request("close", "a")).unwrap()));
         assert_eq!(r.bindings.get("a").as_deref(), Some(A));
-        r.finish_close(&w, &reply);
-        assert!(r.bindings.get("a").is_none());
+        r.complete(frame(&rpc_id(&mut rx))).unwrap();
+        assert!(r.bindings.get("a").is_none() && r.owned.is_empty());
     }
 }

@@ -95,7 +95,6 @@ async fn client(reader: &mut BufReader<UnixStream>, context: &Rc<Context>) -> Re
             if let Some(reply) =
                 wait(reader, &mut waiter.receiver, waiter.timeout + HOST_GRACE_MS).await?
             {
-                context.router.borrow_mut().finish_close(&waiter, &reply);
                 // Reply owns its response permit through the complete write.
                 transport::write(reader.get_mut(), reply.bytes(), context.limits.write_ms).await?;
             }

@@ -164,7 +164,8 @@ fn read_binding(path: &Path) -> Result<Option<String>> {
 pub fn binding(session: &str) -> Result<Option<String>> {
     read_binding(&binding_path(session)?)
 }
-pub fn bind(session: &str, profile: &str) -> Result<()> {
+/// The binding file's content, staged beside it, and where it goes.
+fn staged(session: &str, profile: &str) -> Result<(tempfile::NamedTempFile, PathBuf)> {
     check_session(session)?;
     let dir = private_dir("sessions")?;
     // Random 0600 O_EXCL name, removed on failure; the leading dot keeps it out of `bound_to`.
@@ -173,8 +174,28 @@ pub fn bind(session: &str, profile: &str) -> Result<()> {
         .suffix(".tmp")
         .tempfile_in(&dir)?;
     file.write_all(profile.as_bytes())?;
-    file.persist(dir.join(session)).map_err(|e| e.error)?;
+    Ok((file, dir.join(session)))
+}
+pub fn bind(session: &str, profile: &str) -> Result<()> {
+    let (file, path) = staged(session, profile)?;
+    file.persist(path).map_err(|e| e.error)?;
     Ok(())
+}
+/// Binds SESSION to PROFILE unless another profile holds it, checking and writing in one step,
+/// so two hosts cannot both claim a new session.
+pub fn claim(session: &str, profile: &str) -> Result<()> {
+    let (file, path) = staged(session, profile)?;
+    match file.persist_noclobber(path) {
+        Ok(_) => Ok(()),
+        Err(e) if e.error.kind() == std::io::ErrorKind::AlreadyExists => match binding(session)? {
+            Some(owner) if owner == profile => Ok(()),
+            _ => Err(Error::new(
+                "profile_mismatch",
+                "Session is bound to another profile",
+            )),
+        },
+        Err(e) => Err(e.error.into()),
+    }
 }
 /// Removes the binding only if it still names `profile`.
 pub fn unbind(session: &str, profile: &str) -> Result<()> {
