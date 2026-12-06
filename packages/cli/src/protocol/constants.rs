@@ -9,6 +9,8 @@ pub const MAX_NATIVE: usize = 1024 * 1024;
 pub const MAX_TRANSFER: usize = 16 * 1024 * 1024;
 pub const CHUNK: usize = 64 * 1024;
 /// Accepted command timeouts in milliseconds (CLI, MCP and native host).
+/// The largest screenshot the extension captures and the CLI decodes.
+pub const SCREENSHOT_PIXELS: usize = 16_000_000;
 pub const TIMEOUT_MS: std::ops::RangeInclusive<u64> = 100..=60000;
 /// The host waits this long past a command's timeout before reporting `command_timeout`.
 pub const HOST_GRACE_MS: u64 = 5000;
@@ -24,7 +26,7 @@ pub const PAGE_LIMITS: &[(&str, usize)] = &[
     ("transferFiles", 16),
     ("transferSlots", 2),
     ("transferLifetime", 120000),
-    ("screenshotPixels", 16000000),
+    ("screenshotPixels", SCREENSHOT_PIXELS),
     ("screenshotBase64", 12 * 1024 * 1024),
     ("refs", 10000),
     ("domNodes", 20000),

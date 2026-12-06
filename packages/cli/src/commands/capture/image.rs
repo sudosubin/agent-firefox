@@ -26,24 +26,23 @@ pub fn dimensions(b: &[u8]) -> Result<(&'static str, u32, u32)> {
         u32::try_from(size.width).map_err(|_| invalid())?,
         u32::try_from(size.height).map_err(|_| invalid())?,
     );
-    if w == 0 || h == 0 || u64::from(w) * u64::from(h) > 16_000_000 {
+    if w == 0 || h == 0 || u64::from(w) * u64::from(h) > SCREENSHOT_PIXELS as u64 {
         return Err(invalid());
     }
     Ok((format, w, h))
+}
+/// The image bytes of a capture's base64 field.
+pub(crate) fn decode_capture(base64: Option<&str>) -> Result<Vec<u8>> {
+    STANDARD
+        .decode(base64.unwrap_or(""))
+        .map_err(|_| Error::new("invalid_image", "Malformed image encoding"))
 }
 pub fn screenshot(mut data: Value, output: Option<&str>, overwrite: bool) -> Result<Value> {
     let map = data
         .as_object_mut()
         .ok_or_else(|| Error::new("invalid_protocol", "Invalid image response"))?;
     // Removed first, so the encoded copy is freed before the file is written.
-    let raw = STANDARD
-        .decode(
-            map.remove("base64")
-                .as_ref()
-                .and_then(Value::as_str)
-                .unwrap_or(""),
-        )
-        .map_err(|_| Error::new("invalid_image", "Malformed image encoding"))?;
+    let raw = decode_capture(map.remove("base64").as_ref().and_then(Value::as_str))?;
     let (format, width, height) = dimensions(&raw)?;
     if map.get("format").is_some_and(|f| f != format) {
         return Err(Error::new(
@@ -129,9 +128,7 @@ pub fn jpeg_pdf(jpeg: &[u8], width: u32, height: u32) -> Vec<u8> {
     out
 }
 pub fn write_pdf(data: &Value, path: &str, overwrite: bool) -> Result<Value> {
-    let raw = STANDARD
-        .decode(data["base64"].as_str().unwrap_or(""))
-        .map_err(|_| Error::new("invalid_image", "Malformed image encoding"))?;
+    let raw = decode_capture(data["base64"].as_str())?;
     let (format, width, height) = dimensions(&raw)?;
     if format != "jpeg" {
         return Err(Error::new(

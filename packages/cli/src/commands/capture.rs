@@ -1,5 +1,5 @@
 //! Artifacts: screenshot, pdf, record, trace, vitals, a11y.
-mod image;
+pub(crate) mod image;
 mod record;
 use super::{common::*, spec::name};
 use crate::{

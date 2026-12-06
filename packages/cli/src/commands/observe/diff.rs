@@ -2,14 +2,12 @@
 use crate::commands::spec::name;
 use crate::{
     cli::Parsed,
-    commands::store::write_private,
-    protocol::constants::PAGE_LIMITS,
+    commands::{capture::image::decode_capture, store::write_private},
     protocol::{
         dto::{Args, ImageFormat, SafeInteger, some},
         *,
     },
 };
-use base64::{Engine, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
 use std::{
     collections::HashMap,
@@ -107,13 +105,6 @@ pub(crate) fn diff_url(p: &Parsed) -> Result<Value> {
         "identical": diff.is_empty(),
     }))
 }
-/// The extension's screenshot cap, checked before allocating: a PNG header may claim 2^31 x 2^31.
-fn max_pixels() -> u64 {
-    PAGE_LIMITS
-        .iter()
-        .find(|(key, _)| *key == "screenshotPixels")
-        .map_or(16_000_000, |&(_, value)| value as u64)
-}
 fn invalid_image(_: png::DecodingError) -> Error {
     Error::new("invalid_image", "Expected a PNG image")
 }
@@ -126,7 +117,7 @@ fn png_reader<R: BufRead + Seek>(source: R) -> Result<png::Reader<R>> {
 /// Decodes the first frame as 8-bit RGBA, expanding in place.
 fn rgba<R: BufRead + Seek>(mut reader: png::Reader<R>) -> Result<Vec<u8>> {
     let (width, height) = reader.info().size();
-    if u64::from(width) * u64::from(height) > max_pixels() {
+    if u64::from(width) * u64::from(height) > SCREENSHOT_PIXELS as u64 {
         return Err(too_large());
     }
     let size = reader.output_buffer_size().ok_or_else(too_large)?;
@@ -159,7 +150,7 @@ fn rgba<R: BufRead + Seek>(mut reader: png::Reader<R>) -> Result<Vec<u8>> {
 fn too_large() -> Error {
     Error::new(
         "invalid_image",
-        format!("Images are limited to {} pixels", max_pixels()),
+        format!("Images are limited to {SCREENSHOT_PIXELS} pixels"),
     )
 }
 #[cfg(test)]
@@ -225,9 +216,7 @@ pub(crate) fn diff_screenshot(p: &Parsed) -> Result<Value> {
             ..Args::default()
         },
     )?;
-    let current = STANDARD
-        .decode(shot["base64"].as_str().unwrap_or(""))
-        .map_err(|_| Error::new("invalid_image", "Malformed capture"))?;
+    let current = decode_capture(shot["base64"].as_str())?;
     let current = png_reader(std::io::Cursor::new(current.as_slice()))?;
     let (w, h) = current.info().size();
     // Headers decide a size change; neither image's pixels are decoded for it.
