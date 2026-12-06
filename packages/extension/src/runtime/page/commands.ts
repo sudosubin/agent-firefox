@@ -7,11 +7,11 @@ import {
   type Args,
   type Rpc,
 } from "@extension/protocol/index";
-import {SnapshotHistory, snapshot} from "@extension/runtime/snapshot";
-import type {Session} from "@extension/runtime/session";
-import type {ContentBridge} from "@extension/runtime/content-bridge";
-import type {References} from "@extension/runtime/references";
-import {frameGap, framesOf} from "@extension/runtime/content-bridge";
+import {SnapshotHistory, snapshot} from "@extension/runtime/page/snapshot";
+import type {Session} from "@extension/runtime/session/index";
+import type {ContentBridge} from "@extension/runtime/page/bridge";
+import type {References} from "@extension/runtime/page/references";
+import {frameGap, framesOf} from "@extension/runtime/page/bridge";
 
 /** Content-script commands for a tab: element resolution, frames, grants, page hooks. */
 export class ContentCommands {

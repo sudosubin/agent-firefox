@@ -1,7 +1,7 @@
 import {test} from "vite-plus/test";
 import assert from "node:assert/strict";
 import {LIMITS} from "@extension/protocol/index";
-import {SnapshotHistory, type SnapshotObservation} from "@extension/runtime/snapshot";
+import {SnapshotHistory, type SnapshotObservation} from "@extension/runtime/page/snapshot";
 
 const observed = (
   rows: [string, string][] = [["e1", "@e1 button One"]],

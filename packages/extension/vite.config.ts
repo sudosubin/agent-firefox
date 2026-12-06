@@ -16,7 +16,7 @@ const SCRIPTS: Record<string, string> = {
   background: "src/background.ts",
   content: "src/content.ts",
   page: "src/page-hook.ts",
-  // Loaded on demand (runtime/page-world.ts loadScript), never at startup.
+  // Loaded on demand (runtime/page/world.ts loadScript), never at startup.
   vitals: "src/page-vitals.ts",
   readability: "src/readability.ts",
   react: "src/page-react.ts",

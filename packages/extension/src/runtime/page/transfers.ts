@@ -1,8 +1,8 @@
 import {AgentError, LIMITS, type Rpc} from "@extension/protocol/index";
-import type {Session} from "@extension/runtime/session";
-import type {ContentBridge} from "@extension/runtime/content-bridge";
-import type {References} from "@extension/runtime/references";
-import {recordOf} from "@extension/runtime/session-tabs";
+import type {Session} from "@extension/runtime/session/index";
+import type {ContentBridge} from "@extension/runtime/page/bridge";
+import type {References} from "@extension/runtime/page/references";
+import {recordOf} from "@extension/runtime/session/tabs";
 
 interface Ticket {
   nonce: string;

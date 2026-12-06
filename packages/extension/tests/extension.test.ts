@@ -15,11 +15,11 @@ import {
 } from "@extension/protocol/index";
 import {runBatch} from "@extension/commands/automation/batch";
 import {DomControl, asAgent, changesPage} from "@extension/content/control";
-import {NetworkLog, safeUrl} from "@extension/runtime/network-log";
+import {NetworkLog, safeUrl} from "@extension/runtime/network/log";
 import {COMMANDS} from "@extension/protocol/generated/constants";
-import {References} from "@extension/runtime/references";
-import {canAct, type Session} from "@extension/runtime/session";
-import {parseTabId, shouldCleanup, trackTab} from "@extension/runtime/session-tabs";
+import {References} from "@extension/runtime/page/references";
+import {canAct, type Session} from "@extension/runtime/session/index";
+import {parseTabId, shouldCleanup, trackTab} from "@extension/runtime/session/tabs";
 import {errorCode, throwsCode} from "@extension-tests/helpers";
 
 test("the generated command table is consistent", () => {

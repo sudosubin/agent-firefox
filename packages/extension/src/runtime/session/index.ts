@@ -4,8 +4,8 @@ import {
   validateActionPolicy,
   validateAllowedDomains,
 } from "@extension/protocol/index";
-import type {Route} from "@extension/runtime/traffic";
-import {type TabLike, recordOf, tabContainer} from "@extension/runtime/session-tabs";
+import type {Route} from "@extension/runtime/network/traffic";
+import {type TabLike, recordOf, tabContainer} from "@extension/runtime/session/tabs";
 
 /** Sessions: creating or matching one per request, holds and hand-back. */
 

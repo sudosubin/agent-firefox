@@ -1,4 +1,4 @@
-import {inPage, loadScript} from "@extension/runtime/page-world";
+import {inPage, loadScript} from "@extension/runtime/page/world";
 
 /** web-vitals (page-vitals.ts), read once its observers have reported. */
 export async function vitals(tabId: number): Promise<Record<string, unknown>> {

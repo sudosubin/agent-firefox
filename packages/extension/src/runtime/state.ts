@@ -1,14 +1,14 @@
 /** Shared background state and the small helpers every command needs. */
 import {PROTOCOL, type Profile} from "@extension/protocol/index";
-import {ContentBridge} from "@extension/runtime/content-bridge";
-import {ContentCommands} from "@extension/runtime/content-commands";
+import {ContentBridge} from "@extension/runtime/page/bridge";
+import {ContentCommands} from "@extension/runtime/page/commands";
 import {Pairing} from "@extension/runtime/pairing";
-import {Confirmations} from "@extension/runtime/policy";
-import {References} from "@extension/runtime/references";
-import {type Session, canAct} from "@extension/runtime/session";
-import {trackersOf} from "@extension/runtime/session-tabs";
+import {Confirmations} from "@extension/runtime/session/policy";
+import {References} from "@extension/runtime/page/references";
+import {type Session, canAct} from "@extension/runtime/session/index";
+import {trackersOf} from "@extension/runtime/session/tabs";
 import {TabBadges} from "@extension/runtime/tab-badges";
-import {TransferRouter} from "@extension/runtime/transfers";
+import {TransferRouter} from "@extension/runtime/page/transfers";
 
 export const sessions = new Map<string, Session>();
 export const logError = (cause: unknown) =>

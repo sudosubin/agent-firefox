@@ -1,5 +1,5 @@
 import {AgentError, type Rpc} from "@extension/protocol/index";
-import type {References} from "@extension/runtime/references";
+import type {References} from "@extension/runtime/page/references";
 
 export function normalizeUrl(value: string): string {
   try {

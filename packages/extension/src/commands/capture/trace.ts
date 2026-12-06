@@ -1,8 +1,8 @@
 /** trace start/stop: the page's performance timeline since start, as Trace Event JSON. */
 import {AgentError} from "@extension/protocol/index";
-import {inPage} from "@extension/runtime/page-world";
-import type {Session} from "@extension/runtime/session";
-import {tabHandle} from "@extension/runtime/session-tabs";
+import {inPage} from "@extension/runtime/page/world";
+import type {Session} from "@extension/runtime/session/index";
+import {tabHandle} from "@extension/runtime/session/tabs";
 import {perSession} from "@extension/runtime/state";
 
 /** Where and when each session's trace started. */

@@ -10,8 +10,8 @@ import {
   syncHooks,
 } from "@extension/runtime/lifecycle";
 import {normalizeUrl} from "@extension/runtime/navigation";
-import {assertAllowed} from "@extension/runtime/policy";
-import {type Session, containerId} from "@extension/runtime/session";
+import {assertAllowed} from "@extension/runtime/session/policy";
+import {type Session, containerId} from "@extension/runtime/session/index";
 import {
   assertTabContainer,
   leaseHolder,
@@ -22,7 +22,7 @@ import {
   tabInfo,
   tabListing,
   untrack,
-} from "@extension/runtime/session-tabs";
+} from "@extension/runtime/session/tabs";
 import {assertControl, badges, flags, logError, save, sessions} from "@extension/runtime/state";
 import {deadlineOf, sleep} from "@extension/runtime/time";
 import {NOTICE, askHuman, dismiss} from "@extension/runtime/notifications";

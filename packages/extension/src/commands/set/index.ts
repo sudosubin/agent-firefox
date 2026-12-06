@@ -2,8 +2,8 @@
 import type {Handlers} from "@extension/commands/registry";
 import {AgentError, type Args, type Rpc} from "@extension/protocol/index";
 import {syncHooks} from "@extension/runtime/lifecycle";
-import {updatePolicyListener} from "@extension/runtime/requests";
-import type {Session} from "@extension/runtime/session";
+import {updatePolicyListener} from "@extension/runtime/network/requests";
+import type {Session} from "@extension/runtime/session/index";
 import {
   assertControl,
   bridge,

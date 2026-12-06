@@ -1,4 +1,4 @@
-import {inPage} from "@extension/runtime/page-world";
+import {inPage} from "@extension/runtime/page/world";
 import {AgentError, type Args} from "@extension/protocol/index";
 
 /** A tool a page registers; tools are page code, so their results are page data. */

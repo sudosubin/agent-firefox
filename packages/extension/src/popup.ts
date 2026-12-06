@@ -1,5 +1,5 @@
 // Types only: the popup bundle never loads background code.
-import type {HoldReason} from "@extension/runtime/session";
+import type {HoldReason} from "@extension/runtime/session/index";
 import type {PopupSession, PopupStatus as Status, UiMessage} from "@extension/runtime/ui";
 type Panel = "main" | "task" | "end" | "settings";
 type Kind = "help" | "paused" | "working";

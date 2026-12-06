@@ -1,5 +1,5 @@
 import {AgentError, type Args} from "@extension/protocol/index";
-import {inPage, loadScript} from "@extension/runtime/page-world";
+import {inPage, loadScript} from "@extension/runtime/page/world";
 
 /** axe-core audit; axe.js is injected into the isolated world on demand. */
 export async function audit(tabId: number, args: Args): Promise<Record<string, unknown>> {

@@ -8,9 +8,9 @@ import {
   type Rect,
   type Rpc,
 } from "@extension/protocol/index";
-import type {ContentBridge} from "@extension/runtime/content-bridge";
-import type {References} from "@extension/runtime/references";
-import {frameGap, framesOf} from "@extension/runtime/content-bridge";
+import type {ContentBridge} from "@extension/runtime/page/bridge";
+import type {References} from "@extension/runtime/page/references";
+import {frameGap, framesOf} from "@extension/runtime/page/bridge";
 
 interface SnapshotData extends Record<string, unknown> {
   snapshot: string;

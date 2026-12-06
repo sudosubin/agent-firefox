@@ -4,8 +4,8 @@ import {ready} from "@extension/runtime/boot";
 import {closeTask, handBack, hold, holdTask, setPaused} from "@extension/runtime/lifecycle";
 import {reconnect} from "@extension/runtime/native";
 import type {PairingView} from "@extension/runtime/pairing";
-import type {HoldReason, Session} from "@extension/runtime/session";
-import {recordOf} from "@extension/runtime/session-tabs";
+import type {HoldReason, Session} from "@extension/runtime/session/index";
+import {recordOf} from "@extension/runtime/session/tabs";
 import {
   type PersistedFlag,
   flags,

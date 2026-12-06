@@ -1,7 +1,7 @@
 import {AgentError} from "@extension/protocol/index";
-import {hostAllowed} from "@extension/runtime/policy";
-import type {Session} from "@extension/runtime/session";
-import {recordOf} from "@extension/runtime/session-tabs";
+import {hostAllowed} from "@extension/runtime/session/policy";
+import type {Session} from "@extension/runtime/session/index";
+import {recordOf} from "@extension/runtime/session/tabs";
 
 /** A session route: abort, or replace the response body of matching requests. */
 export interface Route {

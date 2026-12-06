@@ -1,6 +1,6 @@
 import {AgentError, type Args} from "@extension/protocol/index";
-import {inPage, loadScript} from "@extension/runtime/page-world";
-import type {Session} from "@extension/runtime/session";
+import {inPage, loadScript} from "@extension/runtime/page/world";
+import type {Session} from "@extension/runtime/session/index";
 
 // page-react.ts is injected at each commit while react-devtools or render recording is on (the
 // hook must exist before React loads), else on demand.

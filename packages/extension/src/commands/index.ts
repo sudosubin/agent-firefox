@@ -16,8 +16,8 @@ import {
 } from "@extension/protocol/index";
 import {agentNavigate, commandTab, sessionFor} from "@extension/runtime/lifecycle";
 import {normalizeUrl} from "@extension/runtime/navigation";
-import {assertAllowed, checkPolicy} from "@extension/runtime/policy";
-import {acquireLease, getTab, ownedTab, resolveTabTarget} from "@extension/runtime/session-tabs";
+import {assertAllowed, checkPolicy} from "@extension/runtime/session/policy";
+import {acquireLease, getTab, ownedTab, resolveTabTarget} from "@extension/runtime/session/tabs";
 import {
   assertControl,
   confirmations,

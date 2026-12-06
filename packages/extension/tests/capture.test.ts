@@ -2,8 +2,8 @@ import {test, vi} from "vite-plus/test";
 import assert from "node:assert/strict";
 import {PROTOCOL, type Args, type Measurement, type Rpc} from "@extension/protocol/index";
 import {capture, intersection, mapFrame, pixelRect} from "@extension/commands/capture/screenshot";
-import {ContentBridge} from "@extension/runtime/content-bridge";
-import {References} from "@extension/runtime/references";
+import {ContentBridge} from "@extension/runtime/page/bridge";
+import {References} from "@extension/runtime/page/references";
 import {errorCode} from "@extension-tests/helpers";
 
 const measurement: Measurement = {

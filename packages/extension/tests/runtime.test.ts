@@ -1,7 +1,7 @@
 import {test, vi} from "vite-plus/test";
 import assert from "node:assert/strict";
-import {resolveSession} from "@extension/runtime/session";
-import {trackTab} from "@extension/runtime/session-tabs";
+import {resolveSession} from "@extension/runtime/session/index";
+import {trackTab} from "@extension/runtime/session/tabs";
 import {
   addRoute,
   extraHeaders,
@@ -10,9 +10,9 @@ import {
   removeRoute,
   resourceTypes,
   verdict,
-} from "@extension/runtime/traffic";
+} from "@extension/runtime/network/traffic";
 import {Pairing, digest} from "@extension/runtime/pairing";
-import {ClosedTabs, restore} from "@extension/runtime/tab-keys";
+import {ClosedTabs, restore} from "@extension/runtime/session/keys";
 import {rewriteQuery} from "@extension/content/media-query";
 import {throwsCode} from "@extension-tests/helpers";
 

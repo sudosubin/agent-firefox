@@ -1,6 +1,6 @@
 /** The tabs a session holds: tracking, ownership (opened or borrowed), labels, lease, listings. */
 import {AgentError} from "@extension/protocol/index";
-import type {Session, TaskTab} from "@extension/runtime/session";
+import type {Session, TaskTab} from "@extension/runtime/session/index";
 
 const TAB_ID = /^t?\d+$/;
 /** A native tab ID as the CLI writes it: tN. */

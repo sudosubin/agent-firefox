@@ -2,7 +2,7 @@
 import type {Handlers} from "@extension/commands/registry";
 import {AgentError, type Rpc} from "@extension/protocol/index";
 import {closeTask, handBack, refresh} from "@extension/runtime/lifecycle";
-import {type Session, holdSession, sessionInfo} from "@extension/runtime/session";
+import {type Session, holdSession, sessionInfo} from "@extension/runtime/session/index";
 import {confirmations, sessions} from "@extension/runtime/state";
 import {deadlineOf, sleep} from "@extension/runtime/time";
 import {NOTICE, askHuman} from "@extension/runtime/notifications";

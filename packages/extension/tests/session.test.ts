@@ -10,7 +10,7 @@ import {
   resolveSession,
   sessionInfo,
   type Session,
-} from "@extension/runtime/session";
+} from "@extension/runtime/session/index";
 import {
   acquireLease,
   assignLabel,
@@ -19,14 +19,14 @@ import {
   tabInfo,
   tabListing,
   trackTab,
-} from "@extension/runtime/session-tabs";
+} from "@extension/runtime/session/tabs";
 import {humanNavigation, normalizeUrl} from "@extension/runtime/navigation";
-import {hostAllowed} from "@extension/runtime/policy";
+import {hostAllowed} from "@extension/runtime/session/policy";
 import {TabBadges, groupTitle} from "@extension/runtime/tab-badges";
 import {parseChord} from "@extension/content/dom-keys";
-import {ContentCommands} from "@extension/runtime/content-commands";
-import {ContentBridge} from "@extension/runtime/content-bridge";
-import {References} from "@extension/runtime/references";
+import {ContentCommands} from "@extension/runtime/page/commands";
+import {ContentBridge} from "@extension/runtime/page/bridge";
+import {References} from "@extension/runtime/page/references";
 import {errorCode, throwsCode} from "@extension-tests/helpers";
 
 const session = (name: string) =>

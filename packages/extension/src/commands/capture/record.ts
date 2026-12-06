@@ -1,5 +1,5 @@
 import {AgentError} from "@extension/protocol/index";
-import type {Session} from "@extension/runtime/session";
+import type {Session} from "@extension/runtime/session/index";
 
 const ARTIFACT_LIMIT = 10 * 1024 * 1024;
 const FPS = 5;

@@ -1,9 +1,9 @@
 // Request shaping (allowed domains, offline, routes, headers) and capture for task tabs.
 // Held sessions never shape traffic; blocking listeners exist only while some session needs them.
-import {BODY_LIMIT, type NetworkEvent, NetworkLog} from "@extension/runtime/network-log";
-import type {Session} from "@extension/runtime/session";
+import {BODY_LIMIT, type NetworkEvent, NetworkLog} from "@extension/runtime/network/log";
+import type {Session} from "@extension/runtime/session/index";
 import {flags, perSession, sessions, trackers} from "@extension/runtime/state";
-import {extraHeaders, needsShaping, verdict} from "@extension/runtime/traffic";
+import {extraHeaders, needsShaping, verdict} from "@extension/runtime/network/traffic";
 const networkLogs = perSession<NetworkLog>();
 /** The session's network log, started on first use. */
 export function networkFor(session: Session): NetworkLog {

@@ -1,6 +1,6 @@
 /** Startup: restores profile identity, flags and saved tasks. */
 import {PROTOCOL, VERSION} from "@extension/protocol/index";
-import {updatePolicyListener} from "@extension/runtime/requests";
+import {updatePolicyListener} from "@extension/runtime/network/requests";
 import {
   PERSISTED_FLAGS,
   flags,
@@ -10,8 +10,8 @@ import {
   save,
   sessions,
 } from "@extension/runtime/state";
-import {holdSession} from "@extension/runtime/session";
-import {restore} from "@extension/runtime/tab-keys";
+import {holdSession} from "@extension/runtime/session/index";
+import {restore} from "@extension/runtime/session/keys";
 export const ready = (async () => {
   const local = await browser.storage.local.get([
     "profileId",

@@ -1,7 +1,7 @@
 /** Task tabs and session lifecycle: binding tabs, hooks, navigation, hold and close. */
 import type {Rpc} from "@extension/protocol/index";
 import {navigate} from "@extension/runtime/navigation";
-import {networkFor, updatePolicyListener} from "@extension/runtime/requests";
+import {networkFor, updatePolicyListener} from "@extension/runtime/network/requests";
 import {
   type HoldReason,
   type Session,
@@ -11,7 +11,7 @@ import {
   holdTab,
   release,
   resolveSession,
-} from "@extension/runtime/session";
+} from "@extension/runtime/session/index";
 import {
   acquireLease,
   assertTabContainer,
@@ -23,7 +23,7 @@ import {
   shouldCleanup,
   trackTab,
   untrack,
-} from "@extension/runtime/session-tabs";
+} from "@extension/runtime/session/tabs";
 import {
   armed,
   badges,
@@ -37,14 +37,14 @@ import {
   trackers,
   transfers,
 } from "@extension/runtime/state";
-import {ClosedTabs, stamp} from "@extension/runtime/tab-keys";
+import {ClosedTabs, stamp} from "@extension/runtime/session/keys";
 import {
   forgetAttribution,
   navigationEnded,
   navigationStarted,
 } from "@extension/runtime/attribution";
 import {NOTICE, dismiss} from "@extension/runtime/notifications";
-import {framesOf} from "@extension/runtime/content-bridge";
+import {framesOf} from "@extension/runtime/page/bridge";
 
 export async function syncHooks(tabId: number, frameId?: number): Promise<void> {
   const active = trackers(tabId).filter((session) => !session.held);

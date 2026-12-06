@@ -1,5 +1,5 @@
-import type {Session} from "@extension/runtime/session";
-import {recordOf, trackersOf} from "@extension/runtime/session-tabs";
+import type {Session} from "@extension/runtime/session/index";
+import {recordOf, trackersOf} from "@extension/runtime/session/tabs";
 
 // Per-session tab group and toolbar badge. Group membership never finds or authorizes a tab;
 // a tab the human moves out stays addressable and survives close.

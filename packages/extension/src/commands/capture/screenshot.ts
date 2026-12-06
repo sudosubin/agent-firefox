@@ -8,10 +8,10 @@ import {
   type Rpc,
   validateScreenshot,
 } from "@extension/protocol/index";
-import type {ContentBridge} from "@extension/runtime/content-bridge";
-import {snapshot} from "@extension/runtime/snapshot";
-import type {References} from "@extension/runtime/references";
-import {frameGap, framesOf} from "@extension/runtime/content-bridge";
+import type {ContentBridge} from "@extension/runtime/page/bridge";
+import {snapshot} from "@extension/runtime/page/snapshot";
+import type {References} from "@extension/runtime/page/references";
+import {frameGap, framesOf} from "@extension/runtime/page/bridge";
 
 export function intersection(a: Rect, b: Rect): Rect | null {
   const x = Math.max(a.x, b.x),

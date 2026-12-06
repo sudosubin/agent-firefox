@@ -1,11 +1,11 @@
 /** Network: requests, capture, routes, replay. */
 import type {Handlers} from "@extension/commands/registry";
-import {updatePolicyListener} from "@extension/runtime/requests";
-import {assertAllowed} from "@extension/runtime/policy";
-import type {Session} from "@extension/runtime/session";
-import {networkFor} from "@extension/runtime/requests";
+import {updatePolicyListener} from "@extension/runtime/network/requests";
+import {assertAllowed} from "@extension/runtime/session/policy";
+import type {Session} from "@extension/runtime/session/index";
+import {networkFor} from "@extension/runtime/network/requests";
 import {assertControl, content, save} from "@extension/runtime/state";
-import {addRoute, removeRoute, resourceTypes} from "@extension/runtime/traffic";
+import {addRoute, removeRoute, resourceTypes} from "@extension/runtime/network/traffic";
 /** har start/stop: response bodies are kept only while capturing. */
 function capture(session: Session, on: boolean): Record<string, unknown> {
   networkFor(session).bodies = on;

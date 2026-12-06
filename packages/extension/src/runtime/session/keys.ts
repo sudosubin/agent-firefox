@@ -1,5 +1,5 @@
-import type {Session, TaskTab} from "@extension/runtime/session";
-import {tabHandle} from "@extension/runtime/session-tabs";
+import type {Session, TaskTab} from "@extension/runtime/session/index";
+import {tabHandle} from "@extension/runtime/session/tabs";
 
 // Native tab IDs change across restarts and reopening; a persistent key (sessions.setTabValue,
 // kept by session restore) rebinds task state to the new ID.

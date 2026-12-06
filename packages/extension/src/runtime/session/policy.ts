@@ -1,6 +1,6 @@
 /** Session policies: --allowed-domains, --action-policy and held --confirm-actions. */
 import {AgentError, type Rpc} from "@extension/protocol/index";
-import type {Session} from "@extension/runtime/session";
+import type {Session} from "@extension/runtime/session/index";
 /** A policy entry names a command, or a family like "network" or "tab". */
 function policyMatches(list: string[], command: string): boolean {
   return list.some((item) => command === item || command.startsWith(item + "."));

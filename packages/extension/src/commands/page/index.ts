@@ -3,8 +3,8 @@ import {react} from "@extension/commands/page/react";
 import {installWebMcp, webmcp} from "@extension/commands/page/webmcp";
 import type {Handlers} from "@extension/commands/registry";
 import {AgentError, LIMITS, type Args} from "@extension/protocol/index";
-import {atCommit, inPage, loadScript} from "@extension/runtime/page-world";
-import type {Session} from "@extension/runtime/session";
+import {atCommit, inPage, loadScript} from "@extension/runtime/page/world";
+import type {Session} from "@extension/runtime/session/index";
 import {commitHooks, flags} from "@extension/runtime/state";
 /** Only after the human enabled it in the popup. */
 async function evaluate(tabId: number, code: string): Promise<Record<string, unknown>> {
