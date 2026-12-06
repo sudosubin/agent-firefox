@@ -27,14 +27,10 @@ pub(crate) fn valid_name(name: &str) -> Result<()> {
     )
 }
 pub(crate) fn write_private(path: &Path, bytes: &[u8]) -> Result<()> {
-    let mut file = AtomicFile::new(
-        path.to_str()
-            .ok_or_else(|| Error::new("invalid_output", "Non-UTF8 path"))?,
-        true,
-    )?;
-    file.set_mode(0o600)?;
+    let mut file = AtomicFile::new(path, true)?;
     file.write(bytes)?;
-    file.commit()
+    file.commit()?;
+    Ok(())
 }
 pub(crate) fn read_json(path: &Path, what: &str) -> Result<Value> {
     let text = fs::read_to_string(path)

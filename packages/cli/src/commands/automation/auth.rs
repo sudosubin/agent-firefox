@@ -51,18 +51,14 @@ fn vault_key() -> Result<Aes256Gcm> {
         Some(key) => key,
         None => {
             let key = Aes256Gcm::generate_key(OsRng).to_vec();
-            let target = path
-                .to_str()
-                .ok_or_else(|| Error::new("invalid_output", "Non-UTF8 path"))?;
             // No clobber: two first-time saves racing must not each keep a different key.
-            let create = || -> Result<()> {
-                let mut file = AtomicFile::new(target, false)?;
-                file.set_mode(0o600)?;
+            let create = || -> Result<PathBuf> {
+                let mut file = AtomicFile::new(&path, false)?;
                 file.write(&key)?;
                 file.commit()
             };
             match create() {
-                Ok(()) => key,
+                Ok(_) => key,
                 Err(e) if e.code == "output_exists" => read_key(&path)?.ok_or(e)?,
                 Err(e) => return Err(e),
             }

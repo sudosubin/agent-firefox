@@ -190,9 +190,8 @@ pub fn download(p: &Parsed) -> Result<Value> {
                 file.write(&bytes)?;
                 offset += bytes.len() as u64;
             }
-            file.commit()?;
             Ok(json!({
-                "path": file.destination,
+                "path": file.commit()?,
                 "bytes": offset,
                 "type": begin["type"],
                 "backend": "same-origin-anchor-fetch",

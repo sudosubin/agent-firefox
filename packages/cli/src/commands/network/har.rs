@@ -237,8 +237,7 @@ pub fn write_har(data: &Value, path: &str, overwrite: bool) -> Result<Value> {
     })?;
     out.flush()?;
     drop(out);
-    file.commit()?;
-    Ok(json!({"path": file.destination, "entries": requests.len(), "coverage": data["coverage"]}))
+    Ok(json!({"path": file.commit()?, "entries": requests.len(), "coverage": data["coverage"]}))
 }
 #[cfg(test)]
 mod tests {

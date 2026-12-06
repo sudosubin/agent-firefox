@@ -90,13 +90,11 @@ fn publish(path: &Path, text: &str, mode: u32) -> Result<()> {
             "Refusing unsafe native registration output",
         ));
     }
-    let path = path
-        .to_str()
-        .ok_or_else(|| Error::new("invalid_output", "Non-UTF8 registration path"))?;
     let mut file = AtomicFile::new(path, true)?;
     file.set_mode(mode)?;
     file.write(text.as_bytes())?;
-    file.commit()
+    file.commit()?;
+    Ok(())
 }
 pub fn install(p: &Parsed) -> Result<Value> {
     let name = p.local.host_name.as_deref().unwrap_or(HOST_NAME);

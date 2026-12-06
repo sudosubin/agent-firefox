@@ -60,15 +60,9 @@ pub fn screenshot(mut data: Value, output: Option<&str>, overwrite: bool) -> Res
             if format == "jpeg" { "jpg" } else { "png" }
         ))
     };
-    let mut file = AtomicFile::new(
-        destination
-            .to_str()
-            .ok_or_else(|| Error::new("invalid_output", "Non-UTF8 output"))?,
-        overwrite,
-    )?;
+    let mut file = AtomicFile::new(destination, overwrite)?;
     file.write(&raw)?;
-    file.commit()?;
-    data["path"] = json!(destination);
+    data["path"] = json!(file.commit()?);
     data["width"] = json!(width);
     data["height"] = json!(height);
     data["bytes"] = json!(raw.len());
@@ -148,9 +142,8 @@ pub fn write_pdf(data: &Value, path: &str, overwrite: bool) -> Result<Value> {
     let pdf = jpeg_pdf(&raw, width, height);
     let mut file = AtomicFile::new(path, overwrite)?;
     file.write(&pdf)?;
-    file.commit()?;
     Ok(json!({
-        "path": file.destination, "bytes": pdf.len(), "pages": 1,
+        "path": file.commit()?, "bytes": pdf.len(), "pages": 1,
         "width": width, "height": height, "kind": "raster-full-page",
     }))
 }
