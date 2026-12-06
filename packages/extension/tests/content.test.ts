@@ -2,7 +2,7 @@
 import {test} from "vite-plus/test";
 import assert from "node:assert/strict";
 import {DomControl, asAgent, changesPage} from "@extension/content/control";
-import {parseChord} from "@extension/content/keyboard";
+import {characterChord, parseChord} from "@extension/content/keyboard";
 import {rewriteQuery} from "@extension/content/media-query";
 import {throwsCode} from "@extension-tests/helpers";
 
@@ -102,4 +102,8 @@ test("key chords parse modifiers, aliases and single characters, rejecting unkno
   assert(!parseChord("Meta+v").printable);
   throwsCode(() => parseChord("NotAKey"), "unsupported_key");
   throwsCode(() => parseChord("Hyper+a"), "unsupported_key");
+  // Typed text is literal: no aliases or modifiers.
+  assert.equal(characterChord("+").key, "+");
+  assert(characterChord("+").printable);
+  assert.equal(characterChord("\n").key, "Enter");
 });

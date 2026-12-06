@@ -67,7 +67,13 @@ const MODIFIERS: Record<string, "ctrlKey" | "shiftKey" | "altKey" | "metaKey"> =
 export function parseChord(text: string): Chord {
   const parts = text.endsWith("++") ? [...text.slice(0, -2).split("+"), "+"] : text.split("+");
   const raw = parts.pop() || "";
-  const key = ALIASES[raw] ?? raw;
+  return keyChord(ALIASES[raw] ?? raw, parts);
+}
+/** One typed character: literal text, never a chord, so `+` stays `+`; a newline is Enter. */
+export function characterChord(character: string): Chord {
+  return keyChord(character === "\n" ? "Enter" : character, []);
+}
+function keyChord(key: string, modifiers: string[]): Chord {
   const chord: Chord = {
     key,
     code: "",
@@ -78,7 +84,7 @@ export function parseChord(text: string): Chord {
     metaKey: false,
     printable: false,
   };
-  for (const part of parts) {
+  for (const part of modifiers) {
     const flag = MODIFIERS[part];
     if (!flag) throw new AgentError("unsupported_key", `Unknown modifier "${part}"`, "none");
     chord[flag] = true;
@@ -207,18 +213,27 @@ async function defaultAction(
     const start = element.selectionStart ?? length,
       end = element.selectionEnd ?? start;
     if (key === "Backspace" || key === "Delete") {
+      const backward = key === "Backspace";
+      if (element.selectionStart === null) {
+        // No selection API (email, number): the caret is at the end.
+        if (!backward || !length) return "none";
+        const kept = graphemes(element.value).slice(0, -1).join("");
+        await edit(element, kept, false, assert, "deleteContentBackward");
+        return "delete";
+      }
       if (start === end) {
-        const from = key === "Backspace" ? Math.max(0, start - 1) : start;
-        const to = key === "Backspace" ? start : Math.min(length, start + 1);
-        if (from === to) return "none";
-        element.setSelectionRange(from, to);
+        // A whole grapheme, so an emoji or combining mark never splits.
+        const at = backward ? start - 1 : start;
+        if (at < 0 || at >= length) return "none";
+        const {index, segment} = segmenter.segment(element.value).containing(at)!;
+        element.setSelectionRange(index, index + segment.length);
       }
       await edit(
         element,
         "",
         true,
         assert,
-        key === "Backspace" ? "deleteContentBackward" : "deleteContentForward",
+        backward ? "deleteContentBackward" : "deleteContentForward",
       );
       return "delete";
     }
@@ -313,8 +328,7 @@ export async function typeText(
     return {applied: true, ...SYNTHETIC, characters: characters.length, keyEvents: false};
   }
   for (const character of characters) {
-    const chord = parseChord(character === "\n" ? "Enter" : character);
-    const init = keyboardInit(chord);
+    const init = keyboardInit(characterChord(character));
     const proceed =
       element.dispatchEvent(new KeyboardEvent("keydown", init)) &&
       element.dispatchEvent(

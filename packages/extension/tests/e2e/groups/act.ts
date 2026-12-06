@@ -140,6 +140,10 @@ async function verifyInput(context: Context): Promise<void> {
   await page(["keyboard", "type", "한1"]);
   assert.equal((await page(["get", "value", "#keys"])).value, "ab한1Z");
   assert.equal((await page(["get", "attr", "body", "data-last-key"])).value, "1");
+  // Typed text is literal, and Backspace removes a whole emoji.
+  await page(["keyboard", "type", "+👍🏽"]);
+  await page(["press", "Backspace"]);
+  assert.equal((await page(["get", "value", "#keys"])).value, "ab한1+Z");
   await page(["press", "ArrowDown", "-s", "#choice"]);
   assert.equal((await page(["get", "value", "#choice"])).value, "two");
   assert.equal((await page(["press", "NotAKey"], false)).code, "unsupported_key");
