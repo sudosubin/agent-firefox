@@ -1,0 +1,45 @@
+import {AgentError, type Args} from "@extension/protocol/index";
+import {inPage, loadScript} from "@extension/runtime/page-world";
+
+/** axe-core audit; axe.js is injected into the isolated world on demand. */
+export async function audit(tabId: number, args: Args): Promise<Record<string, unknown>> {
+  await loadScript(tabId, "axe.js", {world: "ISOLATED"});
+  const data = await inPage<({error?: string} & Record<string, unknown>) | undefined>(
+    tabId,
+    async (tags: string[] | null, selector: string | null) => {
+      const axe = (globalThis as unknown as {axe: {run: Function}}).axe;
+      const context = selector ? document.querySelector(selector) : document;
+      if (!context) return {error: "No element matches --selector"};
+      const report = await axe.run(context, {
+        ...(tags ? {runOnly: {type: "tag", values: tags}} : {}),
+        resultTypes: ["violations"],
+      });
+      return {
+        violations: report.violations.map(
+          (rule: {
+            id: string;
+            impact: string;
+            help: string;
+            helpUrl: string;
+            nodes: {target: unknown[]}[];
+          }) => ({
+            id: rule.id,
+            impact: rule.impact,
+            help: rule.help,
+            helpUrl: rule.helpUrl,
+            count: rule.nodes.length,
+            targets: rule.nodes.slice(0, 5).map((node) => node.target.join(" ")),
+          }),
+        ),
+        passes: report.passes.length,
+        incomplete: report.incomplete.length,
+        engine: "axe-core " + report.testEngine.version,
+      };
+    },
+    [args.values || null, args.selector || null],
+    {world: "ISOLATED"},
+  );
+  if (!data || data.error)
+    throw new AgentError("a11y_failed", data?.error || "axe-core did not run", "none");
+  return {url: (await browser.tabs.get(tabId)).url, ...data};
+}
