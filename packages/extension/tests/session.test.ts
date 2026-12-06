@@ -329,3 +329,56 @@ test("find is checked as the command its action runs, and runs no other", () => 
   for (const action of ["auth.fill", "upload.commit", "toString", undefined])
     throwsCode(() => commandsRun("find", {action}), "invalid_arguments");
 });
+
+test("a borrow decision applies only to the request the human saw", async () => {
+  const tabs: Record<number, browser.tabs.Tab> = {};
+  // Any other browser API call is accepted.
+  const anything: unknown = new Proxy(function () {}, {
+    get: (_target, key) => (key === "then" ? undefined : anything),
+    apply: () => anything,
+  });
+  vi.stubGlobal(
+    "browser",
+    new Proxy(
+      {
+        tabs: new Proxy(
+          {get: async (id: number) => tabs[id]},
+          {get: (t, k) => (t as never)[k] ?? anything},
+        ),
+      },
+      {
+        get: (target, key) => (target as never)[key] ?? anything,
+      },
+    ),
+  );
+  vi.stubGlobal("document", anything);
+  const {REGISTRY} = await import("@extension/commands/index");
+  const {sessions} = await import("@extension/runtime/state");
+  const {resolveSession} = await import("@extension/runtime/session/index");
+  const {recordOf} = await import("@extension/runtime/session/tabs");
+  const session = resolveSession(undefined, {session: "borrower"}, undefined, undefined, true);
+  sessions.set("borrower", session);
+  for (const [id, url] of [
+    [101, "https://a.test/"],
+    [202, "https://b.test/"],
+  ] as const)
+    tabs[id] = {id, url, title: url, cookieStoreId: session.container} as browser.tabs.Tab;
+  const rpc = {deadline: Date.now() + 5000, timeout: 5000, args: {}} as never;
+  const borrow = (target: browser.tabs.Tab) =>
+    Promise.resolve(
+      REGISTRY["tab.borrow"]!.session!({session, target, rpc, args: {}} as never),
+    ).then(
+      () => "borrowed",
+      (error) => (error as {code: string}).code,
+    );
+  const first = borrow(tabs[101]);
+  await new Promise((resolve) => setTimeout(resolve, 250));
+  const second = borrow(tabs[202]);
+  await new Promise((resolve) => setTimeout(resolve, 250));
+  // The popup now shows the second request; the human allows it.
+  assert.equal(session.borrow?.tabId, 202);
+  session.borrow!.decision = true;
+  assert.deepEqual(await Promise.all([first, second]), ["borrow_pending", "borrowed"]);
+  assert(!recordOf(session, 101) && recordOf(session, 202));
+  sessions.delete("borrower");
+});

@@ -63,7 +63,7 @@ export interface Session {
   /** --enable webmcp: provide navigator.modelContext in task tabs at each commit. */
   webmcp?: boolean;
   /** A pending "tab borrow" waiting for the human's popup decision. */
-  borrow?: {tabId: number; title: string; requestedAt: number; decision?: boolean};
+  borrow?: {id: string; tabId: number; title: string; requestedAt: number; decision?: boolean};
 }
 
 export function sessionInfo({nonce: _, ...info}: Session): Omit<Session, "nonce"> {

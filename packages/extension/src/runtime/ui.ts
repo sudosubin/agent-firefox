@@ -26,7 +26,7 @@ export interface PopupSession {
   tabs: number;
   hosts: string[];
   allowedDomains: string[] | null;
-  borrow: {tabId: number; title: string} | null;
+  borrow: {id: string; tabId: number; title: string} | null;
 }
 /** The answer to "ui:status". */
 export interface PopupStatus {
@@ -45,7 +45,7 @@ type Toggle<T extends string> = {[K in T]: {type: K; allowed: boolean}}[T];
 export type UiMessage =
   | {type: "ui:status"}
   | PerTask<"ui:hold" | "ui:show" | "ui:end" | "ui:handback">
-  | {type: "ui:borrow"; session: string; approve: boolean}
+  | {type: "ui:borrow"; session: string; id: string; approve: boolean}
   | {type: "ui:pause"; paused: boolean}
   | Toggle<"ui:eval" | "ui:clipboard" | "ui:auto-borrow">
   | {type: "ui:pairing-required"; required: boolean}
@@ -81,7 +81,9 @@ async function status(): Promise<PopupStatus> {
         tabs: session.tabs.length,
         hosts: await hosts(session),
         allowedDomains: session.allowedDomains ?? null,
-        borrow: session.borrow ? {tabId: session.borrow.tabId, title: session.borrow.title} : null,
+        borrow: session.borrow
+          ? {id: session.borrow.id, tabId: session.borrow.tabId, title: session.borrow.title}
+          : null,
       })),
     ),
   };
@@ -127,10 +129,11 @@ const POPUP: PopupHandlers = {
     if (task) await handBack(task);
     return {handedBack: Boolean(task)};
   },
-  "ui:borrow": async ({session, approve}) => {
-    const task = sessions.get(session);
-    if (task?.borrow) task.borrow.decision = approve;
-    return {decided: Boolean(task?.borrow)};
+  // Only the request the popup showed: a newer one for another tab needs its own decision.
+  "ui:borrow": async ({session, id, approve}) => {
+    const pending = sessions.get(session)?.borrow;
+    if (pending?.id === id) pending.decision = approve;
+    return {decided: pending?.id === id};
   },
   "ui:pause": ({paused}) => setPaused(paused),
   "ui:eval": toggle("allowEval"),

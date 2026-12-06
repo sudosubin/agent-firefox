@@ -14,6 +14,7 @@ import {assertAllowed} from "@extension/runtime/session/policy";
 import {type Session, containerId} from "@extension/runtime/session/index";
 import {
   assertTabContainer,
+  getTab,
   leaseHolder,
   ownedTab,
   recordOf,
@@ -38,7 +39,14 @@ async function borrowTab(
   const known = recordOf(session, tab.id);
   if (known) return {...tabInfo(tab, known, session), borrowed: known.borrowed === true};
   // Another task may hold the tab's lease; reads stay shared, mutations still fail.
-  if (!flags.autoBorrow) await waitForApproval(session, tab, rpc);
+  if (!flags.autoBorrow) {
+    await waitForApproval(session, tab, rpc);
+    // The tab may have navigated or moved while the human decided.
+    tab = await getTab(tab.id!);
+    assertControl(session);
+    assertTabContainer(session, tab);
+    assertAllowed(session, tab.url);
+  }
   const record = await attach(session, tab);
   record.borrowed = true;
   selectTab(session, record);
@@ -52,6 +60,7 @@ async function borrowTab(
 async function waitForApproval(session: Session, tab: browser.tabs.Tab, rpc: Rpc): Promise<void> {
   if (session.borrow?.tabId !== tab.id) {
     session.borrow = {
+      id: crypto.randomUUID(),
       tabId: tab.id!,
       title: (tab.title || "").slice(0, 120),
       requestedAt: Date.now(),
@@ -63,10 +72,13 @@ async function waitForApproval(session: Session, tab: browser.tabs.Tab, rpc: Rpc
       `"${session.borrow.title}" — approve or deny in the extension popup`,
     );
   }
-  const deadline = deadlineOf(rpc);
+  const deadline = deadlineOf(rpc),
+    {id} = session.borrow!,
+    // A borrow of another tab replaces this request, which then stays undecided.
+    request = () => (session.borrow?.id === id ? session.borrow : undefined);
   // Allowing borrowing without asking also settles a pending request.
-  while (session.borrow?.decision === undefined && !flags.autoBorrow) {
-    if (Date.now() >= deadline || sessions.get(session.name) !== session || !session.borrow)
+  while (request()?.decision === undefined && !flags.autoBorrow) {
+    if (Date.now() >= deadline || sessions.get(session.name) !== session || !request())
       throw new AgentError(
         "borrow_pending",
         "The human has not decided yet; run tab borrow again to keep waiting",
@@ -74,8 +86,8 @@ async function waitForApproval(session: Session, tab: browser.tabs.Tab, rpc: Rpc
       );
     await sleep(200);
   }
-  const approved = flags.autoBorrow || session.borrow?.decision === true;
-  session.borrow = undefined;
+  const approved = flags.autoBorrow || request()?.decision === true;
+  if (request()) session.borrow = undefined;
   await dismiss(NOTICE.borrow(session.name));
   if (!approved) {
     await save();

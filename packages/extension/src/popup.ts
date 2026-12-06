@@ -181,17 +181,25 @@ function renderMain(status: Status): void {
           button("Hand Back", {type: "ui:handback", session: session.name}, "primary handback"),
         ),
       );
-    if (session.borrow)
+    if (session.borrow) {
+      const {id, tabId, title} = session.borrow;
+      const decide = (approve: boolean): UiMessage => ({
+        type: "ui:borrow",
+        session: session.name,
+        id,
+        approve,
+      });
       requests.push(
         request(
           "borrow",
           "move-tab",
           `${session.name} wants to borrow a tab`,
-          [`${session.borrow.title} (t${session.borrow.tabId})`],
-          button("Deny", {type: "ui:borrow", session: session.name, approve: false}, ""),
-          button("Allow", {type: "ui:borrow", session: session.name, approve: true}, "primary"),
+          [`${title} (t${tabId})`],
+          button("Deny", decide(false), ""),
+          button("Allow", decide(true), "primary"),
         ),
       );
+    }
   }
   attention.hidden = requests.length === 0;
   attentionList.replaceChildren(...requests);
