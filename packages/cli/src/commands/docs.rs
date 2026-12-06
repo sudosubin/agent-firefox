@@ -2,7 +2,6 @@
 //! `pnpm contracts:generate` sets AGENT_FIREFOX_UPDATE_DOCS to rewrite them.
 use super::GROUPS;
 use crate::protocol::constants::{CHUNK, MAX_TRANSFER, PAGE_LIMITS};
-use serde_json::{Value, json};
 
 const DOCS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/COMMANDS.md");
 const COMMANDS: (&str, &str) = (
@@ -57,17 +56,28 @@ fn notes(long: Option<&clap::builder::StyledStr>, short: &str) -> Vec<String> {
         .collect()
 }
 
-/// The clap command tree by group: names, help, usage, options and long help.
-fn tree() -> Value {
-    fn node(command: &mut clap::Command, path: &str) -> Value {
-        let path = format!("{path} {}", command.get_name());
+/// One command in the clap tree: its help, usage, options and long help.
+struct Node {
+    about: String,
+    usage: String,
+    /// The command path without the binary name, e.g. `tab borrow`.
+    path: String,
+    options: Vec<String>,
+    details: Vec<String>,
+    runnable: bool,
+    children: Vec<Node>,
+}
+impl Node {
+    fn new(command: &mut clap::Command, parent: &str) -> Self {
+        let path = format!("{parent} {}", command.get_name());
         let usage = command.clone().bin_name(&path).render_usage().to_string();
+        let path = path.trim_start_matches("agent-firefox ").to_owned();
         let arguments = || {
             command
                 .get_arguments()
                 .filter(|arg| !arg.is_global_set() && arg.get_id() != "help")
         };
-        let options: Vec<Value> = arguments()
+        let options = arguments()
             .filter(|arg| !arg.is_positional() && !arg.is_required_set())
             .map(|arg| {
                 let flag = arg.get_long().map(|l| format!("--{l}")).unwrap_or_default();
@@ -78,24 +88,21 @@ fn tree() -> Value {
                 } else {
                     String::new()
                 };
-                json!(flag + &value)
+                flag + &value
             })
             .collect();
-        let mut details = notes(
-            command.get_long_about(),
-            &command
-                .get_about()
-                .map(|a| a.to_string())
-                .unwrap_or_default(),
-        );
+        let about = command
+            .get_about()
+            .map(|a| a.to_string())
+            .unwrap_or_default();
+        let mut details = notes(command.get_long_about(), &about);
         for arg in arguments() {
             let help = arg.get_help().map(|h| h.to_string()).unwrap_or_default();
             let name = match arg.get_long() {
                 Some(long) => format!("--{long}"),
                 None => format!("<{}>", arg.get_id().as_str().to_uppercase()),
             };
-            let own = path.strip_prefix("agent-firefox ").unwrap_or(&path);
-            let option = format!("{own} {name}");
+            let option = format!("{path} {name}");
             let origin = if BROWSERSKILL.contains(&option.as_str()) {
                 badge(&option)
             } else {
@@ -110,72 +117,50 @@ fn tree() -> Value {
             }
         }
         let runnable = !command.is_subcommand_required_set();
-        let children: Vec<Value> = command
+        let parent = format!("agent-firefox {path}");
+        let children = command
             .get_subcommands_mut()
             .filter(|c| c.get_name() != "help")
-            .map(|c| node(c, &path))
+            .map(|c| Node::new(c, &parent))
             .collect();
-        json!({
-            "about": command.get_about().map(|a| a.to_string()).unwrap_or_default(),
-            "usage": usage.trim_start_matches("Usage: ").to_owned(),
-            "path": path.strip_prefix("agent-firefox ").unwrap_or(&path),
-            "options": options,
-            "details": details,
-            "runnable": runnable,
-            "commands": children,
-        })
-    }
-    json!(
-        GROUPS
-            .iter()
-            .map(|group| {
-                let mut command = (group.commands)();
-                let commands: Vec<Value> = command
-                    .get_subcommands_mut()
-                    .map(|c| node(c, "agent-firefox"))
-                    .collect();
-                json!({"name": group.name, "about": group.about, "tool": group.tool, "commands": commands})
-            })
-            .collect::<Vec<_>>()
-    )
-}
-/// One line per command (usage with its own options, and the summary), its
-/// long help as sub-items, then its subcommands. Parents that need a
-/// subcommand and have no long help are skipped.
-fn lines(node: &Value, out: &mut Vec<String>) {
-    let children = node["commands"].as_array().unwrap();
-    let details = node["details"].as_array().unwrap();
-    if children.is_empty() || node["runnable"] == true || !details.is_empty() {
-        let options: Vec<&str> = node["options"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|o| o.as_str().unwrap())
-            .collect();
-        let options = options
-            .iter()
-            .map(|o| format!("[{o}]"))
-            .collect::<Vec<_>>()
-            .join(" ");
-        let first = node["usage"].as_str().unwrap().lines().next().unwrap_or("");
-        let usage = first
-            .strip_prefix("agent-firefox ")
-            .unwrap_or(first)
-            .replacen("[OPTIONS]", &options, 1);
-        let usage = usage.split_whitespace().collect::<Vec<_>>().join(" ");
-        let about = node["about"].as_str().unwrap_or("");
-        let origin = badge(node["path"].as_str().unwrap_or(""));
-        out.push(if about.is_empty() {
-            format!("- {origin}`{usage}`")
-        } else {
-            format!("- {origin}`{usage}`: {about}")
-        });
-        for detail in details {
-            out.push(format!("  - {}", detail.as_str().unwrap()));
+        Self {
+            about,
+            usage: usage.trim_start_matches("Usage: ").to_owned(),
+            path,
+            options,
+            details,
+            runnable,
+            children,
         }
     }
-    for child in children {
-        lines(child, out);
+    /// One line per command (usage with its own options, and the summary), its long help as
+    /// sub-items, then its subcommands. Parents that need a subcommand and have no long help are
+    /// skipped.
+    fn lines(&self, out: &mut Vec<String>) {
+        if self.children.is_empty() || self.runnable || !self.details.is_empty() {
+            let options = self
+                .options
+                .iter()
+                .map(|o| format!("[{o}]"))
+                .collect::<Vec<_>>()
+                .join(" ");
+            let first = self.usage.lines().next().unwrap_or("");
+            let usage =
+                first
+                    .trim_start_matches("agent-firefox ")
+                    .replacen("[OPTIONS]", &options, 1);
+            let usage = usage.split_whitespace().collect::<Vec<_>>().join(" ");
+            let origin = badge(&self.path);
+            out.push(if self.about.is_empty() {
+                format!("- {origin}`{usage}`")
+            } else {
+                format!("- {origin}`{usage}`: {}", self.about)
+            });
+            out.extend(self.details.iter().map(|detail| format!("  - {detail}")));
+        }
+        for child in &self.children {
+            child.lines(out);
+        }
     }
 }
 /// The global options: flag, value, summary, then long help as sub-items.
@@ -199,20 +184,18 @@ fn globals() -> String {
     out.join("\n")
 }
 fn reference() -> String {
-    tree()
-        .as_array()
-        .unwrap()
+    GROUPS
         .iter()
         .map(|group| {
             let mut out = Vec::new();
-            for command in group["commands"].as_array().unwrap() {
-                lines(command, &mut out);
+            for command in (group.commands)().get_subcommands_mut() {
+                Node::new(command, "agent-firefox").lines(&mut out);
             }
             format!(
                 "### {}\n\n{} MCP: `{}`.\n\n{}",
-                group["name"].as_str().unwrap(),
-                group["about"].as_str().unwrap(),
-                group["tool"].as_str().unwrap(),
+                group.name,
+                group.about,
+                group.tool,
                 out.join("\n")
             )
         })
