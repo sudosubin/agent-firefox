@@ -386,10 +386,7 @@ pub fn parse_operands(argv: &[String], flags: &Flags) -> Result<Invocation> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{
-        commands::automation::words,
-        protocol::{dto::SafeInteger, success},
-    };
+    use crate::protocol::{dto::SafeInteger, success};
     use serde_json::json;
     fn invoke(args: &[&str]) -> Result<Invocation> {
         parse_in(
@@ -535,14 +532,6 @@ mod tests {
         for argv in [&["--help"][..], &["click", "--help"], &[]] {
             assert!(matches!(invoke(argv), Ok(Invocation::Help(_))), "{argv:?}");
         }
-    }
-    #[test]
-    fn stdin_batch_lines_split_like_a_shell() {
-        assert_eq!(
-            words(r##"fill "#q" "a b" it\'s 'x y'"##).unwrap(),
-            ["fill", "#q", "a b", "it's", "x y"]
-        );
-        assert!(words("click \"open").is_err());
     }
     #[test]
     fn parity_surface() {

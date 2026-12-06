@@ -1,16 +1,16 @@
 //! Multi-step work: batch, flow, auth vault.
 mod auth;
+mod batch;
 pub(crate) mod flow;
 use super::common::*;
-use super::spec::{batch_allowed, name};
+use super::spec::name;
 use super::store::{clear, listing};
 use crate::{
-    cli::{Global, Invocation, Wire, parse_with_globals},
-    files,
+    cli::Wire,
     protocol::{
         Result,
-        dto::{Args, BatchCommand, SafeInteger, some},
-        invalid, require,
+        dto::{Args, SafeInteger, some},
+        require,
     },
 };
 use clap::Subcommand;
@@ -118,14 +118,17 @@ pub fn wire(command: Cmd) -> Result<Wire> {
     Ok(match command {
         Cmd::Batch { commands, bail } => {
             let text = match commands.as_slice() {
-                [] => batch_stdin()?,
-                [only] if only == "-" => batch_stdin()?,
+                [] => batch::stdin()?,
+                [only] if only == "-" => batch::stdin()?,
                 [only] if only.trim_start().starts_with('[') => only.clone(),
                 lines => serde_json::to_string(
-                    &lines.iter().map(|l| words(l)).collect::<Result<Vec<_>>>()?,
+                    &lines
+                        .iter()
+                        .map(|l| batch::words(l))
+                        .collect::<Result<Vec<_>>>()?,
                 )?,
             };
-            let mut w = batch(&text)?;
+            let mut w = batch::batch(&text)?;
             w.args.bail = bail.then_some(true).into();
             w
         }
@@ -210,89 +213,4 @@ fn params_of(params: Vec<String>) -> Result<Vec<String>> {
         )?;
     }
     Ok(params)
-}
-
-/// Shell-like word splitting for one stdin batch line (quotes and backslashes).
-pub(crate) fn words(line: &str) -> Result<Vec<String>> {
-    let mut out = Vec::new();
-    let mut word = String::new();
-    let (mut quote, mut started, mut chars) = (None, false, line.chars());
-    while let Some(c) = chars.next() {
-        match (quote, c) {
-            (None, '\\') | (Some('"'), '\\') => {
-                word.extend(chars.next());
-                started = true;
-            }
-            (None, '\'' | '"') => {
-                quote = Some(c);
-                started = true;
-            }
-            (Some(q), c) if c == q => quote = None,
-            (None, c) if c.is_whitespace() => {
-                if started {
-                    out.push(std::mem::take(&mut word));
-                    started = false;
-                }
-            }
-            (_, c) => {
-                word.push(c);
-                started = true;
-            }
-        }
-    }
-    require(quote.is_none(), "Unterminated quote in batch line")?;
-    if started {
-        out.push(word);
-    }
-    Ok(out)
-}
-
-pub(crate) fn batch_stdin() -> Result<String> {
-    // Refused past 1 MiB: a silent cut could turn the last line into another command.
-    let text = files::read_limited(std::io::stdin(), 1024 * 1024, "Batch input exceeds 1 MiB")?;
-    if text.trim_start().starts_with('[') {
-        return Ok(text);
-    }
-    let rows = text
-        .lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty() && !l.starts_with('#'))
-        .map(|l| words(l.strip_prefix("agent-firefox ").unwrap_or(l)))
-        .collect::<Result<Vec<_>>>()?;
-    Ok(serde_json::to_string(&rows)?)
-}
-
-pub(crate) fn batch(text: &str) -> Result<Wire> {
-    let rows: Vec<Vec<String>> =
-        serde_json::from_str(text).map_err(|_| invalid("Batch requires JSON argv arrays"))?;
-    require(
-        !rows.is_empty() && rows.len() <= 20,
-        "Batch accepts 1..20 argv arrays",
-    )?;
-    let mut commands = Vec::with_capacity(rows.len());
-    for row in rows {
-        require(
-            !row.is_empty() && row[0] != "batch",
-            "Unsupported batch command",
-        )?;
-        let (global, Invocation::Run(child)) = parse_with_globals(&row)? else {
-            return Err(invalid("Unsupported batch command"));
-        };
-        require(batch_allowed(child.command), "Unsupported batch command")?;
-        require(
-            global == Global::default() && child.run.is_none(),
-            "Batch items cannot set global options or run in the CLI",
-        )?;
-        commands.push(BatchCommand {
-            command: child.command.into(),
-            args: child.args,
-        });
-    }
-    Ok(Wire::new(
-        name::BATCH,
-        Args {
-            commands: some(commands),
-            ..Args::default()
-        },
-    ))
 }

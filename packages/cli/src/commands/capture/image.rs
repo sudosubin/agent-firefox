@@ -1,8 +1,12 @@
 //! screenshot files and raster PDF.
 use crate::{
-    commands::store,
+    cli::Parsed,
+    commands::{spec::name, store},
     files::{self, AtomicFile},
-    protocol::*,
+    protocol::{
+        dto::{Args, ImageFormat, SafeInteger, some},
+        *,
+    },
 };
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
@@ -143,6 +147,26 @@ pub fn write_pdf(data: &Value, path: &str, overwrite: bool) -> Result<Value> {
         "path": file.commit()?, "bytes": pdf.len(), "pages": 1,
         "width": width, "height": height, "kind": "raster-full-page",
     }))
+}
+/// A raster PDF of a full-page capture: extensions cannot print to a path.
+pub(crate) fn pdf(p: &Parsed, path: &str, overwrite: bool) -> Result<Value> {
+    files::assert_output(path, overwrite)?;
+    let capture = Args {
+        full: some(true),
+        format: some(ImageFormat::Jpeg),
+        quality: some(SafeInteger(90)),
+        ..Args::default()
+    };
+    let data = p.request(name::SCREENSHOT, capture)?;
+    write_pdf(&data, path, overwrite)
+}
+/// The capture, written to PATH or under the runtime home.
+pub(crate) fn save(p: &Parsed, output: Option<&str>, overwrite: bool) -> Result<Value> {
+    if let Some(output) = output {
+        files::assert_output(output, overwrite)?;
+    }
+    let data = p.request(name::SCREENSHOT, p.args.clone())?;
+    screenshot(data, output, overwrite)
 }
 #[cfg(test)]
 mod tests {

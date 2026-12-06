@@ -2,8 +2,7 @@
 mod har;
 use super::spec::name;
 use crate::{
-    cli::{Parsed, Wire},
-    files,
+    cli::Wire,
     protocol::{
         Result,
         dto::{Args, SafeInteger, some},
@@ -11,7 +10,6 @@ use crate::{
     },
 };
 use clap::Subcommand;
-use serde_json::Value;
 
 #[derive(Subcommand, Debug)]
 pub enum Cmd {
@@ -149,19 +147,6 @@ pub fn wire(command: Cmd) -> Result<Wire> {
         NetworkOp::Har {
             op: HarOp::Stop { path, overwrite },
         } => Wire::new(name::NETWORK_HAR, Args::default())
-            .runs(move |p| har_stop(p, &path, overwrite)),
+            .runs(move |p| har::stop(p, &path, overwrite)),
     })
-}
-
-/// `har stop PATH`: export the capture, then stop it.
-fn har_stop(p: &Parsed, path: &str, overwrite: bool) -> Result<Value> {
-    files::assert_output(path, overwrite)?;
-    let all = Args {
-        full: some(true),
-        ..Args::default()
-    };
-    let data = p.request(name::NETWORK_REQUESTS, all)?;
-    let written = har::write_har(&data, path, overwrite)?;
-    p.request(name::NETWORK_HAR_STOP, Args::default())?;
-    Ok(written)
 }

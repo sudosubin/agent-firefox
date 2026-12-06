@@ -3,8 +3,7 @@ pub(crate) mod image;
 pub(crate) mod record;
 use super::{common::*, spec::name};
 use crate::{
-    cli::{Parsed, Wire},
-    files,
+    cli::Wire,
     protocol::{
         Result,
         dto::{Args, ImageFormat, SafeInteger, some},
@@ -12,7 +11,6 @@ use crate::{
     },
 };
 use clap::{Args as Options, Subcommand, ValueEnum};
-use serde_json::Value;
 
 #[derive(Subcommand, Debug)]
 pub enum Cmd {
@@ -107,7 +105,7 @@ pub fn wire(command: Cmd) -> Result<Wire> {
     Ok(match command {
         Cmd::Screenshot(o) => screenshot(o)?,
         Cmd::Pdf { path, overwrite } => {
-            Wire::new(name::PDF, Args::default()).runs(move |p| pdf(p, &path, overwrite))
+            Wire::new(name::PDF, Args::default()).runs(move |p| image::pdf(p, &path, overwrite))
         }
         Cmd::Vitals { url } => Wire::new(name::VITALS, args(|a| a.url = url.into())),
         Cmd::A11y {
@@ -179,26 +177,5 @@ pub(crate) fn screenshot(mut o: ScreenshotOptions) -> Result<Wire> {
         },
     );
     let (output, overwrite) = (o.positional.pop(), o.overwrite);
-    Ok(w.runs(move |p| save_screenshot(p, output.as_deref(), overwrite)))
-}
-
-/// A raster PDF of a full-page capture: extensions cannot print to a path.
-fn pdf(p: &Parsed, path: &str, overwrite: bool) -> Result<Value> {
-    files::assert_output(path, overwrite)?;
-    let capture = Args {
-        full: some(true),
-        format: some(ImageFormat::Jpeg),
-        quality: some(SafeInteger(90)),
-        ..Args::default()
-    };
-    let data = p.request(name::SCREENSHOT, capture)?;
-    image::write_pdf(&data, path, overwrite)
-}
-/// The capture, written to PATH or under the runtime home.
-fn save_screenshot(p: &Parsed, output: Option<&str>, overwrite: bool) -> Result<Value> {
-    if let Some(output) = output {
-        files::assert_output(output, overwrite)?;
-    }
-    let data = p.request(name::SCREENSHOT, p.args.clone())?;
-    image::screenshot(data, output, overwrite)
+    Ok(w.runs(move |p| image::save(p, output.as_deref(), overwrite)))
 }

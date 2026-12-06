@@ -1,8 +1,9 @@
 //! extract --format csv.
-use serde_json::Value;
+use crate::{cli::Parsed, commands::spec::name, protocol::*};
+use serde_json::{Value, json};
 use std::fmt::Write;
 
-pub fn csv(data: &Value) -> String {
+fn render(data: &Value) -> String {
     let mut rows: Vec<&[Value]> = Vec::new();
     if data["kind"] == "table" {
         if let Some(h) = data["headers"].as_array().filter(|h| !h.is_empty()) {
@@ -60,6 +61,19 @@ fn write_cell(writer: &mut csv::Writer<Vec<u8>>, text: &str) -> csv::Result<()> 
 fn is_formula(text: &str) -> bool {
     text.starts_with(['=', '+', '@', '-', '\t', '\r'])
 }
+/// extract --format csv: the extracted rows, also as CSV.
+pub(crate) fn extract(p: &Parsed) -> Result<Value> {
+    let mut data = p.request(name::EXTRACT, p.args.clone())?;
+    let csv = render(&data);
+    if data.is_null() {
+        data = json!({});
+    }
+    // IndexMut panics on other non-objects; the reply is untrusted.
+    data.as_object_mut()
+        .ok_or_else(|| Error::new("invalid_protocol", "Invalid extract response"))?
+        .insert("csv".into(), Value::String(csv));
+    Ok(data)
+}
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -68,11 +82,11 @@ mod tests {
     fn csv_quotes_and_neutralizes_formula_cells() {
         let table = json!({"kind":"table","headers":["a,b","title"],"rows":[["=formula","a\"b"],["@cmd","line\nbreak"]]});
         assert_eq!(
-            csv(&table),
+            render(&table),
             "\"a,b\",\"title\"\r\n\"'=formula\",\"a\"\"b\"\r\n\"'@cmd\",\"line\nbreak\""
         );
         assert_eq!(
-            csv(&json!({"kind":"list","items":["-1","+SUM(A1)","safe"]})),
+            render(&json!({"kind":"list","items":["-1","+SUM(A1)","safe"]})),
             "\"'-1\"\r\n\"'+SUM(A1)\"\r\n\"safe\""
         );
     }

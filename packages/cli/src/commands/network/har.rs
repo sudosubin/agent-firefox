@@ -1,5 +1,13 @@
 //! HAR 1.2 export, serialised from the borrowed capture reply straight into the private file.
-use crate::{files::AtomicFile, protocol::*};
+use crate::{
+    cli::Parsed,
+    commands::spec::name,
+    files::{self, AtomicFile},
+    protocol::{
+        dto::{Args, some},
+        *,
+    },
+};
 use serde::{Serialize, Serializer};
 use serde_json::{Value, json};
 use std::io::{self, BufWriter, Write};
@@ -238,6 +246,18 @@ pub fn write_har(data: &Value, path: &str, overwrite: bool) -> Result<Value> {
     out.flush()?;
     drop(out);
     Ok(json!({"path": file.commit()?, "entries": requests.len(), "coverage": data["coverage"]}))
+}
+/// `network har stop PATH`: export the capture, then stop it.
+pub(crate) fn stop(p: &Parsed, path: &str, overwrite: bool) -> Result<Value> {
+    files::assert_output(path, overwrite)?;
+    let all = Args {
+        full: some(true),
+        ..Args::default()
+    };
+    let data = p.request(name::NETWORK_REQUESTS, all)?;
+    let written = write_har(&data, path, overwrite)?;
+    p.request(name::NETWORK_HAR_STOP, Args::default())?;
+    Ok(written)
 }
 #[cfg(test)]
 mod tests {

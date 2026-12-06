@@ -8,15 +8,14 @@ use super::{
     store::{clear, listing},
 };
 use crate::{
-    cli::{Parsed, Wire},
+    cli::Wire,
     protocol::{
-        Error, Result,
+        Result,
         dto::{Args, CookieInput, some},
         invalid, require,
     },
 };
 use clap::{Subcommand, ValueEnum};
-use serde_json::{Value, json};
 
 #[derive(Subcommand, Debug)]
 pub enum Cmd {
@@ -212,7 +211,7 @@ pub fn wire(command: Cmd) -> Result<Wire> {
                 },
             );
             match format {
-                Some(ExtractFormat::Csv) => w.runs(extract_csv),
+                Some(ExtractFormat::Csv) => w.runs(csv::extract),
                 _ => w,
             }
         }
@@ -253,18 +252,4 @@ pub fn validate_cookie(cookie: &CookieInput) -> Result<()> {
         require(date.is_finite() && *date > 0.0, "Invalid expirationDate")?;
     }
     Ok(())
-}
-
-/// extract --format csv: the extracted rows, also as CSV.
-fn extract_csv(p: &Parsed) -> Result<Value> {
-    let mut data = p.request(name::EXTRACT, p.args.clone())?;
-    let csv = csv::csv(&data);
-    if data.is_null() {
-        data = json!({});
-    }
-    // IndexMut panics on other non-objects; the reply is untrusted.
-    data.as_object_mut()
-        .ok_or_else(|| Error::new("invalid_protocol", "Invalid extract response"))?
-        .insert("csv".into(), Value::String(csv));
-    Ok(data)
 }
