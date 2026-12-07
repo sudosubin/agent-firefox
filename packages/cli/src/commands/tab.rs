@@ -42,7 +42,7 @@ pub enum TabOp {
         url: Option<String>,
         /// Session-scoped alias for the tab ID
         ///
-        /// a-z first, then a-z, 0-9, _ or -; at most 32 characters.
+        /// A letter first, then letters, digits, _ or -.
         #[arg(long)]
         label: Option<String>,
         /// Open in a new background agent window instead of the current window
@@ -104,7 +104,7 @@ pub fn wire(command: Cmd) -> Result<Wire> {
             if let Some(label) = &label {
                 require(
                     valid_label(label),
-                    "Tab labels: a letter first, then letters/digits/_/-, max 32, not a tab ID or subcommand",
+                    "Tab labels: a letter first, then letters/digits/_/-, not a tab ID or subcommand",
                 )?;
             }
             Wire::new(

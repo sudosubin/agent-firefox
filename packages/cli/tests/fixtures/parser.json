@@ -6170,7 +6170,7 @@
         "success": false,
         "error": {
           "code": "invalid_arguments",
-          "message": "Tab labels: a letter first, then letters/digits/_/-, max 32, not a tab ID or subcommand"
+          "message": "Tab labels: a letter first, then letters/digits/_/-, not a tab ID or subcommand"
         }
       }
     },
@@ -6180,7 +6180,7 @@
         "success": false,
         "error": {
           "code": "invalid_arguments",
-          "message": "Tab labels: a letter first, then letters/digits/_/-, max 32, not a tab ID or subcommand"
+          "message": "Tab labels: a letter first, then letters/digits/_/-, not a tab ID or subcommand"
         }
       }
     },

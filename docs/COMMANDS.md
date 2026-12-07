@@ -147,7 +147,7 @@ Tabs by native ID or label; new tabs join this session's tab group. MCP: `af_tab
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `tab list [--filter <FILTER>]`: All normal tabs in the profile
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `tab new [--label <LABEL>] [--window] [URL]`: Open a background tab in this session's tab group
   - A tab moved out of the group stays reachable but is kept when the task closes.
-  - `--label`: a-z first, then a-z, 0-9, _ or -; at most 32 characters.
+  - `--label`: A letter first, then letters, digits, _ or -.
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `tab select <TARGET>`: Select a tab this task opened or borrowed
 - <img src="assets/agent-browser.webp" width="16" height="16" alt="agent-browser"> `tab close [TARGET]`: Close a tab of this session
   - Only tabs this task opened or borrowed; tab_locked while another session holds it.

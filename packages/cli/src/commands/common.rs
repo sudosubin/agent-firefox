@@ -24,7 +24,6 @@ fn is_tab_id(value: &str) -> bool {
 pub(crate) fn valid_label(value: &str) -> bool {
     let mut chars = value.chars();
     chars.next().is_some_and(|c| c.is_ascii_alphabetic())
-        && value.len() <= 32
         && chars.all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
         && !RESERVED_LABELS.contains(&value)
         && !value
