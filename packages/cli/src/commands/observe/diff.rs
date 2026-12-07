@@ -57,7 +57,8 @@ fn line_diff<'a>(a: &'a [String], b: &'a [String]) -> Vec<String> {
     }
     out
 }
-fn snapshot_lines(p: &Parsed, url: &str) -> Result<Vec<String>> {
+/// The page's snapshot, and its lines without refs for comparing.
+fn snapshot_lines(p: &Parsed, url: &str) -> Result<(String, Vec<String>)> {
     p.request(
         name::OPEN,
         Args {
@@ -74,9 +75,8 @@ fn snapshot_lines(p: &Parsed, url: &str) -> Result<Vec<String>> {
             ..Args::default()
         },
     )?;
-    Ok(data["snapshot"]
-        .as_str()
-        .unwrap_or("")
+    let snapshot = data["snapshot"].as_str().unwrap_or("").to_owned();
+    let lines = snapshot
         .lines()
         .take(2000)
         .map(|line| {
@@ -89,17 +89,28 @@ fn snapshot_lines(p: &Parsed, url: &str) -> Result<Vec<String>> {
                 .map_or(trimmed, |(_, r)| r);
             format!("{indent}{rest}")
         })
-        .collect())
+        .collect();
+    Ok((snapshot, lines))
 }
-pub(crate) fn diff_url(p: &Parsed, first: &str, second: &str) -> Result<Value> {
-    let first = snapshot_lines(p, first)?;
-    let second = snapshot_lines(p, second)?;
+/// agent-browser's `diff url` result: counts under `diff`, the line diff under `snapshot`.
+pub(crate) fn diff_url(p: &Parsed, url1: &str, url2: &str) -> Result<Value> {
+    let (snapshot1, first) = snapshot_lines(p, url1)?;
+    let (snapshot2, second) = snapshot_lines(p, url2)?;
     let diff = line_diff(&first, &second);
+    let additions = diff.iter().filter(|l| l.starts_with('+')).count();
+    let removals = diff.len() - additions;
+    let unchanged = first.len() - removals;
+    let changed = !diff.is_empty();
     Ok(json!({
-        "added": diff.iter().filter(|l| l.starts_with('+')).count(),
-        "removed": diff.iter().filter(|l| l.starts_with('-')).count(),
-        "diff": diff.join("\n"),
-        "identical": diff.is_empty(),
+        "diff": {
+            "identical": !changed, "additions": additions, "removals": removals,
+            "deletions": removals, "unchanged": unchanged, "changed": changed,
+        },
+        "snapshot": {
+            "diff": diff.join("\n"), "additions": additions, "removals": removals,
+            "unchanged": unchanged, "changed": changed,
+        },
+        "url1": url1, "url2": url2, "snapshot1": snapshot1, "snapshot2": snapshot2,
     }))
 }
 fn invalid_image(_: png::DecodingError) -> Error {

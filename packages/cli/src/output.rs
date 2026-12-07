@@ -4,7 +4,16 @@ use serde_json::{Value, json};
 use std::fmt::Write;
 
 /// Fields whose strings come from page content rather than the extension.
-const PAGE_FIELDS: &[&str] = &["snapshot", "value", "text", "html", "csv", "diff"];
+const PAGE_FIELDS: &[&str] = &[
+    "snapshot",
+    "snapshot1",
+    "snapshot2",
+    "value",
+    "text",
+    "html",
+    "csv",
+    "diff",
+];
 const ENTRY_FIELDS: &[&str] = &["text", "message", "url", "source"];
 
 struct Shaper {
@@ -51,6 +60,10 @@ impl Shaper {
                     }
                 }
             }
+        }
+        // diff url keeps its line diff at snapshot.diff.
+        if let Some(inner @ Value::Object(_)) = object.get_mut("snapshot") {
+            self.payload(inner);
         }
         // A batch nests each payload at result.data, a flow at data; neither nests further.
         if let Some(Value::Array(results)) = object.get_mut("results") {
@@ -125,6 +138,11 @@ pub fn render(data: &Value, terminal: bool) -> String {
     }
     if !terminal {
         return data.to_string();
+    }
+    // diff url: the line diff, as agent-browser prints it.
+    if let Some(diff) = data.pointer("/snapshot/diff").and_then(Value::as_str) {
+        let diff = if diff.is_empty() { "No changes" } else { diff };
+        return format!("{}\n", printable(diff));
     }
     let mut text = if let Some(value) = data.get("value") {
         value

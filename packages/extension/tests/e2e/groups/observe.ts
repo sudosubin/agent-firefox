@@ -62,8 +62,8 @@ export async function verify(context: Context): Promise<void> {
   assert.equal(delta.delta.kind, "delta");
   assert.match(delta.snapshot, /Changed/);
   const pages = await page(["diff", "url", origin + "/surface", origin + "/login"]);
-  assert.equal(pages.identical, false);
-  assert(pages.added > 0 && pages.removed > 0);
+  assert.equal(pages.diff.identical, false);
+  assert(pages.diff.additions > 0 && pages.diff.removals > 0);
   await page(["open", origin + "/surface"]);
   // The first capture after load paints the broken-image icon 3 px off; warm up first.
   await page(["screenshot", path.join(root, "surface-warm.png")]);

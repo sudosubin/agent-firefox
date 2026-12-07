@@ -168,3 +168,38 @@ fn mcp_serves_both_2025_11_25_initialize_and_2026_07_28_stateless_clients() {
     assert_eq!(modern[2]["result"]["isError"], true);
     assert_eq!(modern[3]["error"]["code"], -32022);
 }
+
+#[test]
+fn diff_url_reports_agent_browser_fields() {
+    let pages = std::sync::atomic::AtomicUsize::new(0);
+    let broker = Broker::new(move |packet| {
+        let data = if packet["command"] == "snapshot" {
+            let n = pages.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            json!({"snapshot": format!("@e{n} heading \"Same\"\n@e9 link \"Page {n}\"")})
+        } else {
+            json!({})
+        };
+        json!({"success": true, "data": data})
+    });
+    let result = broker.run(&[
+        "--json",
+        "diff",
+        "url",
+        "https://a.test/",
+        "https://b.test/",
+    ]);
+    let data = &result.value["data"];
+    assert_eq!(
+        data["diff"],
+        json!({"identical": false, "additions": 1, "removals": 1, "deletions": 1, "unchanged": 1, "changed": true})
+    );
+    assert_eq!(
+        data["snapshot"]["diff"],
+        "- link \"Page 0\"\n+ link \"Page 1\""
+    );
+    assert_eq!(
+        (data["url1"].as_str(), data["url2"].as_str()),
+        (Some("https://a.test/"), Some("https://b.test/"))
+    );
+    assert!(data["snapshot2"].as_str().unwrap().contains("Page 1"));
+}
