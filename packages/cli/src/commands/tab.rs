@@ -71,8 +71,8 @@ pub enum TabOp {
 #[derive(ValueEnum, Clone, Copy, Debug, PartialEq)]
 pub enum Keep {
     Live,
-    #[value(alias = "throttled")]
-    Default,
+    #[value(alias = "default")]
+    Throttled,
     Frozen,
 }
 

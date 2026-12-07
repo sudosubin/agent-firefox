@@ -160,6 +160,6 @@ async function verifyArchive(context: Context): Promise<void> {
   assert.equal(replayed.status, 201);
   assert.equal(replayed.body, '{"ok":true}');
   assert.equal((await traffic(["tab", "keep", "live"])).keep, "live");
-  assert.equal((await traffic(["tab", "keep", "throttled"])).keep, "default");
+  assert.equal((await traffic(["tab", "keep", "throttled"])).keep, "throttled");
   log("route --resource-type, har start/stop, network replay and tab keep");
 }

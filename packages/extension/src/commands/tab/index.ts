@@ -202,7 +202,7 @@ export const handlers: Handlers = {
     ownedTarget: true,
     session: async ({session, target, args}) => {
       assertControl(session);
-      return keepTab(target || (await selected(session)), args.action || "default");
+      return keepTab(target || (await selected(session)), args.action || "throttled");
     },
   },
 };
