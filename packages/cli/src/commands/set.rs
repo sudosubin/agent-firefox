@@ -54,8 +54,9 @@ pub enum SetOp {
     /// dark/light is profile-wide until set media clear or close; reduced motion is emulated in
     /// task tabs' stylesheets and matchMedia.
     Media {
-        /// dark, light, or clear (also clears reduced motion)
-        scheme: Option<Scheme>,
+        /// dark, light or clear (also clears reduced motion), and reduced-motion
+        #[arg(num_args = 0..=2)]
+        values: Vec<MediaValue>,
         #[arg(long)]
         reduced_motion: Option<Motion>,
     },
@@ -68,11 +69,13 @@ pub enum SetOp {
     },
 }
 
+/// `set media dark reduced-motion`, as agent-browser writes it.
 #[derive(ValueEnum, Clone, Copy, Debug, PartialEq)]
-pub enum Scheme {
+pub enum MediaValue {
     Dark,
     Light,
     Clear,
+    ReducedMotion,
 }
 
 #[derive(ValueEnum, Clone, Copy, Debug, PartialEq)]
@@ -137,16 +140,23 @@ pub fn wire(command: Cmd) -> Result<Wire> {
             }
         }
         SetOp::Media {
-            scheme,
+            values,
             reduced_motion,
         } => {
+            let scheme = values
+                .iter()
+                .copied()
+                .find(|v| *v != MediaValue::ReducedMotion);
+            let reduced_motion = reduced_motion.or(values
+                .contains(&MediaValue::ReducedMotion)
+                .then_some(Motion::Reduce));
             let features: std::collections::BTreeMap<String, String> = reduced_motion
                 .map(|v| ("prefers-reduced-motion".to_owned(), name_of(v)))
                 .into_iter()
                 .collect();
             require(
                 scheme.is_some() || !features.is_empty(),
-                "set media needs dark|light|clear or --reduced-motion",
+                "set media needs dark|light|clear or reduced-motion",
             )?;
             Args {
                 field: some("media"),
@@ -240,5 +250,17 @@ mod tests {
             let json = format!(r#"{{"{refused}":"1"}}"#);
             assert!(parse(&["set", "headers", &json]).is_err(), "{refused}");
         }
+    }
+    #[test]
+    fn media_takes_agent_browser_positional_reduced_motion() {
+        let media = |argv: &[&str]| {
+            let p = parse(&[&["set", "media"][..], argv].concat()).unwrap();
+            serde_json::json!([p.args.values, p.args.features])
+        };
+        let expected = serde_json::json!([["light"], {"prefers-reduced-motion": "reduce"}]);
+        assert_eq!(media(&["light", "reduced-motion"]), expected);
+        assert_eq!(media(&["light", "--reduced-motion", "reduce"]), expected);
+        assert_eq!(media(&["reduced-motion"])[0], serde_json::json!([]));
+        assert!(parse(&["set", "media"]).is_err());
     }
 }
