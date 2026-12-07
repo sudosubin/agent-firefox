@@ -104,7 +104,7 @@ pub fn wire(command: Cmd) -> Result<Wire> {
             if let Some(label) = &label {
                 require(
                     valid_label(label),
-                    "Tab labels: lowercase letter first, then a-z/0-9/_/-, max 32, not a tab subcommand",
+                    "Tab labels: a letter first, then letters/digits/_/-, max 32, not a tab ID or subcommand",
                 )?;
             }
             Wire::new(

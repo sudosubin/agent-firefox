@@ -162,14 +162,14 @@ async function verifyParityQueries(context: Context): Promise<void> {
   assert.equal((await task(["snapshot", "-i", "-c", "--delta"])).delta.reason, "scope_changed");
   // Another task's tab must be borrowed; borrowing without asking keeps this check popup-free.
   await toggle("#auto-borrow");
-  await peer(["tab", "borrow", String(tab.nativeTabId)]);
+  await peer(["tab", "borrow", "t" + tab.nativeTabId]);
   await toggle("#auto-borrow");
   assert.equal((await peer(["snapshot", "-i", "--delta"])).delta.reason, "baseline_missing");
   await peer(["close"]);
   await task(["reload"]);
   assert.equal((await task(["snapshot", "-i", "--delta"])).delta.kind, "full");
   await task(["tab", "new", origin + "/next"]);
-  await task(["tab", String(tab.nativeTabId)]);
+  await task(["tab", "t" + tab.nativeTabId]);
   assert.equal((await task(["snapshot", "-i", "--delta"])).delta.reason, "baseline_missing");
   await task(["close"]);
   log(

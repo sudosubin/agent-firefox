@@ -17,7 +17,7 @@ export async function verify(context: Context): Promise<void> {
   );
   // A tab the task neither opened nor borrowed is refused, before a session starts.
   for (const args of [
-    ["tab", String(existing.nativeTabId)],
+    ["tab", "t" + existing.nativeTabId],
     ["tab", "select", existing.id],
     ["--tab", existing.id, "get", "url"],
   ])
@@ -220,7 +220,7 @@ async function verifySharing(context: Context): Promise<void> {
     "tab_not_owned",
   );
   await as("direct-delete")(["tab", "borrow", deletionTab.id]);
-  await as("direct-delete")(["tab", "close", String(deletionTab.nativeTabId)]);
+  await as("direct-delete")(["tab", "close", "t" + deletionTab.nativeTabId]);
   await driver.command("window", "POST", {handle: originalHandle});
   assert(
     !(await task(["tab"])).tabs.some((tab: any) => tab.nativeTabId === deletionTab.nativeTabId),

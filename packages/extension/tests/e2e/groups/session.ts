@@ -133,7 +133,7 @@ async function verifyDirectHold(context: Context): Promise<void> {
   assert(userTab);
   await toggle("#auto-borrow");
   await as("direct-user")(["tab", "borrow", userTab.id]);
-  await as("direct-user-peer")(["tab", "borrow", String(userTab.nativeTabId)]);
+  await as("direct-user-peer")(["tab", "borrow", "t" + userTab.nativeTabId]);
   await toggle("#auto-borrow");
   await driver.click("#state-value");
   for (const name of ["direct-user", "direct-user-peer"]) {

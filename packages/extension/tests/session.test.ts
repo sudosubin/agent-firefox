@@ -186,7 +186,7 @@ test("tabs resolve by native ID or session label, never by position", () => {
   assignLabel(current, docs, "docs");
   assert.equal(resolveTabTarget(current, "docs"), 42);
   assert.equal(resolveTabTarget(current, "t7"), 7);
-  assert.equal(resolveTabTarget(current, "7"), 7);
+  throwsCode(() => resolveTabTarget(current, "7"), "invalid_arguments");
   throwsCode(() => assignLabel(current, mail, "docs"), "label_in_use");
   throwsCode(() => resolveTabTarget(current, "missing"), "tab_not_found");
   throwsCode(() => resolveTabTarget(undefined, "docs"), "tab_not_found");

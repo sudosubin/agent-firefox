@@ -2359,13 +2359,13 @@
       }
     },
     {
-      "argv": ["--json", "tab", "42"],
+      "argv": ["--json", "tab", "t42"],
       "expected": {
         "success": true,
         "data": {
           "command": "tab.select",
           "args": {
-            "target": "42"
+            "target": "t42"
           },
           "flags": {
             "json": true,
@@ -2387,14 +2387,14 @@
         "--timeout",
         "1234",
         "tab",
-        "42"
+        "t42"
       ],
       "expected": {
         "success": true,
         "data": {
           "command": "tab.select",
           "args": {
-            "target": "42"
+            "target": "t42"
           },
           "flags": {
             "json": true,
@@ -2641,13 +2641,13 @@
       }
     },
     {
-      "argv": ["--json", "tab", "close", "42"],
+      "argv": ["--json", "tab", "close", "t42"],
       "expected": {
         "success": true,
         "data": {
           "command": "tab.close",
           "args": {
-            "target": "42"
+            "target": "t42"
           },
           "flags": {
             "json": true,
@@ -2670,14 +2670,14 @@
         "1234",
         "tab",
         "close",
-        "42"
+        "t42"
       ],
       "expected": {
         "success": true,
         "data": {
           "command": "tab.close",
           "args": {
-            "target": "42"
+            "target": "t42"
           },
           "flags": {
             "json": true,
@@ -4279,13 +4279,13 @@
       }
     },
     {
-      "argv": ["--json", "tab", "borrow", "42"],
+      "argv": ["--json", "tab", "borrow", "t42"],
       "expected": {
         "success": true,
         "data": {
           "command": "tab.borrow",
           "args": {
-            "target": "42"
+            "target": "t42"
           },
           "flags": {
             "json": true,
@@ -4308,14 +4308,14 @@
         "1234",
         "tab",
         "borrow",
-        "42"
+        "t42"
       ],
       "expected": {
         "success": true,
         "data": {
           "command": "tab.borrow",
           "args": {
-            "target": "42"
+            "target": "t42"
           },
           "flags": {
             "json": true,
@@ -4328,13 +4328,13 @@
       }
     },
     {
-      "argv": ["--json", "tab", "return", "42"],
+      "argv": ["--json", "tab", "return", "t42"],
       "expected": {
         "success": true,
         "data": {
           "command": "tab.return",
           "args": {
-            "target": "42"
+            "target": "t42"
           },
           "flags": {
             "json": true,
@@ -4357,14 +4357,14 @@
         "1234",
         "tab",
         "return",
-        "42"
+        "t42"
       ],
       "expected": {
         "success": true,
         "data": {
           "command": "tab.return",
           "args": {
-            "target": "42"
+            "target": "t42"
           },
           "flags": {
             "json": true,
@@ -4409,12 +4409,12 @@
       }
     },
     {
-      "argv": ["--json", "tab", "9007199254740992"],
+      "argv": ["--json", "tab", "t9007199254740992"],
       "expected": {
         "success": false,
         "error": {
           "code": "invalid_arguments",
-          "message": "Expected a Firefox tab ID (N or tN) or a session tab label"
+          "message": "Expected a tab ID like t42 or a session tab label; bare numbers are not tab IDs"
         }
       }
     },
@@ -4430,13 +4430,13 @@
         "--timeout",
         "1234",
         "tab",
-        "9007199254740992"
+        "t9007199254740992"
       ],
       "expected": {
         "success": false,
         "error": {
           "code": "invalid_arguments",
-          "message": "Expected a Firefox tab ID (N or tN) or a session tab label"
+          "message": "Expected a tab ID like t42 or a session tab label; bare numbers are not tab IDs"
         }
       }
     },
@@ -4474,7 +4474,7 @@
       }
     },
     {
-      "argv": ["--json", "tab", "close", "42", "extra"],
+      "argv": ["--json", "tab", "close", "t42", "extra"],
       "expected": {
         "success": false,
         "error": {
@@ -4496,7 +4496,7 @@
         "1234",
         "tab",
         "close",
-        "42",
+        "t42",
         "extra"
       ],
       "expected": {
@@ -6165,12 +6165,12 @@
       }
     },
     {
-      "argv": ["tab", "new", "--label", "Bad"],
+      "argv": ["tab", "new", "--label", "9bad"],
       "expected": {
         "success": false,
         "error": {
           "code": "invalid_arguments",
-          "message": "Tab labels: lowercase letter first, then a-z/0-9/_/-, max 32, not list/new/select/close"
+          "message": "Tab labels: a letter first, then letters/digits/_/-, max 32, not a tab ID or subcommand"
         }
       }
     },
@@ -6180,7 +6180,7 @@
         "success": false,
         "error": {
           "code": "invalid_arguments",
-          "message": "Tab labels: lowercase letter first, then a-z/0-9/_/-, max 32, not list/new/select/close"
+          "message": "Tab labels: a letter first, then letters/digits/_/-, max 32, not a tab ID or subcommand"
         }
       }
     },
@@ -6190,7 +6190,7 @@
         "success": false,
         "error": {
           "code": "invalid_arguments",
-          "message": "Expected a Firefox tab ID (N or tN) or a session tab label"
+          "message": "Expected a tab ID like t42 or a session tab label; bare numbers are not tab IDs"
         }
       }
     },
@@ -6281,6 +6281,16 @@
         "error": {
           "code": "invalid_arguments",
           "message": "unexpected argument 'b' found"
+        }
+      }
+    },
+    {
+      "argv": ["--json", "tab", "42"],
+      "expected": {
+        "success": false,
+        "error": {
+          "code": "invalid_arguments",
+          "message": "Expected a tab ID like t42 or a session tab label; bare numbers are not tab IDs"
         }
       }
     }

@@ -2,15 +2,15 @@
 import {AgentError} from "@extension/protocol/index";
 import type {Session, TaskTab} from "@extension/runtime/session/index";
 
-const TAB_ID = /^t?\d+$/;
+const TAB_ID = /^[tT]\d+$/;
 /** A native tab ID as the CLI writes it: tN. */
 export function tabHandle(id: number): string {
   return "t" + id;
 }
 export function parseTabId(value: string): number {
-  const id = TAB_ID.test(value) ? Number(value.replace(/^t/, "")) : NaN;
+  const id = TAB_ID.test(value) ? Number(value.slice(1)) : NaN;
   if (!Number.isSafeInteger(id))
-    throw new AgentError("invalid_arguments", "Expected a Firefox tab ID: N or tN");
+    throw new AgentError("invalid_arguments", "Expected a Firefox tab ID like t42");
   return id;
 }
 export type TabLike = Pick<browser.tabs.Tab, "id" | "cookieStoreId">;
@@ -69,9 +69,11 @@ export function ownedTab(session: Session | undefined, id: number): TaskTab {
     );
   return record;
 }
-/** Resolves N, tN or a label of `session`. Positions are never used. */
+/** Resolves tN or a label of `session`. A bare number is refused: it reads like a position. */
 export function resolveTabTarget(session: Session | undefined, target: string): number {
   if (TAB_ID.test(target)) return parseTabId(target);
+  if (/^\d+$/.test(target))
+    throw new AgentError("invalid_arguments", `Use t${target} for a tab ID`, "none");
   const record = session?.tabs.find((tab) => tab.label === target);
   if (!record)
     throw new AgentError("tab_not_found", `No tab labelled "${target}" in this session`, "none");

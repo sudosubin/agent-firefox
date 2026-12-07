@@ -118,8 +118,9 @@ test("existing tabs attach without approval/exclusivity and cleanup only uses cr
   throwsCode(() => trackTab(first, {id: 45}), "containers_unavailable");
   first.held = true;
   throwsCode(() => canAct(first, false), "human_intervention");
-  assert.equal(parseTabId("42"), 42);
+  throwsCode(() => parseTabId("42"), "invalid_arguments");
   assert.equal(parseTabId("t42"), 42);
+  assert.equal(parseTabId("T42"), 42);
 });
 test("ending a session does not invalidate another session's refs to the same tab", () => {
   const refs = new References();
